@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 - Android onHoverEvent 悬停事件链路</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">03 - Android onHoverEvent 悬停事件链路</h1>
+      <p class="summary">onHoverEvent 是「指针悬停」输入相位落在 View
+树上的回调入口；硬件只报位置流，ENTER/EXIT 是系统在窗口级和 View
+级各合成一层得出的边沿</p>
+      <div class="meta">
+        <span class="badge" data-s="已定稿">已定稿</span>
+        <span>版本 v1.8</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16。Compose 部分已对照 androidx
+源码逐文件核对（<code>AndroidComposeView</code>、<code>PointerInputEventProcessor</code>、<code>HitPathTracker</code>、<code>Hoverable</code>、<code>PointerIcon</code>，路径见文末）。仅应用侧消费者（车机
+<code>VolumeOsdHost</code>）为厂商树特有。正文定位代码只用<strong>类名 +
+方法名</strong>（必要时附文件路径），不写行号——代码一直在变，行号必然漂移。文件路径速查见文末「源码路径参考」。</p>
+</div>
+<h1 data-number="1" id="第一性原理拆解onhoverevent"><span
+class="header-section-number">1</span> 🧱
+第一性原理拆解：onHoverEvent</h1>
+<h2 data-number="1.1" id="一句话定义"><span
+class="header-section-number">1.1</span> 一句话定义</h2>
+<blockquote>
+<p><code>onHoverEvent</code> 是 View 树收到「指针悬停」类
+<code>MotionEvent</code>（<code>ACTION_HOVER_ENTER/MOVE/EXIT</code>）时回调的入口——处理<strong>指针在界面上游走但没按下</strong>这个交互维度。</p>
+</blockquote>
+<h2 data-number="1.2" id="它解决什么问题"><span
+class="header-section-number">1.2</span> 它解决什么问题？</h2>
+<p>没有它时，UI
+只知道两态：「按下/没按下」。而指针设备天然存在第三态：<strong>悬停在控件上方</strong>。没有
+hover 通道的代价：网页式悬停高亮、tooltip、音量
+OSD「指针停上面就别消失」这类交互全都做不了；要么靠 MOVE
+猜、要么自己监听鼠标位置，每个 app
+重复造轮子且无法区分触摸流和悬停流。</p>
+<h2 data-number="1.3" id="基本事实first-principles"><span
+class="header-section-number">1.3</span> 基本事实（First
+Principles）</h2>
+<ol type="1">
+<li><strong>hover
+不是独立硬件事件，是状态推导</strong>：输入设备的物理量只有「位置、压力、按钮、在不在
+range」。悬停 = 在 range 但无按压/压力为 0——由 InputReader
+从原始数据流里算出来。</li>
+<li><strong>AOSP 用 4 个 action
+值表示它</strong>：<code>HOVER_MOVE=7</code>、<code>SCROLL=8</code>（悬停滚轮）、<code>HOVER_ENTER=9</code>、<code>HOVER_EXIT=10</code>（见
+<code>MotionEvent</code> 常量表），全部属于
+<code>SOURCE_CLASS_POINTER</code> 类来源。</li>
+<li><strong>ENTER/EXIT
+是纯合成事件</strong>：硬件永远只报”位置流”。边沿由系统在<strong>两层</strong>各自合成——inputflinger
+的 <code>InputDispatcher</code>（窗口级）和 View 层的
+<code>ViewGroup.dispatchHoverEvent</code>（子 View
+级）。这是全链路最重要的事实。</li>
+<li><strong>hover 和 touch
+是同一条坐标流的互斥相位</strong>：<code>ACTION_DOWN</code> 会让
+InputDispatcher 在找目标时调用
+<code>TouchState.clearHoveringPointers</code>，对仍在悬停的窗口强制补发
+HOVER_EXIT；鼠标抬起后 reader 补一条 HOVER_MOVE
+恢复悬停（<code>CursorInputMapper.sync</code>）。</li>
+<li><strong>返回值 = 消费声明</strong>：<code>onHoverEvent</code> 返回
+true 则整条 <code>dispatchGenericMotionEvent</code> 短路，事件不再走
+<code>onGenericMotionEvent</code>。</li>
+</ol>
+<h2 data-number="1.4" id="从零重建"><span
+class="header-section-number">1.4</span> 从零重建</h2>
+<p>如果你是发明者：设备先报出「位置流 + 是否按压」→
+系统先把<strong>相对位移</strong>积分成绝对坐标（否则鼠标没有”悬停在哪”的概念，<code>PointerChoreographer.processPointerDeviceMotionEventLocked</code>）→
+分发器维护”哪个窗口此刻被悬停”，指针跨窗时合成
+EXIT/ENTER（<code>InputDispatcher.getHoveringWindowsLocked</code>）→
+进程内 View 树同理再合成一层子 View 级边沿 →
+最后把三态回调给业务。每一步都是「谁拥有坐标与状态，谁负责合成边沿」的落地。</p>
+<h1 data-number="2" id="费曼讲解onhoverevent"><span
+class="header-section-number">2</span> 🎓 费曼讲解：onHoverEvent</h1>
+<h2 data-number="2.1" id="生活类比"><span
+class="header-section-number">2.1</span> 生活类比</h2>
+<blockquote>
+<p>想象手指悬在一排按钮上方 1
+厘米处移动：掠过哪个按钮哪个亮起（HOVER_ENTER/MOVE）；移开就熄灭（HOVER_EXIT）；戳下去（DOWN）才是”点击”，同时悬停立即终止。onHoverEvent
+就是那盏”亮起/熄灭”灯的回调。</p>
+</blockquote>
+<div class="callout warn">
+<p>⚠️
+类比局限：真实系统里”手指”不一定是手——车机上多半是触控板的鼠标指针、触控笔悬空、或
+TalkBack 的”触摸探索”；且 ENTER/EXIT
+不是硬件发的，是系统替你数出来的边沿。</p>
+</div>
+<h2 data-number="2.2" id="通俗解释"><span
+class="header-section-number">2.2</span> 通俗解释</h2>
+<p>鼠标滑动时驱动只报”移动了多少、按没按键”。framework
+先翻译成”指针此刻在屏幕坐标 (x,y)“；InputDispatcher
+记住”指针悬在哪个窗口”，指针从窗口 A 滑到 B 时给 A 发 EXIT、给 B 发
+ENTER，之后都是 MOVE。事件经 socket 进 app
+进程，<code>ViewRootImpl</code> 分给 View 树；<code>ViewGroup</code>
+又在树内做同样的事——指针从子 View 甲移到乙，甲收 EXIT、乙收
+ENTER。最终落到某个 View 的
+<code>onHoverEvent</code>，默认做三件事：发无障碍事件、鼠标悬在滚动条上时唤醒滚动条、若是可点击控件就切换
+hovered 状态。</p>
+<h2 data-number="2.3" id="难点标记"><span
+class="header-section-number">2.3</span> 🔴 难点标记</h2>
+<ol type="1">
+<li><strong>两层边沿合成容易误以为是硬件直发</strong>：native 合成了
+ENTER，View 层为何再合成一次？——native
+只知道”哪个窗口”，不知道”窗口里哪个子 View”，且 View
+树动态变化（detach/拦截/加
+view）。理解「状态属主负责合成边沿」，链路就不神秘了。</li>
+</ol>
+<h1 data-number="3" id="架构设计onhoverevent"><span
+class="header-section-number">3</span> 🏗️ 架构设计：onHoverEvent</h1>
+<h2 data-number="3.1" id="组成与职责"><span
+class="header-section-number">3.1</span> 组成与职责</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+<th>关键符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EventHub/InputReader</td>
+<td>读 evdev 原始流</td>
+<td><code>EventHub::getEvents</code> /
+<code>InputReader::loopOnce</code></td>
+</tr>
+<tr>
+<td>CursorInputMapper</td>
+<td>鼠标→HOVER_MOVE/SCROLL</td>
+<td><code>sync</code>（经
+<code>accumulator/CursorScrollAccumulator</code> 与 pointer velocity
+control 派生 hover 与滚轮事件）</td>
+</tr>
+<tr>
+<td>TouchInputMapper</td>
+<td>触屏/触控笔 hover</td>
+<td><code>dispatchHoverEnterAndMove</code> /
+<code>dispatchHoverExit</code></td>
+</tr>
+<tr>
+<td>TouchpadInputMapper</td>
+<td>触控板手势→hover</td>
+<td><code>processGestures</code> +
+<code>gestures/UncapturedGestureConverter</code></td>
+</tr>
+<tr>
+<td>PointerChoreographer</td>
+<td>相对位移积分→绝对坐标、光标 sprite</td>
+<td><code>processPointerDeviceMotionEventLocked</code></td>
+</tr>
+<tr>
+<td>InputDispatcher</td>
+<td><strong>窗口级边沿合成</strong>+发布</td>
+<td><code>getHoveringWindowsLocked</code>、<code>publishMotionEvent</code></td>
+</tr>
+<tr>
+<td>InputConsumer</td>
+<td>app 侧 batching（不 resample）</td>
+<td><code>consume</code> / <code>consumeBatch</code></td>
+</tr>
+<tr>
+<td>ViewRootImpl</td>
+<td>stage 管线、分岔、PointerIcon/tooltip</td>
+<td><code>ViewPostImeInputStage.onProcess</code></td>
+</tr>
+<tr>
+<td>View/ViewGroup</td>
+<td><strong>子 View 级边沿合成</strong>、默认 hover 行为</td>
+<td><code>dispatchHoverEvent</code>、<code>onHoverEvent</code>、<code>onInterceptHoverEvent</code></td>
+</tr>
+<tr>
+<td>TouchExplorer</td>
+<td>无障碍：手指→合成 hover</td>
+<td><code>sendMotionEvent</code></td>
+</tr>
+<tr>
+<td>Compose</td>
+<td>第二套 hit-test 边沿合成</td>
+<td><code>PointerInputEventProcessor</code>、<code>HitPathTracker.dispatchChanges</code></td>
+</tr>
+</tbody>
+</table>
+<div class="diagram" data-caption="onHoverEvent 全链路结构">
+<pre class="mermaid">flowchart LR
+    subgraph inputflinger[frameworks/native inputflinger]
+        EV[EventHub evdev] --&gt; IR[InputReader loopOnce]
+        IR --&gt; M[CursorInputMapper 鼠标&lt;br/&gt;TouchInputMapper 触屏笔&lt;br/&gt;TouchpadInputMapper 触控板]
+        M --&gt;|HOVER_MOVE 位置 INVALID| PC[PointerChoreographer&lt;br/&gt;积分重写绝对坐标]
+        PC --&gt; D[InputDispatcher&lt;br/&gt;getHoveringWindowsLocked&lt;br/&gt;合成窗口级 ENTER/EXIT]
+    end
+    D --&gt;|socket InputChannel| C[InputConsumer&lt;br/&gt;batch 不 resample]
+    C --&gt;|JNI InputEventReceiver| VR[ViewRootImpl&lt;br/&gt;ViewPostImeInputStage]
+    VR --&gt; V[View.dispatchGenericMotionEvent&lt;br/&gt;→ dispatchHoverEvent]
+    V --&gt; VG[ViewGroup 合成子 View&lt;br/&gt;ENTER/EXIT + onInterceptHoverEvent]
+    VG --&gt; OH[View.onHoverEvent&lt;br/&gt;a11y/滚动条/setHovered]
+    OH --&gt;|Compose| AC[AndroidComposeView&lt;br/&gt;→ HitPathTracker 二次合成]
+    AC --&gt; H[Modifier.hoverable&lt;br/&gt;HoverInteraction]</pre>
+</div>
+<h2 data-number="3.2" id="关键设计决策"><span
+class="header-section-number">3.2</span> 关键设计决策</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>为什么这样选</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ENTER/EXIT 双层合成（dispatcher 窗口级 + ViewGroup 子 View 级）</td>
+<td>一层合成到底</td>
+<td>窗口归属和 View 命中是两个不同属主的状态；View 树动态变化 native
+不感知</td>
+<td>同一物理事件可能被 <code>setAction</code>
+改写多次，读日志要有预期</td>
+</tr>
+<tr>
+<td>鼠标 hover 只带 <code>AXIS_RELATIVE_X/Y</code>，绝对坐标在
+PointerChoreographer 统一积分</td>
+<td>reader 直接算绝对坐标</td>
+<td>光标位置是全系统单一状态（跨窗口跨设备），必须收口在 dispatcher
+进程</td>
+<td>Android 16 架构从 reader 搬到
+<code>PointerChoreographer</code>，读旧文档会踩坑</td>
+</tr>
+<tr>
+<td>HOVER_MOVE 参与 batching 但不参与 resample</td>
+<td>一并插值</td>
+<td>悬停轨迹不影响内容渲染正确性，插值浪费 CPU</td>
+<td>高频 hover 移动积批，vsync
+驱动吐出（<code>InputConsumer.consumeBatch</code>；<code>resampleTouchState</code>
+非 MOVE 直接 return）</td>
+</tr>
+<tr>
+<td><code>onHoverEvent</code> 默认实现（<code>isHoverable</code>
+命中）返回 true 前仍调
+<code>dispatchGenericMotionEventInternal</code></td>
+<td>严格短路</td>
+<td>兼容历史上在 <code>onGenericMotionEvent</code> 里处理 HOVER_MOVE 的
+app</td>
+<td>返回值语义比直觉宽松</td>
+</tr>
+<tr>
+<td>hoverable 才默认 <code>setHovered</code></td>
+<td>所有 View 都置 hovered</td>
+<td>防止无意义的状态刷新风暴</td>
+<td>非 clickable 的 View 必须自己覆写才有 hover 状态</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="实现流程onhoverevent"><span
+class="header-section-number">4</span> ⚙️ 实现流程：onHoverEvent</h1>
+<h2 data-number="4.1"
+id="流程-1从硬件到-view.onhoverevent鼠标移动-滚轮"><span
+class="header-section-number">4.1</span> 流程 1：从硬件到
+View.onHoverEvent（鼠标移动 + 滚轮）</h2>
+<div class="diagram" data-caption="hover 事件全链时序（鼠标）">
+<pre class="mermaid">sequenceDiagram
+    participant Drv as evdev 驱动
+    participant EH as EventHub/InputReader
+    participant CM as CursorInputMapper
+    participant PC as PointerChoreographer
+    participant DP as InputDispatcher
+    participant IC as InputConsumer(app进程)
+    participant VR as ViewRootImpl
+    participant V as View.onHoverEvent
+    Drv-&gt;&gt;EH: REL_X/REL_Y + REL_WHEEL
+    EH-&gt;&gt;CM: RawEvent
+    CM-&gt;&gt;PC: NotifyMotionArgs HOVER_MOVE&lt;br/&gt;（仅 RELATIVE_X/Y，位置 INVALID）
+    PC-&gt;&gt;PC: PointerController.move 积分
+    PC-&gt;&gt;DP: 重写 AXIS_X/Y + xCursorPosition 为绝对坐标
+    DP-&gt;&gt;DP: getHoveringWindowsLocked&lt;br/&gt;旧窗口→EXIT 新窗口→ENTER 已拥有→MOVE
+    DP-&gt;&gt;IC: publishMotionEvent 写 socket
+    IC-&gt;&gt;IC: HOVER_MOVE 进 batch（不 resample）&lt;br/&gt;vsync 帧驱动 consumeBatch
+    IC-&gt;&gt;VR: JNI 回调 dispatchInputEvent
+    VR-&gt;&gt;V: stage 链→mView.dispatchPointerEvent&lt;br/&gt;→dispatchGenericMotionEvent→dispatchHoverEvent→onHoverEvent</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>CursorInputMapper::sync</code></td>
+<td><code>moved\|\|scrolled</code> 且未按下且 source=MOUSE → 发
+<code>HOVER_MOVE</code>，只带相对轴（PRESSURE 置 0）</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>CursorInputMapper::sync</code>（滚轮分支）</td>
+<td><code>scrolled</code> 时发
+<code>AXIS_V/HSCROLL</code>+<code>ACTION_SCROLL</code>；滚轮事件前会强制补一条零位移的
+HOVER_MOVE，好让 dispatcher 有机会生成 ENTER（TODO b/407018146）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>PointerChoreographer.processPointerDeviceMotionEventLocked</code></td>
+<td>相对位移经 PointerController
+积分成绝对坐标并<strong>重写事件</strong></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>InputDispatcher.getHoveringWindowsLocked</code></td>
+<td>比对新旧 TouchState
+的悬停指针归属：旧窗口失指针→<code>HOVER_EXIT</code>、新→<code>HOVER_ENTER</code>、已拥有→MOVE</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>InputDispatcher</code> resolvedAction 兜底</td>
+<td>事件是 HOVER_MOVE 但该 connection 尚未 hover 时，改发
+HOVER_ENTER；合成 EXIT 时的坐标沿用上一条事件的坐标</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>InputDispatcher.publishMotionEvent</code></td>
+<td>经 <code>InputPublisher</code> 写
+socket（<code>InputTransport</code>），发布时按窗口 Transform
+把坐标换算到窗口空间</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>InputConsumer::consume</code></td>
+<td>HOVER_MOVE 开 batch；<code>resampleTouchState</code> 非 MOVE 直接
+return——<strong>hover 不插值</strong></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>android_view_InputEventReceiver</code>（JNI）</td>
+<td>fd 挂 Looper → <code>consumeEvents</code> → Java
+<code>MotionEvent</code> → <code>dispatchInputEvent</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ViewRootImpl.WindowInputEventReceiver.onInputEvent</code></td>
+<td>UI 线程 <code>enqueueInputEvent</code> 入队 → stage 链</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ViewPostImeInputStage.onProcess</code></td>
+<td><strong>关键分岔</strong>：source 属于
+<code>SOURCE_CLASS_POINTER</code> 的事件走
+<code>processPointerEvent</code>。坐标方面，常规屏幕场景下屏幕→窗口坐标变换在
+<code>InputPublisher</code>
+发布时已经完成，<code>EarlyPostImeInputStage</code>
+只在兼容缩放（<code>mTranslator</code>）场景下再换算一次</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>ViewRootImpl.processPointerEvent</code> →
+<code>mView.dispatchPointerEvent</code></td>
+<td>非 touch → <code>View.dispatchGenericMotionEvent</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>View.dispatchGenericMotionEvent</code></td>
+<td>HOVER_* → <code>dispatchHoverEvent</code>；ViewRootImpl
+在派发返回后跑 <code>maybeUpdatePointerIcon</code> +
+<code>maybeUpdateTooltip</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// View.dispatchGenericMotionEvent —— hover 事件的路由分岔</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">dispatchGenericMotionEvent</span><span class="op">(</span>MotionEvent event<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">final</span> <span class="dt">int</span> source <span class="op">=</span> event<span class="op">.</span><span class="fu">getSource</span><span class="op">();</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">((</span>source <span class="op">&amp;</span> InputDevice<span class="op">.</span><span class="fu">SOURCE_CLASS_POINTER</span><span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">final</span> <span class="dt">int</span> action <span class="op">=</span> event<span class="op">.</span><span class="fu">getAction</span><span class="op">();</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>action <span class="op">==</span> MotionEvent<span class="op">.</span><span class="fu">ACTION_HOVER_ENTER</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                <span class="op">||</span> action <span class="op">==</span> MotionEvent<span class="op">.</span><span class="fu">ACTION_HOVER_MOVE</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>                <span class="op">||</span> action <span class="op">==</span> MotionEvent<span class="op">.</span><span class="fu">ACTION_HOVER_EXIT</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span><span class="fu">dispatchHoverEvent</span><span class="op">(</span>event<span class="op">))</span> <span class="op">{</span>   <span class="co">// ← hover 专用通道</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span><span class="fu">dispatchGenericPointerEvent</span><span class="op">(</span>event<span class="op">))</span> <span class="op">{</span></span></code></pre></div>
+<h2 data-number="4.2"
+id="分岔辨析action_scroll-不是-hover-事件onhoverlistener-收不到它"><span
+class="header-section-number">4.2</span> 分岔辨析：ACTION_SCROLL 不是
+hover 事件，OnHoverListener 收不到它</h2>
+<p><strong>一句话</strong>：<code>OnHoverListener</code>
+是<strong>接收者接口</strong>——订阅”指针悬停”这一相位的状态流；<code>ACTION_SCROLL</code>
+是<strong>事件类型</strong>——悬停相位下的滚轮增量流。两者共享同一相位、同一投递目标，但在
+<code>View.dispatchGenericMotionEvent</code>
+的分岔处就此别过，互不见面。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>维度</th>
+<th>hover 事件族（OnHoverListener）</th>
+<th>ACTION_SCROLL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本质</td>
+<td>View
+级<strong>回调接口</strong>（<code>View.setOnHoverListener</code>）</td>
+<td><code>MotionEvent</code> 的一个 <strong>action
+值</strong>（<code>ACTION_SCROLL</code>）</td>
+</tr>
+<tr>
+<td>事件</td>
+<td><code>ACTION_HOVER_ENTER / MOVE / EXIT</code></td>
+<td><code>ACTION_SCROLL</code></td>
+</tr>
+<tr>
+<td>View 层路由</td>
+<td><code>View.dispatchGenericMotionEvent</code> →
+<code>dispatchHoverEvent</code> → <code>OnHoverListener.onHover</code> /
+<code>onHoverEvent</code></td>
+<td>同一入口 → <code>dispatchGenericPointerEvent</code> →
+<code>onGenericMotionEvent</code> /
+<code>OnGenericMotionListener</code></td>
+</tr>
+<tr>
+<td>载荷</td>
+<td>坐标流（x, y）——“指针在哪”</td>
+<td><code>AXIS_HSCROLL / AXIS_VSCROLL</code>
+增量——“内容滚多少”；坐标仅附带指明指针位置</td>
+</tr>
+<tr>
+<td>边沿</td>
+<td>ENTER/EXIT 由 dispatcher 与
+<code>ViewGroup.dispatchHoverEvent</code> 两层合成</td>
+<td><strong>零边沿</strong>：滚轮不动指针、不进 hover 状态机，不产生任何
+ENTER/EXIT</td>
+</tr>
+<tr>
+<td>默认消费者</td>
+<td>悬停高亮、tooltip、PointerIcon、无障碍</td>
+<td><code>ScrollView</code> / 列表容器把它转成
+<code>scrollBy</code></td>
+</tr>
+<tr>
+<td>Compose 对照</td>
+<td><code>PointerEventType.Enter / Move / Exit</code></td>
+<td><code>PointerEventType.Scroll</code> + <code>scrollDelta</code></td>
+</tr>
+</tbody>
+</table>
+<p>两者的<strong>交集</strong>只有前提条件：都要求指针处于无按压的悬停相位、同属
+<code>SOURCE_CLASS_POINTER</code>、都按”指针此刻压着谁”投递（不做焦点路由）。生成侧也同源：<code>CursorInputMapper.sync</code>
+把 <code>REL_WHEEL</code> 翻成
+<code>ACTION_SCROLL + AXIS_*SCROLL</code>，把 <code>REL_X/Y</code> 翻成
+<code>HOVER_MOVE</code>——同一台设备、两个 action 值而已。</p>
+<div class="callout warn">
+<p><strong>最常见的坑</strong>：在 <code>OnHoverListener</code>
+里等滚轮事件，永远等不到。处理滚轮要用
+<code>setOnGenericMotionListener</code>，在回调里判
+<code>event.getAction() == MotionEvent.ACTION_SCROLL</code> 再取
+<code>event.getAxisValue(MotionEvent.AXIS_VSCROLL)</code>。两条通道要分别注册。</p>
+</div>
+<h2 data-number="4.3"
+id="流程-2viewgroup-的-enterexit-边沿合成与拦截"><span
+class="header-section-number">4.3</span> 流程 2：ViewGroup 的 ENTER/EXIT
+边沿合成与拦截</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ViewGroup.onInterceptHoverEvent</code>（由
+<code>dispatchHoverEvent</code> 先问）</td>
+<td>默认只在「SOURCE_MOUSE + action 为 HOVER_MOVE/ENTER +
+点在自身滚动条上」时返回 true；返回 true 后子收 EXIT、父收 ENTER</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ViewGroup.dispatchHoverEvent</code>（倒序子命中）</td>
+<td>顶到底找 <code>isTransformedTouchPointInView</code> 命中的
+child，建新 <code>HoverTarget</code> 链表并从旧链表摘除</td>
+</tr>
+<tr>
+<td>3</td>
+<td>MOVE→ENTER 合成</td>
+<td>child 未 hover 过 →
+<code>eventNoHistory.setAction(HOVER_ENTER)</code> 先发 enter 再发
+move（复用同一事件对象）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>MOVE→EXIT 合成</td>
+<td>旧 hover child 不再命中 → 先发一条
+<code>setHoverExitPending(true)</code> 标记的
+MOVE（告知这是退场前最后一条），再发合成 EXIT（返回值被忽略）</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>mHoveredSelf</code> 翻转</td>
+<td>同样合成 ENTER/EXIT，最后落 <code>super.dispatchHoverEvent</code>（=
+View：listener→onHoverEvent）</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>ViewGroup.exitHoverTargets</code>（detach 兜底）</td>
+<td>View 移除时合成 (0,0) 的 HOVER_EXIT，保证状态不粘死</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>View.onHoverEvent</code>（默认实现）</td>
+<td>见下摘录</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// View.onHoverEvent（节选）—— 默认实现做四件事</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">onHoverEvent</span><span class="op">(</span>MotionEvent event<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>mTouchDelegate <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> <span class="fu">dispatchTouchExplorationHoverEvent</span><span class="op">(</span>event<span class="op">))</span> <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span> <span class="co">// ① a11y 委托</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">...</span> <span class="co">// ② 无 hovered 子 view 且点在界内 → sendAccessibilityHoverEvent(TYPE_VIEW_HOVER_ENTER/EXIT)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">((</span>action <span class="op">==</span> ACTION_HOVER_ENTER <span class="op">||</span> action <span class="op">==</span> ACTION_HOVER_MOVE<span class="op">)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">&amp;&amp;</span> event<span class="op">.</span><span class="fu">isFromSource</span><span class="op">(</span>InputDevice<span class="op">.</span><span class="fu">SOURCE_MOUSE</span><span class="op">)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>            <span class="op">&amp;&amp;</span> <span class="fu">isOnScrollbar</span><span class="op">(</span>event<span class="op">.</span><span class="fu">getX</span><span class="op">(),</span> event<span class="op">.</span><span class="fu">getY</span><span class="op">()))</span> <span class="op">{</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="fu">awakenScrollBars</span><span class="op">();</span>                                             <span class="co">// ③ 唤醒滚动条</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span><span class="fu">isHoverable</span><span class="op">()</span> <span class="op">||</span> <span class="fu">isHovered</span><span class="op">())</span> <span class="op">{</span>  <span class="co">// ④ clickable/long/contextClickable 且 enabled</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">switch</span> <span class="op">(</span>action<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">case</span> ACTION_HOVER_ENTER<span class="op">:</span> <span class="fu">setHovered</span><span class="op">(</span><span class="kw">true</span><span class="op">);</span> <span class="cf">break</span><span class="op">;</span>           <span class="co">// → ripple/drawable state</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            <span class="cf">case</span> ACTION_HOVER_EXIT<span class="op">:</span>  <span class="fu">setHovered</span><span class="op">(</span><span class="kw">false</span><span class="op">);</span> <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="fu">dispatchGenericMotionEventInternal</span><span class="op">(</span>event<span class="op">);</span>                      <span class="co">// 兼容旧 app</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span>                                                    <span class="co">// 已 setHovered 即视为消费</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-number="4.4"
+id="流程-3hover-的视觉反馈光标-sprite-与控件状态机"><span
+class="header-section-number">4.4</span> 流程 3：hover 的视觉反馈——光标
+sprite 与控件状态机</h2>
+<p>hover 交互的三个视觉反馈落在三个不同机制里：「光标」是
+<strong>system_server
+画的独立合成层</strong>（应用只能选样式），「悬停高亮」「点击涟漪」是
+<strong>应用进程内 drawable 状态机</strong>。</p>
+<h3 data-number="4.4.1" id="光标pointericon-sprite"><span
+class="header-section-number">4.4.1</span> 光标（PointerIcon
+sprite）</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>环节</th>
+<th>符号</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>选样式</td>
+<td><code>View.onResolvePointerIcon</code></td>
+<td>View/ViewGroup 逐层命中，返回 <code>mMousePointerIcon</code>（app 用
+<code>setPointerIcon</code> / Compose <code>pointerHoverIcon</code>
+设的）或 null</td>
+</tr>
+<tr>
+<td>触发时机</td>
+<td><code>ViewRootImpl.maybeUpdatePointerIcon</code> →
+<code>updatePointerIcon</code></td>
+<td>每次 <code>processPointerEvent</code> 返回后跑；HOVER_ENTER/EXIT
+先把 <code>mResolvedPointerIcon</code> 置 null 强制重解析</td>
+</tr>
+<tr>
+<td>跨进程</td>
+<td><code>InputManagerGlobal.setPointerIcon</code></td>
+<td>binder 进 IMS（system_server）</td>
+</tr>
+<tr>
+<td>路由</td>
+<td><code>PointerChoreographer::setPointerIcon</code></td>
+<td>按设备 source 路由到 drawing-tablet/stylus/mouse 三类 controller；当
+stylus 处于悬停、「显示点按位置」开启、且 app 未
+override（TYPE_NOT_SPECIFIED）时，把图标替换为
+<code>TYPE_SPOT_HOVER</code></td>
+</tr>
+<tr>
+<td>位置与显隐</td>
+<td><code>PointerController</code>（<code>setPosition</code>/<code>fade</code>/<code>setCustomPointerIcon</code>）</td>
+<td>持有光标坐标；超时不动调 <code>fade</code> 渐隐</td>
+</tr>
+<tr>
+<td>真正画出来</td>
+<td><code>SpriteController</code>（surface 由
+<code>SpriteController::obtainSurface</code> 建）</td>
+<td>用
+<code>SurfaceComposerClient::createSurface("Sprite", …eHidden…)</code>
+建 surface，用 <code>Transaction</code> 的
+<code>setPosition/setLayer/setMatrix/setAlpha</code> 更新它；layer 取
+IMS 的 <code>getPointerLayer</code>，父 surface 按屏选——整条链不经任何
+app</td>
+</tr>
+</tbody>
+</table>
+<p>「滑动跟手」就是这条链：每条 HOVER_MOVE 先由 PointerChoreographer
+积分并重写成绝对坐标，接着 <code>pc.move</code>
+更新光标位置，SpriteController 发 <code>setPosition</code>
+事务，SurfaceFlinger 下一帧合成。所以光标的跟手性只取决于 inputflinger
+到 SurfaceFlinger 这一段，app 想拖慢或拖快都做不到。另外，stylus ENTER
+时鼠标光标会渐隐——这是 <code>PointerChoreographer</code> 里两套 pointer
+controller 抢同一块屏时的「让位」逻辑。</p>
+<h3 data-number="4.4.2" id="控件反馈悬停高亮-点击涟漪"><span
+class="header-section-number">4.4.2</span> 控件反馈（悬停高亮 /
+点击涟漪）</h3>
+<p><code>View.setHovered</code> 先置 <code>PFLAG_HOVERED</code>，再
+<code>refreshDrawableState</code>，drawable 于是收到一个含
+<code>R.attr.state_hovered</code> 的新 state。这个 state
+有两条消费路径：selector 里声明 <code>&lt;item state_hovered&gt;</code>
+的条目会换图；<code>RippleDrawable</code> 走 <code>onStateChange</code>
+的 hovered 分支。点击那条链是另一回事：<code>View.onTouchEvent</code> 的
+DOWN 分支调 <code>setPressed(true, x, y)</code>，置
+<code>PFLAG_PRESSED</code> 并 <code>drawableHotspotChanged</code> 把
+(x,y) 灌给 background/foreground drawable。</p>
+<div class="diagram" data-caption="hover/click 视觉反馈的两条链">
+<pre class="mermaid">flowchart LR
+    subgraph system_server
+        PI[InputManagerService] --&gt; PC[PointerChoreographer&lt;br/&gt;setPointerIcon]
+        PC --&gt; PCL[PointerController&lt;br/&gt;frameworks/base/libs/input]
+        PCL --&gt; SC[SpriteController&lt;br/&gt;SurfaceFlinger 独立合成层]
+        SC --&gt; SCREEN[屏幕上的光标]
+    end
+    subgraph app进程
+        OE[onHoverEvent ENTER/EXIT] --&gt; SH[setHovered&lt;br/&gt;state_hovered]
+        OT[onTouchEvent DOWN/UP] --&gt; SP[setPressed+setHotspot&lt;br/&gt;state_pressed]
+        SH &amp; SP --&gt; RD[RippleDrawable.onStateChange]
+        RD --&gt; BG[RippleBackground&lt;br/&gt;悬停淡入]
+        RD --&gt; FG[RippleForeground&lt;br/&gt;点击涟漪]
+    end
+    VRP[ViewRootImpl.updatePointerIcon] --&gt;|binder setPointerIcon| PI</pre>
+</div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// RippleDrawable.onStateChange —— hover 与 click 在同一个状态机里分家</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> <span class="dt">boolean</span> <span class="fu">onStateChange</span><span class="op">(</span><span class="dt">int</span><span class="op">[]</span> stateSet<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">...</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> state <span class="op">:</span> stateSet<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>state <span class="op">==</span> R<span class="op">.</span><span class="fu">attr</span><span class="op">.</span><span class="fu">state_enabled</span><span class="op">)</span> <span class="op">{</span> enabled <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">...</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>state <span class="op">==</span> R<span class="op">.</span><span class="fu">attr</span><span class="op">.</span><span class="fu">state_pressed</span><span class="op">)</span>  <span class="op">{</span> pressed <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>state <span class="op">==</span> R<span class="op">.</span><span class="fu">attr</span><span class="op">.</span><span class="fu">state_hovered</span><span class="op">)</span>  <span class="op">{</span> hovered <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">setRippleActive</span><span class="op">(</span>enabled <span class="op">&amp;&amp;</span> pressed<span class="op">);</span>              <span class="co">// 前景涟漪：只认 pressed</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">setBackgroundActive</span><span class="op">(</span>hovered<span class="op">,</span> focused<span class="op">,</span> pressed<span class="op">,</span> windowFocused<span class="op">);</span>  <span class="co">// 背景淡入：hover 也点</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="callout warn">
+<p>⚠️ A16
+结构坑：<code>PointerController</code>/<code>SpriteController</code>
+<strong>已从 frameworks/native 搬进
+<code>frameworks/base/libs/input/</code></strong>。创建入口也换到了 IMS
+的 JNI 层——<code>com_android_server_input_InputManagerService.cpp</code>
+里，<code>NativeInputManager::createPointerController</code> 建
+controller，<code>NativeInputManager::ensureSpriteControllerLocked</code>
+建 sprite。所以在 native 仓里 grep 是找不到的。</p>
+</div>
+<h2 data-number="4.5"
+id="流程-4把系统光标真的驱动起来两条注入路径的本质区别"><span
+class="header-section-number">4.5</span> 流程
+4：把系统光标真的驱动起来——两条注入路径的本质区别</h2>
+<p>想在设备上「看见」hover 全链路（含光标 sprite、PointerIcon
+解析、两层边沿合成），注入手段的选取是决定性的：</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>路径</th>
+<th>入口</th>
+<th>经 PointerChoreographer</th>
+<th>系统光标</th>
+<th>app 侧 hover</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IMS.injectInputEvent</code>（<code>input tap</code> /
+<code>input motionevent</code> / uiautomator / instrumentation）</td>
+<td>dispatcher 直插</td>
+<td><strong>否</strong></td>
+<td><strong>无光标</strong></td>
+<td>事件可带 hover action，但光标/PointerIcon 链路全部旁路</td>
+</tr>
+<tr>
+<td><code>/dev/uhid</code> 建真鼠标（root）</td>
+<td>kernel → EventHub → InputReader → PointerChoreographer →
+dispatcher</td>
+<td><strong>是</strong></td>
+<td>有</td>
+<td>完整 ENTER/MOVE/EXIT + PointerIcon 解析</td>
+</tr>
+</tbody>
+</table>
+<p>产品化的免 root 路径是
+<code>VirtualDeviceManager.createVirtualMouse</code>（companion virtual
+device
+框架，<code>frameworks/base/core/java/android/companion/virtual/VirtualDeviceManager.java</code>）；IMS
+内部另有 <code>VirtualInputDeviceController.createMouse</code> →
+<code>openUinputMouse</code> 一条路。演示/验证场景用
+<code>/dev/uhid</code> 最省事：纯 Java
+<code>FileOutputStream("/dev/uhid")</code> 写
+<code>UHID_CREATE2</code>+<code>UHID_INPUT2</code>（packed LE，HID
+描述符 = 3 键 + REL_X/Y + wheel），零编译依赖。</p>
+<p>实测结论（qemu 模拟器，root，<code>CursorInputMapper</code>
+Mode=POINTER）：</p>
+<ol type="1">
+<li><strong>系统光标 sprite 能被截屏/录屏采到</strong>：有无光标两帧
+<code>screencap</code> diff 在光标位置精确出 16×19px
+箭头；<code>screenrecord</code> 帧里同样可见。Sprite surface 与普通
+layer 一样进 SurfaceFlinger 合成，不存在「截图采不到光标」的豁免。</li>
+<li><strong>全链贯通可回放</strong>：发一条 uhid
+CLICK（<code>BTN_MOUSE</code> 按 80ms），内核先出
+<code>EV_MSC MSC_SCAN</code>+<code>EV_KEY</code>，dispatcher 送出
+DOWN（<code>TouchedWindows</code> 里可见），最后 Compose Button 的
+<code>onClick</code> 触发导航；wheel <code>SCROLL</code> 则走
+<code>ACTION_SCROLL</code>。演示视频把光标 sprite、app 级 hover
+光晕、点击导航和滚轮同录一屏。</li>
+<li><strong>光标位置语义</strong>：每个新开的 uhid
+会话，光标都会重置到<strong>屏中心</strong>。光标移动存在指针加速曲线，到屏幕边缘还有钳位，所以要做精确操作，用
+±50 的小步移动（这一段接近线性）。</li>
+<li><strong>坑</strong>：<code>getevent</code> 经 adb 跑在非 tty
+环境下，输出缓冲会被 SIGTERM 丢掉，必须用 <code>-c N</code>
+计数模式让它数够事件后自然退出。另外每次 <code>app_process</code>
+运行都会新建设备（event 号递增），进程退出时设备随即移除。</li>
+</ol>
+<h2 data-number="4.6" id="生命周期线程与性能"><span
+class="header-section-number">4.6</span> 生命周期、线程与性能</h2>
+<ul>
+<li><strong>线程</strong>：View 侧全在 UI 线程（ViewRootImpl handler
+线程）；native 侧在 inputflinger 专属 <code>InputThread</code>。</li>
+<li><strong>性能</strong>：HOVER_MOVE 会积批，攒到 vsync
+到点再整批吐出（<code>InputConsumer.consumeBatch</code>），并且<strong>永不重采样</strong>（<code>resampleTouchState</code>
+对非 MOVE 直接 return）；<code>dispatchHoverEvent</code> 全程只复用一个
+MotionEvent 加一个 no-history 副本，避免逐事件分配。</li>
+<li><strong>互斥相位</strong>：<code>ACTION_DOWN</code> 会让
+InputDispatcher 在 <code>findTouchedWindowTargets</code> 里调
+<code>TouchState.clearHoveringPointers</code>，对窗口补发窗口级
+HOVER_EXIT；鼠标抬起后由 <code>CursorInputMapper.sync</code> 补一条
+HOVER_MOVE 恢复悬停。另外，事件滞留超过
+<code>STALE_EVENT_TIMEOUT</code>（10s）、且该 display/device 上已无
+touching/hovering 指针时，派发循环会按 DropReason::STALE 把它丢弃。</li>
+<li><strong>基线核验</strong>：AOSP 与车机厂商树的 hover
+全链路是同构的——PointerChoreographer
+架构、两级边沿合成、<code>InputDispatcher</code> 符号逐一一致；在 AOSP
+输入层 grep 厂商标记是<strong>零命中</strong>。也就是说 hover
+链路是纯上游形态，定制都做在上层（<code>ViewRootImpl</code> 的
+TOUCH_DEBUG patch 为厂商同步补丁，上游 AOSP 无）。</li>
+</ul>
+<h1 data-number="5" id="应用与场景"><span
+class="header-section-number">5</span> 🛠️ 应用与场景</h1>
+<h2 data-number="5.1" id="api-速查"><span
+class="header-section-number">5.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>View.setOnHoverListener</code></td>
+<td>纯监听（车机唯一在用形态）</td>
+<td>只在 view <strong>ENABLED</strong> 时被调；return true 会截断
+<code>onHoverEvent</code> 默认行为</td>
+</tr>
+<tr>
+<td>覆写 <code>onHoverEvent</code></td>
+<td>完全接管</td>
+<td>不调 super 又 return true → <code>setHovered</code> 不翻转、ripple
+不亮</td>
+</tr>
+<tr>
+<td><code>onInterceptHoverEvent</code></td>
+<td>容器改路（父夺子 hover）</td>
+<td>拦截/恢复各补发一轮 EXIT+ENTER，状态机要吃双跳变</td>
+</tr>
+<tr>
+<td><code>android:tooltipText</code></td>
+<td>白得悬停 tooltip</td>
+<td>走 ViewRootImpl
+<code>maybeUpdateTooltip</code>→<code>View.dispatchTooltipHoverEvent</code>，无需自写；触摸探索开启时不派发</td>
+</tr>
+<tr>
+<td><code>View.setPointerIcon</code> / Compose
+<code>Modifier.pointerHoverIcon</code></td>
+<td>悬停换光标</td>
+<td><code>ViewRootImpl.refreshPointerIcon</code>（用缓存的
+<code>mPointerIconEvent</code> 重走 <code>updatePointerIcon</code>）→
+<code>InputManagerGlobal.setPointerIcon</code></td>
+</tr>
+<tr>
+<td>Compose <code>Modifier.hoverable</code> +
+<code>collectIsHoveredAsState()</code></td>
+<td>声明式 hover</td>
+<td>Enter/Exit 在 Compose hit-test
+层再合成一次（<code>PointerInputEventProcessor.process</code>
+对无按压事件逐指针 hit-test 后由
+<code>HitPathTracker.dispatchChanges</code> 把 Move 改写为
+Enter/Exit）；<code>HoverableNode</code> 只在
+<code>PointerEventPass.Main</code> 消费，detach/取消会补发
+<code>HoverInteraction.Exit</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2"
+id="典型用法真实代码volumeosdhost出自车机应用树aosp-无应用侧-hover-消费者"><span
+class="header-section-number">5.2</span>
+典型用法（真实代码，<code>VolumeOsdHost</code>——出自车机应用树；AOSP
+无应用侧 hover 消费者）</h2>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>mOsdView<span class="op">.</span><span class="fu">setOnHoverListener</span><span class="op">((</span>v<span class="op">,</span> event<span class="op">)</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> action <span class="op">=</span> event<span class="op">.</span><span class="fu">getActionMasked</span><span class="op">();</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    mHovering <span class="op">=</span> <span class="op">(</span>action <span class="op">==</span> MotionEvent<span class="op">.</span><span class="fu">ACTION_HOVER_ENTER</span><span class="op">)</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">||</span> <span class="op">(</span>action <span class="op">==</span> MotionEvent<span class="op">.</span><span class="fu">ACTION_HOVER_MOVE</span><span class="op">);</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rescheduleTimeoutH</span><span class="op">();</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="op">});</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">// VolumeOsdHost.computeTimeoutH —— 悬停期间换更长的消失超时</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">int</span> <span class="fu">computeTimeoutH</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">(</span>mHovering <span class="op">||</span> mIsDragging<span class="op">)</span> <span class="op">?</span> mHoveringTimeout <span class="op">:</span> mNormalTimeout<span class="op">;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-number="5.3" id="适用场景"><span
+class="header-section-number">5.3</span> 适用场景</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么适合</th>
+<th>真实使用者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指针停留→延长 OSD/浮层存活</td>
+<td>恰好需要”在不在上面”的边沿+持续状态</td>
+<td><code>VolumeOsdHost</code>（车机厂商应用树<strong>唯一</strong>消费者，AOSP
+无）</td>
+</tr>
+<tr>
+<td>悬停高亮选中项</td>
+<td>三态天然映射选中态</td>
+<td><code>DropDownListView</code>、<code>MenuPopupWindow</code>（HOVER_MOVE
+更新高亮，EXIT→TOUCH_DOWN 推迟 state 切换）</td>
+</tr>
+<tr>
+<td>无障碍触摸探索</td>
+<td>TalkBack 用户手指即”hover”</td>
+<td><code>TouchExplorer.sendMotionEvent</code>（单指 MOVE→注入
+HOVER_MOVE）、<code>KeyboardView</code>、<code>LockPatternView</code>、<code>TouchDelegate</code></td>
+</tr>
+<tr>
+<td>悬停吞掉不透传</td>
+<td>防误触</td>
+<td>旧 ActionBar 菜单 <code>ActionMenuItemView</code> 等（覆写
+<code>dispatchHoverEvent</code> 直落 <code>onHoverEvent</code>，“treated
+as a single component”——子 view 抢不到 hover）</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.4" id="不适用场景与替代方案"><span
+class="header-section-number">5.4</span> 不适用场景与替代方案</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么不适合</th>
+<th>改用什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手指悬空在电容屏上方</td>
+<td>电容屏不报 range 内零压力触点（<code>MultiTouchInputMapper</code>
+判定 <code>pressure&lt;=0</code> 需设备报压力轴）</td>
+<td>无——触控笔悬空可以（stylus 在 range 压力 0）</td>
+</tr>
+<tr>
+<td>车机旋编旋钮旋转</td>
+<td><code>SOURCE_ROTARY_ENCODER</code> 走 generic motion +
+<code>AXIS_SCROLL</code>（<code>AbsListView</code>/<code>ScrollView</code>
+的 <code>onGenericMotionEvent</code>），<strong>不产生
+hover</strong></td>
+<td><code>onGenericMotionEvent</code> 处理 AXIS_SCROLL</td>
+</tr>
+<tr>
+<td>DPAD 走焦高亮</td>
+<td>键盘焦点是另一套通道</td>
+<td><code>View.onFocusChanged</code> / 焦点框机制</td>
+</tr>
+<tr>
+<td>Compose 里手写 ENTER/EXIT 判定</td>
+<td>Compose 自己合成，手判会与 <code>HitPathTracker</code> 打架</td>
+<td><code>Modifier.hoverable</code> /
+<code>collectIsHoveredAsState()</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.5" id="常见坑与排查"><span
+class="header-section-number">5.5</span> 常见坑与排查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>onHoverEvent</code> 收到但没有 ENTER</td>
+<td>reader 发的就是 MOVE，ENTER 靠 dispatcher/ViewGroup
+合成；跨进程链断了就只剩 MOVE</td>
+<td>查 <code>getHoveringWindowsLocked</code> 是否把窗口算进 hovering
+集合</td>
+</tr>
+<tr>
+<td>EXIT 没来、状态粘死</td>
+<td>windowless 窗口/detach 时 native 不补 EXIT</td>
+<td>View 层有 <code>ViewGroup.exitHoverTargets</code> 兜底但依赖
+detach；自定义 View 在 <code>onDetachedFromWindow</code> 手动复位</td>
+</tr>
+<tr>
+<td>触摸和悬停串扰</td>
+<td>DOWN 清 hover、UP 补 hover 是设计行为</td>
+<td>状态机里把”按下期间忽略 HOVER_*“写显式</td>
+</tr>
+<tr>
+<td><code>setOnHoverListener</code> 不回调</td>
+<td>view DISABLED（<code>View.dispatchHoverEvent</code> 的 listener
+门）</td>
+<td>先 enable</td>
+</tr>
+<tr>
+<td>hover 移动日志高频刷屏</td>
+<td>HOVER_MOVE 积批，vsync 到点整批吐出（一次可能多条）</td>
+<td>过滤时只留 ENTER/EXIT</td>
+</tr>
+<tr>
+<td>想在 <code>onGenericMotionEvent</code> 里收 hover 收不到</td>
+<td>hover 被 <code>onHoverEvent</code> 默认 <code>return true</code>
+短路（isHoverable 时）</td>
+<td>覆写 <code>onHoverEvent</code> return false，或用 listener</td>
+</tr>
+<tr>
+<td>native 仓里 grep 不到
+<code>PointerController</code>/<code>SpriteController</code></td>
+<td>A16 已搬进 <code>frameworks/base/libs/input/</code>，由 IMS JNI
+创建</td>
+<td>直接去 base 的 <code>libs/input/</code> 找</td>
+</tr>
+<tr>
+<td>Compose 里 HOVER_EXIT 时机「漂」了一帧</td>
+<td><code>AndroidComposeView.dispatchHoverEvent</code>
+收到指针仍在界内的 HOVER_EXIT 时，会 <code>postDelayed</code>
+延后一帧再发，用这一帧等 ACTION_DOWN 到没到（区分 stylus 按下）；紧跟在
+ACTION_SCROLL 后面的 HOVER_EXIT 则直接被忽略</td>
+<td>属 Compose 的刻意消歧，不是 bug；对时序敏感的逻辑别假设 EXIT
+即时</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="6" id="苏格拉底提问"><span
+class="header-section-number">6</span> 🤔 苏格拉底提问</h1>
+<h2 data-number="6.1" id="基础检验"><span
+class="header-section-number">6.1</span> 基础检验</h2>
+<p><strong>Q1 [概念澄清/L1]</strong>：<code>ACTION_SCROLL</code> 是
+hover 事件吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不是 hover 三态之一，但同属”悬停相位”的事件：滚轮滚动时指针必然处于
+hover 状态，source 也是 <code>SOURCE_CLASS_POINTER</code>，但 action=8
+走 <code>View.dispatchGenericMotionEvent</code> 的
+<code>dispatchGenericPointerEvent</code> 分支而非
+<code>dispatchHoverEvent</code>。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：「ENTER/EXIT
+是驱动直接上报的」这个假设成立吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不成立。evdev 只有位置/压力/按钮流；ENTER/EXIT 在
+<code>InputDispatcher</code>（窗口级，<code>getHoveringWindowsLocked</code>）和
+<code>ViewGroup.dispatchHoverEvent</code>（子 View
+级）各合成一次，Compose
+还有第三次（<code>HitPathTracker.dispatchChanges</code>）。证据：<code>CursorInputMapper.sync</code>
+的 TODO 明说”发零位移 HOVER_MOVE 好让 InputDispatcher 生成
+HOVER_ENTER”。</p>
+</details>
+<h2 data-number="6.2" id="进阶追问"><span
+class="header-section-number">6.2</span> 进阶追问</h2>
+<p><strong>Q3 [因果追问/L3]</strong>：如果去掉 PointerChoreographer
+的坐标重写会怎样？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>鼠标 HOVER_MOVE 只有 <code>AXIS_RELATIVE_X/Y</code>、X/Y 是
+INVALID——<code>ViewGroup</code> 的命中测试
+<code>isTransformedTouchPointInView</code> 全部失败，hover 永远落在窗口
+root 自己；跨窗口 EXIT/ENTER
+也无从判定。它的意义就是把”系统级光标位置”这一唯一状态积分并写回事件。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：什么情况下 hover
+到了窗口却进不了某个子 View？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>① view 不可见/<code>canReceivePointerEvents()</code>
+false（<code>ViewGroup.dispatchHoverEvent</code> 命中判断）；② 父容器
+<code>onInterceptHoverEvent</code> 返回 true；③ 被更上层 drawing order
+的子 view 抢先（<code>dispatchHoverEvent</code> 倒序遍历）；④ Compose 层
+hit-test 不含该 Modifier 节点。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：TalkBack 的”触摸探索”和鼠标 hover
+是同一条链吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>是。<code>TouchExplorer.sendMotionEvent</code> 把探索中的单指 MOVE
+改写成 <code>ACTION_HOVER_MOVE</code> 注回输入系统，之后走完全相同的
+dispatcher→ViewRootImpl→<code>dispatchHoverEvent</code> 链；所以
+<code>View.dispatchTouchExplorationHoverEvent</code>（TouchDelegate）和
+KeyboardView/LockPatternView 的探索悬停逻辑都是给这条合流准备的。</p>
+</details>
+<h2 data-number="6.3" id="思想实验"><span
+class="header-section-number">6.3</span> 思想实验 🧪</h2>
+<p>车机后排屏的 SCVH 浮窗（windowless）里放一个需要 hover
+的控件，链路能通吗？——能：<code>WindowlessWindowManager.grantInputChannel</code>
+给 embedded 窗口建了完整输入通道，它有自己的 ViewRootImpl 和全套
+stage/hover 分发；hover 边沿合成照常发生。风险不在 hover
+而在指针归属：哪个窗口的 <code>requestInputFocus</code>
+被授予决定指针流给谁。</p>
+<h2 data-number="6.4" id="终极问题"><span
+class="header-section-number">6.4</span> 终极问题 🏆</h2>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说”onHoverEvent 只是
+onTouchEvent 的子集，等 DOWN 来了处理就行”。怎么反驳？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>三层反驳：① 状态机不同——hover 与 touch 是互斥相位（DOWN 即清
+hover，<code>TouchState.clearHoveringPointers</code>），onclick
+只有按下才知道意图，hover
+支持<strong>按下前的预反馈</strong>（高亮/tooltip/OSD 续命）；②
+受益人不同——无障碍触摸探索的”悬停=朗读浏览”完全没有 touch
+对应物（<code>TouchExplorer</code>）；③ 系统行为不同——PointerIcon
+解析、滚动条唤醒、a11y 事件都是 hover
+相位专属副作用（<code>ViewRootImpl.maybeUpdatePointerIcon</code> /
+<code>maybeUpdateTooltip</code>）。等 DOWN
+才处理，等于砍掉整个”预交互”维度。</p>
+</details>
+<h1 data-number="7" id="知识地图"><span
+class="header-section-number">7</span> 🗺️ 知识地图</h1>
+<h2 data-number="7.1" id="一句话总结"><span
+class="header-section-number">7.1</span> 一句话总结</h2>
+<blockquote>
+<p>onHoverEvent 是”指针悬停”这个输入相位在 View
+树上的落点；硬件只报位置流，ENTER/EXIT 是系统在窗口级和 View
+级两层替你合成的边沿，你要做的只是把三态当状态机消费掉。</p>
+</blockquote>
+<h2 data-number="7.2" id="核心要点记住这-3-点就够了"><span
+class="header-section-number">7.2</span> 核心要点（记住这 3
+点就够了）</h2>
+<ol type="1">
+<li><strong>边沿是合成的</strong>：dispatcher 管”哪个窗口”，ViewGroup
+管”哪个子 View”，Compose 还有第三层；排查 hover
+问题先问”边沿在哪一层断的”。</li>
+<li><strong>hover ≠ touch 子集</strong>：互斥相位、不 resample 只
+batching、按下即清空。</li>
+<li><strong>车机现实</strong>：屏上 hover 来自鼠标类指针（触控板 mouse
+模式/触控笔/注入/触摸探索），车机厂商应用树唯一消费者是
+<code>VolumeOsdHost</code>；旋编走 generic motion 与 hover 无关。</li>
+</ol>
+<h2 data-number="7.3" id="延伸学习"><span
+class="header-section-number">7.3</span> 延伸学习</h2>
+<ul>
+<li><strong>深入方向</strong>：<code>PointerChoreographer</code>（Android
+16 新架构，光标状态收口）、<code>TouchExplorer</code> 手势状态机。</li>
+<li><strong>相关概念</strong>：<code>onGenericMotionEvent</code>（hover
+的兜底通道）、<code>PointerIcon</code>（悬停副作用链）、<code>onTouchEvent</code>（互斥相位的另一边）。</li>
+<li><strong>实践建议</strong>：想看含光标 sprite 的完整链路，用
+<code>/dev/uhid</code> 建真鼠标（见「流程 4」）；<code>input</code>
+命令注入只能验证 app 侧事件处理，推不动系统光标。</li>
+</ul>
+<h1 data-number="8" id="源码路径参考"><span
+class="header-section-number">8</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>路径</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frameworks/native/services/inputflinger/reader/mapper/CursorInputMapper.cpp</code></td>
+<td>鼠标 hover/scroll 生成</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/inputflinger/reader/mapper/TouchInputMapper.cpp</code></td>
+<td>触屏/触控笔 hover</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/inputflinger/reader/mapper/TouchpadInputMapper.cpp</code>
++ <code>mapper/gestures/UncapturedGestureConverter.cpp</code></td>
+<td>触控板 hover</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/inputflinger/PointerChoreographer.cpp</code></td>
+<td>坐标积分/光标 sprite</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/inputflinger/dispatcher/InputDispatcher.cpp</code></td>
+<td>窗口级 hover 合成</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/input/InputConsumer.cpp</code></td>
+<td>app 侧 batching</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/jni/android_view_InputEventReceiver.cpp</code></td>
+<td>JNI 进程边界</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/ViewRootImpl.java</code></td>
+<td>stage 管线</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/View.java</code> /
+<code>ViewGroup.java</code></td>
+<td>子 View 级合成 + 默认行为</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/input/PointerController.cpp</code> /
+<code>SpriteController.cpp</code></td>
+<td>光标位置/渐隐与 sprite 合成层（A16 从 frameworks/native 搬入）</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/jni/com_android_server_input_InputManagerService.cpp</code></td>
+<td><code>NativeInputManager::createPointerController</code>、<code>ensureSpriteControllerLocked</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/graphics/java/android/graphics/drawable/RippleDrawable.java</code></td>
+<td>hover 淡入（background）/点击涟漪（foreground）状态机</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/accessibility/java/com/android/server/accessibility/gestures/TouchExplorer.java</code></td>
+<td>触摸探索→hover</td>
+</tr>
+<tr>
+<td>厂商车机 ROM SystemUI 音量 OSD（类
+<code>VolumeOsdHost</code>；厂商应用树特有，AOSP 无此调用方）</td>
+<td>车机厂商应用树唯一应用侧消费者</td>
+</tr>
+<tr>
+<td><code>compose/ui/ui/src/androidMain/kotlin/androidx/compose/ui/platform/AndroidComposeView.android.kt</code></td>
+<td>Compose 的 hover
+事件入口（<code>dispatchHoverEvent</code>/<code>dispatchGenericMotionEvent</code>，含
+EXIT 延迟消歧）——androidx 仓库</td>
+</tr>
+<tr>
+<td><code>compose/ui/ui/src/commonMain/kotlin/androidx/compose/ui/input/pointer/PointerInputEventProcessor.kt</code>
++ <code>HitPathTracker.kt</code></td>
+<td>Compose hit-test 与 Enter/Exit 合成（androidx 仓库）</td>
+</tr>
+<tr>
+<td><code>compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/Hoverable.kt</code>
++
+<code>interaction/HoverInteraction.kt</code>、<code>compose/ui/ui/src/commonMain/kotlin/androidx/compose/ui/input/pointer/PointerIcon.kt</code></td>
+<td><code>Modifier.hoverable</code>/<code>collectIsHoveredAsState</code>/<code>pointerHoverIcon</code>（androidx
+仓库）</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

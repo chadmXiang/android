@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android 窗口布局、Insets 与
+IME：frame计算、控制权和输入连接</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android 窗口布局、Insets 与
+IME：frame计算、控制权和输入连接</h1>
+      <p class="summary">以 Android 16 源码贯通窗口 frame
+计算与布局收敛、Insets 状态和动画控制权、IME
+会话建立与编辑协议，区分焦点、layering、control、input target
+及多屏边界。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.1</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<div class="callout info">
+<p><strong>源码基线：Android 16。</strong>定位用
+<code>类名.方法名</code>，路径用 AOSP 相对路径。<code>view/</code> =
+<code>frameworks/base/core/java/android/view/</code>，<code>wm/</code> =
+<code>frameworks/base/services/core/java/com/android/server/wm/</code>，<code>imms/</code>
+=
+<code>frameworks/base/services/core/java/com/android/server/inputmethod/</code>。本文核对该版本内部修订的现代显隐链，保留条件分支；设备
+flag 实际值未核。厂商车机扩展单列，不作为通用保证。</p>
+<p><strong>填补的间隙</strong>：<a
+href="study/10_Android_窗口对象映射_ViewRootImpl_WindowState.html">10
+窗口对象映射</a>之后，窗口矩形怎样收敛；<a
+href="study/05_Android_输入事件分发全链路.html">05 输入分发</a>之外，IME
+怎样编辑文本。不重写 addWindow、EventHub 或渲染全链。换父详见 <a
+href="study/13_Android_窗口与图层_reparent_场景与原理.html">13
+reparent</a>，多屏用户策略接 <a
+href="android-display-user-occupant-architecture.html">Display/User/Occupant</a>。<a
+href="surface-control-view-host.html">SCVH 参考</a>基于 <strong>Android
+17</strong>，只延伸 windowless 边界，不把其接口拼入本文。</p>
+</div>
+<h1 data-number="1" id="第一性原理三套协商不是一条流水线"><span
+class="header-section-number">1</span>
+第一性原理：三套协商，不是一条流水线</h1>
+<h2 data-number="1.1" id="一句话定义"><span
+class="header-section-number">1.1</span> 一句话定义</h2>
+<blockquote>
+<p><strong>布局协议裁决窗口矩形，Insets
+协议描述占用并分配显隐/动画控制权，输入法协议把编辑器连接到
+IME</strong>；键盘出现使三者交汇，但它们各有身份、生命周期和完成条件。</p>
+</blockquote>
+<h2 data-number="1.2" id="痛点与不用它的代价"><span
+class="header-section-number">1.2</span> 痛点与不用它的代价</h2>
+<p>应用只能量自己的
+View，不知道系统栏、其他窗口与分屏的真实状态；系统知道全局边界，却不能跨进程替
+app 排按钮。IME
+还要读周边文本、改组合词和选区——键盘放对位置，并不证明编辑连接正确。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>替代做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>app 猜键盘高度</td>
+<td>导航模式、候选区、浮动键盘、多屏使固定高度失效</td>
+</tr>
+<tr>
+<td>WMS 直接布局 View</td>
+<td>View 不跨进程，系统也不理解业务布局</td>
+</tr>
+<tr>
+<td>只发「键盘出现」广播</td>
+<td>没有来源几何、目标窗口过滤与控制权，无法协调动画</td>
+</tr>
+<tr>
+<td>字符都模拟按键/触摸</td>
+<td>Unicode、组合文本、选区替换不是设备坐标或硬件键码</td>
+</tr>
+<tr>
+<td>IME 永远挂焦点 app 下</td>
+<td>非全屏裁剪、放大、转场与 organizer 管理破坏假设</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="1.3" id="五个基本事实与重建"><span
+class="header-section-number">1.3</span> 五个基本事实与重建</h2>
+<ol type="1">
+<li><strong>外框与内容摆放不同</strong>：窗口可整屏，文本框只占局部。</li>
+<li><strong>占用取决于观察者</strong>：同一底部区域与不同窗口相交程度不同。</li>
+<li><strong>知道状态不等于有修改权</strong>：观察键盘的窗口不一定能移动它。</li>
+<li><strong>显示与编辑可分离</strong>：硬件键盘输入可有连接而不显示软键盘。</li>
+<li><strong>异步参与者不同时完成</strong>：请求、绘制、动画结束、文本更新不是一刻。</li>
+</ol>
+<p>从事实倒推设计。事实 1 导出两级布局：WM 算窗口 frame，ViewRoot 在
+frame 之内布局内容。事实 2 导出带 ID/type/frame/visibility 的
+InsetsSource：占用按接收窗口计算，每边合并取最大值，避免重叠来源被重复相加。事实
+3 导出状态与能力分离：InsetsState 用来报告，InsetsSourceControl
+才携带受控的 leash。事实 4 导出 EditorInfo + InputConnection + IME
+session 这套编辑协议，连接不绑死 show/hide。事实 5
+则要求序号、停用校验和就绪门槛：先保留意图，等来源绘制与系统初始化事务，再交出动画钥匙。代价是状态机复杂，收益是隔离、策略仲裁与稳定交接。</p>
+<h1 data-number="2" id="费曼讲解展位占用清单与改稿专线"><span
+class="header-section-number">2</span>
+费曼讲解：展位、占用清单与改稿专线</h1>
+<h2 data-number="2.1" id="类比与通俗解释"><span
+class="header-section-number">2.1</span> 类比与通俗解释</h2>
+<p>物业按申请划展位，展商在展位内摆桌椅：这是 WM frame 与 View
+layout。讲台、通道占用会通知受影响展商：这是
+InsetsState。移动讲台的钥匙只交给被授权者：这是
+Control。速记员另经专线修改某家的文稿：这是
+InputConnection，专线接通不表示讲台已推出。</p>
+<p>「点文本框就会出现键盘？」——先满足
+View/窗口焦点和编辑资格，取得连接，由 IMMS 选用户与显示器。「IME
+进程起来就看得见？」——还要准备窗口、布局绘制、报告区域与交付
+control。「键盘上升时窗口必逐帧变矮？」——也可以保持外框，由内容避让/位移。「按『你好』就是两次按键？」——通常是提交字符串；触摸先送到
+IME 窗口，后面的改字走另一条协议。</p>
+<div class="callout warn">
+<p><strong>类比局限</strong>：Insets
+常归纳为四边距离，不是任意障碍物的精确碰撞图；状态传播异步，动画控制侧与服务器可暂时不同。InputConnection
+也非共享文本内存，而是命令/结果传输，由编辑器线程执行。</p>
+</div>
+<h2 data-number="2.2" id="难点标记"><span
+class="header-section-number">2.2</span> 难点标记</h2>
+<ul>
+<li><strong>frame 同名不同量</strong>：布局
+displayFrame、显示边界、compatFrame、View bounds 不可直接互换。</li>
+<li><strong>target 不唯一</strong>：焦点、input、layering、control
+与父层回答不同问题。</li>
+<li><strong>show 是意图</strong>：control 无 leash、session 未 ready
+都可能是合法等待，不自动代表故障。</li>
+</ul>
+<h1 data-number="3" id="架构设计数据与权力分离"><span
+class="header-section-number">3</span> 架构设计：数据与权力分离</h1>
+<h2 data-number="3.1" id="职责结构"><span
+class="header-section-number">3.1</span> 职责结构</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>部件</th>
+<th>职责</th>
+<th>关键符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LayoutParams / WindowLayout</td>
+<td>请求属性；两侧复用 frame 算法，不遍历 View</td>
+<td><code>setFitInsetsTypes</code>、<code>computeFrames</code></td>
+</tr>
+<tr>
+<td>ViewRootImpl</td>
+<td>根遍历、relayout、客户端 Insets 派发</td>
+<td><code>performTraversals</code>、<code>dispatchApplyInsets</code></td>
+</tr>
+<tr>
+<td>WindowState / DisplayPolicy</td>
+<td>窗口账与当前显示/旋转政策</td>
+<td><code>setFrames</code>、<code>layoutWindowLw</code></td>
+</tr>
+<tr>
+<td>WindowSurfacePlacer / DisplayContent</td>
+<td>合并 traversal、布局和表面状态推进</td>
+<td><code>requestTraversal</code>、<code>applySurfaceChangesTransaction</code></td>
+</tr>
+<tr>
+<td>InsetsState / InsetsSource</td>
+<td>来源与接收者视角的占用数据</td>
+<td><code>calculateInsets</code></td>
+</tr>
+<tr>
+<td>InsetsStateController / InsetsSourceProvider</td>
+<td>来源管理、控制映射、leash 就绪/撤回</td>
+<td><code>onPostLayout</code>、<code>updateControlForTarget</code></td>
+</tr>
+<tr>
+<td>InsetsPolicy / InsetsControlTarget</td>
+<td>来源过滤/系统栏政策；控制权接收者</td>
+<td><code>enforceInsetsPolicyForTarget</code>、<code>notifyInsetsControlChanged</code></td>
+</tr>
+<tr>
+<td>InsetsController / InsetsSourceConsumer</td>
+<td>客户端状态、意图、controls 与动画</td>
+<td><code>onStateChanged</code>、<code>onControlsChanged</code>、<code>show</code></td>
+</tr>
+<tr>
+<td>Shell DisplayImeController</td>
+<td>remote target 分支的每屏 IME 动画</td>
+<td><code>PerDisplay.startAnimation</code></td>
+</tr>
+<tr>
+<td>InputMethodManager（IMM）/ InputMethodManagerService（IMMS）/
+InputMethodBindingController</td>
+<td>served View、编辑连接、用户/display、绑定与 session</td>
+<td><code>startInputInner</code>、<code>attachNewInputLocked</code></td>
+</tr>
+<tr>
+<td>InputMethodService / RemoteInputConnection</td>
+<td>IME UI、编辑上下文和远端改字</td>
+<td><code>doStartInput</code>、<code>onComputeInsets</code>、<code>commitText</code></td>
+</tr>
+<tr>
+<td>RemoteInputConnectionImpl / EditableInputConnection</td>
+<td>app 连接线程校验并执行文本命令</td>
+<td><code>dispatchWithTracing</code>、<code>deactivate</code></td>
+</tr>
+</tbody>
+</table>
+<div class="diagram" data-caption="矩形、控制能力与编辑连接分别跨界">
+<pre class="mermaid">flowchart TB
+    subgraph A[应用进程]
+        V["View 树&lt;br/&gt;内容与文本"] --&gt; R["ViewRootImpl&lt;br/&gt;frames / 遍历"]
+        R &lt;--&gt; C["InsetsController&lt;br/&gt;状态 / 动画"]
+        V &lt;--&gt; M["IMM&lt;br/&gt;served View / 连接"]
+    end
+    subgraph S[system_server]
+        W["WindowState / Policy&lt;br/&gt;窗口矩形裁决"] &lt;--&gt; P["Insets Controller / Provider&lt;br/&gt;来源与控制交接"]
+        P --&gt;|"异步显隐 listener"| I["IMMS&lt;br/&gt;用户 / 显示器 / 会话"]
+    end
+    R &lt;--&gt;|"relayout / frames / state"| W
+    C &lt;--&gt;|"requested types / controls"| P
+    P &lt;--&gt;|"remote control"| H["Shell&lt;br/&gt;表面动画"]
+    M &lt;--&gt;|"startInput / session"| I
+    I &lt;--&gt;|"绑定 / startInput / show-hide"| K["IME Service&lt;br/&gt;键盘 UI"]
+    K --&gt;|"InputConnection 编辑协议&lt;br/&gt;不是 touch 回放"| V</pre>
+</div>
+<h2 data-number="3.2" id="设计取舍"><span
+class="header-section-number">3.2</span> 设计取舍</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>收益</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WM 管外框，app 管内容</td>
+<td>服务端排全部 View</td>
+<td>全局边界与 UI 自治兼得</td>
+<td>双份状态需回报收敛</td>
+</tr>
+<tr>
+<td>共享 WindowLayout</td>
+<td>每次尺寸变更同步 Binder</td>
+<td>稳态本地计算，减少往返</td>
+<td>配置/同步条件仍限制异步分支</td>
+</tr>
+<tr>
+<td>State 与 Control 分开</td>
+<td>状态内含任意表面权限</td>
+<td>观察者不同于控制者，可撤权</td>
+<td>control 不等于 ready leash</td>
+</tr>
+<tr>
+<td>来源按接收者过滤</td>
+<td>全屏一个安全矩形</td>
+<td>支持 Z 序、局部来源、浮动窗口</td>
+<td>排查不能只看全局 state</td>
+</tr>
+<tr>
+<td>app/Shell 分工动画</td>
+<td>WMS 固定跑全部动画</td>
+<td>app 同步内容，Shell 协调系统布局</td>
+<td>交接可取消动画，不可同时写 leash</td>
+</tr>
+<tr>
+<td>编辑独立于设备通道</td>
+<td>全部模拟 KeyEvent</td>
+<td>支持组合词、选区与批量编辑</td>
+<td>IPC、连接生命周期与编辑器成本</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="流程一attrs-frames-placement-客户端内容"><span
+class="header-section-number">4</span> 流程一：attrs → frames →
+placement → 客户端内容</h1>
+<h2 data-number="4.1" id="矩形与内容的词典"><span
+class="header-section-number">4.1</span> 矩形与内容的词典</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>量</th>
+<th>真实含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>attrs / requestedWidth-Height</td>
+<td>尺寸、x/y、gravity、flags 等申请；View 测量尺寸另传，不是最终
+frame</td>
+</tr>
+<tr>
+<td>windowBounds</td>
+<td>用于布局的容器/configuration bounds，可来自
+Task/DisplayArea/兼容边界，不保证物理屏大小</td>
+</tr>
+<tr>
+<td>InsetsState.displayFrame</td>
+<td>来源状态的显示参照边界，不等于本窗口拟合后的 displayFrame</td>
+</tr>
+<tr>
+<td>ClientWindowFrames.displayFrame</td>
+<td>从 windowBounds 按 fit Insets/cutout 等得到的布局与放置约束</td>
+</tr>
+<tr>
+<td>parentFrame / attachedFrame</td>
+<td>gravity 使用的父边界；附着父窗口的实际 frame 输入。不是 SF 父
+Layer</td>
+</tr>
+<tr>
+<td>frame / compatFrame / relFrame</td>
+<td>窗口矩形；兼容缩放后的客户端矩形；相对 WM 父容器的矩形</td>
+</tr>
+<tr>
+<td>content / WindowInsets</td>
+<td>通常由 Decor/View 对相对本窗口的占用进行内容布局；不是所有 app
+都直接照老式 contentFrame 画</td>
+</tr>
+<tr>
+<td>surface / buffer size</td>
+<td>由 <code>WindowLayout.computeSurfaceSize</code> 等计算，可能含
+surfaceInsets，与 frame/内容尺寸不必相等</td>
+</tr>
+</tbody>
+</table>
+<p><code>mGivenContentInsets</code>
+是<strong>提供窗口自己报告的内容边缘</strong>，比如 IME
+的顶部空白；它不是普通 Activity 收到的 IME bottom
+Insets，也不是全部内容布局结果。</p>
+<h2 data-number="4.2" id="真实计算顺序"><span
+class="header-section-number">4.2</span> 真实计算顺序</h2>
+<p><code>DisplayPolicy.layoutWindowLw</code> 选当前旋转
+attrs/DisplayFrames，设置附着父 frame；旋转专用 attrs
+不同则不能信旧测量尺寸。<code>WindowLayout.computeFrames</code>
+随后：</p>
+<ol type="1">
+<li>以 windowBounds 计算 <code>fitInsetsTypes</code> 的占用，按
+<code>fitInsetsSides</code> 选边、依 ignoringVisibility
+决定是否忽略可见性，从 windowBounds 扣掉这些边，得到 displayFrame。</li>
+<li>非附着窗口的 parentFrame 从 displayFrame 出发；内部
+<code>PRIVATE_FLAG_INSET_PARENT_FRAME_BY_IME</code> 可再扣
+IME。附着窗口未设 LAYOUT_IN_SCREEN 时用 attachedFrame，否则用
+displayFrame。</li>
+<li>依 cutout
+mode、显示方向、系统栏和窗口类型调整安全边界；附着/浮动/IME
+有例外，不是统一减 top。</li>
+<li>MATCH_PARENT 用父宽高；未测量时回退 attrs
+或父尺寸。FLAG_SCALED、compatScale、x/y/margin
+参与换算，多窗口通常限制不超父尺寸。</li>
+<li><code>Gravity.apply</code> 在 parentFrame 里定位，满足 fitToDisplay
+时 <code>Gravity.applyDisplay</code> 再按 displayFrame
+调整；NO_LIMITS、多窗口与窗口类型各有分支。</li>
+<li><code>WindowState.setFrames</code> 保存 frame/parent/display，算
+compat/relative 坐标，标变化，更新自己提供的 source，并标记需要 surface
+placement。</li>
+</ol>
+<p>用简化算例看：bounds <code>(0,0)-(1200,800)</code>，fit top 40 与 IME
+bottom 300，MATCH_PARENT 得 <code>(0,40)-(1200,500)</code>；若不
+fit，外框可以保持全屏，由内容另避让。<strong>这时不应无条件再减同一个
+300。</strong>实际结果还受模式、cutout、来源过滤与缩放约束影响。</p>
+<p>原文摘录 <code>WindowLayout.computeFrames</code>，对应第 1 步：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="bu">Insets</span> insets <span class="op">=</span> state<span class="op">.</span><span class="fu">calculateInsets</span><span class="op">(</span>windowBounds<span class="op">,</span> windowBounds<span class="op">,</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>        attrs<span class="op">.</span><span class="fu">getFitInsetsTypes</span><span class="op">(),</span> attrs<span class="op">.</span><span class="fu">isFitInsetsIgnoringVisibility</span><span class="op">());</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="at">@WindowInsets</span><span class="op">.</span><span class="fu">Side</span><span class="op">.</span><span class="fu">InsetsSide</span> <span class="dt">int</span> sides <span class="op">=</span> attrs<span class="op">.</span><span class="fu">getFitInsetsSides</span><span class="op">();</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">int</span> left <span class="op">=</span> <span class="op">(</span>sides <span class="op">&amp;</span> WindowInsets<span class="op">.</span><span class="fu">Side</span><span class="op">.</span><span class="fu">LEFT</span><span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span> <span class="op">?</span> insets<span class="op">.</span><span class="fu">left</span> <span class="op">:</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">int</span> top <span class="op">=</span> <span class="op">(</span>sides <span class="op">&amp;</span> WindowInsets<span class="op">.</span><span class="fu">Side</span><span class="op">.</span><span class="fu">TOP</span><span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span> <span class="op">?</span> insets<span class="op">.</span><span class="fu">top</span> <span class="op">:</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">int</span> right <span class="op">=</span> <span class="op">(</span>sides <span class="op">&amp;</span> WindowInsets<span class="op">.</span><span class="fu">Side</span><span class="op">.</span><span class="fu">RIGHT</span><span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span> <span class="op">?</span> insets<span class="op">.</span><span class="fu">right</span> <span class="op">:</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">int</span> bottom <span class="op">=</span> <span class="op">(</span>sides <span class="op">&amp;</span> WindowInsets<span class="op">.</span><span class="fu">Side</span><span class="op">.</span><span class="fu">BOTTOM</span><span class="op">)</span> <span class="op">!=</span> <span class="dv">0</span> <span class="op">?</span> insets<span class="op">.</span><span class="fu">bottom</span> <span class="op">:</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>outDisplayFrame<span class="op">.</span><span class="fu">set</span><span class="op">(</span>windowBounds<span class="op">.</span><span class="fu">left</span> <span class="op">+</span> left<span class="op">,</span> windowBounds<span class="op">.</span><span class="fu">top</span> <span class="op">+</span> top<span class="op">,</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        windowBounds<span class="op">.</span><span class="fu">right</span> <span class="op">-</span> right<span class="op">,</span> windowBounds<span class="op">.</span><span class="fu">bottom</span> <span class="op">-</span> bottom<span class="op">);</span></span></code></pre></div>
+<h2 data-number="4.3" id="系统-traversal-与应用-traversal-的闭环"><span
+class="header-section-number">4.3</span> 系统 traversal 与应用 traversal
+的闭环</h2>
+<div class="diagram"
+data-caption="同步 relayout 中推进 placement；其他变化另调度 traversal">
+<pre class="mermaid">sequenceDiagram
+    participant A as app / ViewRootImpl
+    participant W as Session / WMS
+    participant P as WindowSurfacePlacer
+    participant D as Root / DisplayContent
+    participant L as DisplayPolicy / WindowLayout
+    participant N as InsetsStateController / Provider
+    A-&gt;&gt;W: relayout：attrs / 测量尺寸 / 可见状态
+    W-&gt;&gt;P: performSurfacePlacement(force)
+    Note over P: 其他变化 requestTraversal&lt;br/&gt;合并后投递 AnimationHandler
+    P-&gt;&gt;D: performSurfacePlacement
+    D-&gt;&gt;D: applySurfaceChangesTransaction&lt;br/&gt;需要时 performLayout
+    D-&gt;&gt;L: 根窗口先、附着窗口后&lt;br/&gt;layoutWindowLw → computeFrames
+    L-&gt;&gt;D: WindowState.setFrames / 更新来源
+    D-&gt;&gt;N: 后布局政策 / onPostLayout
+    N--&gt;&gt;D: state-control 变化&lt;br/&gt;必要时再标 layoutNeeded
+    D--&gt;&gt;P: 本轮推进完成 / 有界重复
+    W--&gt;&gt;A: frames / 配置 / InsetsState / controls
+    A-&gt;&gt;A: 更新 frame / 先 state 后 controls&lt;br/&gt;Insets 派发 / measure-layout
+    Note over W,A: 外部 resize/control 更新也可&lt;br/&gt;经窗口 ClientTransaction 到达</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法定位</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合并请求</td>
+<td><code>WindowSurfacePlacer.requestTraversal</code></td>
+<td>scheduled 去重，defer 记请求，否则 post</td>
+</tr>
+<tr>
+<td>placement</td>
+<td><code>WindowSurfacePlacer.performSurfacePlacement</code>、<code>RootWindowContainer.performSurfacePlacement</code></td>
+<td>尊重 defer/force；推进各 display、resize 与窗口事务</td>
+</tr>
+<tr>
+<td>display layout</td>
+<td><code>DisplayContent.applySurfaceChangesTransaction</code>、<code>performLayoutNoTrace</code></td>
+<td>layoutNeeded 才算；根先于附着窗口，后布局政策/provider 随后</td>
+</tr>
+<tr>
+<td>单窗计算</td>
+<td><code>DisplayPolicy.layoutWindowLw</code>、<code>WindowLayout.computeFrames</code>、<code>WindowState.setFrames</code></td>
+<td>政策输入→矩形→窗口账/source</td>
+</tr>
+<tr>
+<td>状态变更</td>
+<td><code>InsetsStateController.onPostLayout</code>、<code>InsetsSourceProvider.onPostLayout</code></td>
+<td>source 可见性、control 位置/hint、state 比较与通知</td>
+</tr>
+<tr>
+<td>同步返回</td>
+<td><code>WindowManagerService.relayoutWindow</code>、<code>WindowState.fillClientWindowFramesAndConfiguration</code>、<code>fillInsetsState</code></td>
+<td>placement 后回 compat frame/display/attached/配置与按接收者处理的
+Insets</td>
+</tr>
+<tr>
+<td>客户端生效</td>
+<td><code>ViewRootImpl.relayoutWindow</code>、<code>handleInsetsControlChanged</code>、<code>notifyInsetsChanged</code>、<code>performTraversals</code></td>
+<td>序号/兼容坐标，先 state 后 control，重新派 Insets与内容布局</td>
+</tr>
+<tr>
+<td>主动更新</td>
+<td><code>WindowState.reportResized</code>、<code>notifyInsetsControlChanged</code></td>
+<td>普通窗口经进程 ClientTransaction 更新，不必等 app 主动问</td>
+</tr>
+</tbody>
+</table>
+<p>有两处“有界重复”都涉及 6：一是单次 placement 的调度循环，二是持续
+layoutNeeded 的保护计数。<strong>这不代表六轮之内键盘必定显示，也不是
+View 树深度限制。</strong>placement 推进的是布局、表面与同步，不是 app
+buffer 已经上屏；更不能拿键盘动画启动来证明应用首帧完成。</p>
+<p><code>ViewRootImpl.relayoutWindow</code>
+在配置一致、无待满足同步/序号、无可见变化、非 starting window
+等条件下，可以本地调用
+WindowLayout；位置与尺寸同时变化这类情况仍要同步结果，条件适合时才用
+<code>relayoutAsync</code> 上传，它没有同步 out。注意本地计算不取消 WM
+的权威，也不意味着每次 Insets 变化都必然同步 Binder。</p>
+<p><code>fillClientWindowFramesAndConfiguration</code> 回传
+frame/displayFrame/必要的 attachedFrame 等；<strong>ClientWindowFrames
+虽有 parentFrame
+字段，不等于该回报方法会逐项发送所有中间矩形</strong>，客户端可以复用算法自己算。另外
+frames、state、controls
+各有自己的序号，迟到的结果不能随便覆盖新状态。</p>
+<h2 data-number="4.4" id="来源怎样变成每窗口的-windowinsets"><span
+class="header-section-number">4.4</span> 来源怎样变成每窗口的
+WindowInsets？</h2>
+<ul>
+<li><code>InsetsStateController.updateAboveInsetsState</code> 按 Z
+序更新 <code>mAboveInsetsState</code>，并合并父层局部来源；显式声明
+ignoring Z-order 的窗口可以走全局 state。</li>
+<li><code>WindowState.getInsetsState</code>
+先处理固定旋转/冻结/局部来源，再经
+<code>InsetsPolicy.enforceInsetsPolicyForTarget</code> /
+<code>adjustInsetsForWindow</code> 做过滤、自来源排除和可见性调整。IME
+不接收自己提供的 IME source，避免自我避让。</li>
+<li><code>InsetsSourceProvider.updateSourceFrame</code> 可用 frame
+provider 修改来源几何；IME 的
+<code>DisplayPolicy.getImeSourceFrameProvider</code> 会扣
+<code>mGivenContentInsets</code>，不能把整个键盘窗口的空白都让 app
+避让。</li>
+<li><code>InsetsState.calculateInsets</code> 针对接收 frame
+算各来源的贡献，每边取最大值；<code>InsetsSource.calculateInsets</code>
+有相交/附着与 visibility 的规则，当前非浮动 IME 的 arbitrary-frame
+路径对 bottom 有特殊处理——它不是通用碰撞求解器。</li>
+<li><code>InsetsController.calculateInsets</code> 构造公开的
+WindowInsets，由 <code>ViewRootImpl.dispatchApplyInsets</code> 发给 View
+树；旧的 content/visible 兼容字段还在，但不能倒推所有窗口都用旧
+contentFrame 算法。</li>
+</ul>
+<div class="callout ok">
+<p>排查单位是<strong>目标窗口的 frame + 它收到的 state +
+拟合/消费策略</strong>。frame 已缩至来源之外时 Insets
+可能为零；零不自动表示系统无键盘。</p>
+</div>
+<p><strong>车机差异</strong>：所核
+<code>DisplayContent.setLayoutNeeded</code> 增加了同物理面板逻辑 display
+的布局联动；这是系统调度，不是 app View 的跨屏合并。IME cross-DC bounds
+另列下节。</p>
+<h1 data-number="5" id="流程二ime-会话显隐与编辑连接"><span
+class="header-section-number">5</span> 流程二：IME
+会话、显隐与编辑连接</h1>
+<h2 data-number="5.1" id="不能合并的目标"><span
+class="header-section-number">5.1</span> 不能合并的目标</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>名称</th>
+<th>回答什么</th>
+<th>选择/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>View focus / served View</td>
+<td>app 内谁编辑？</td>
+<td>View 焦点经 ImeFocusController到 IMM；served 非任意最近点击
+View</td>
+</tr>
+<tr>
+<td>当前焦点窗口</td>
+<td>display 的窗口焦点在哪？</td>
+<td><code>DisplayContent.updateFocusedWindowLocked</code>
+与输入焦点协作</td>
+</tr>
+<tr>
+<td>IME input target</td>
+<td>IME 服务哪个窗口/嵌入目标？</td>
+<td>IMMS 报输入关系，<code>updateImeInputAndControlTarget</code>
+更新</td>
+</tr>
+<tr>
+<td>IME layering target</td>
+<td>IME 相对谁排序？</td>
+<td><code>computeImeLayeringTarget</code>
+按窗口层级，overlay/starting/转场可参与</td>
+</tr>
+<tr>
+<td>IME control target</td>
+<td>谁接 control、移动/显隐键盘？</td>
+<td><code>computeImeControlTarget</code> 结合 input
+target、shouldControlIme与host；app/remote/null</td>
+</tr>
+<tr>
+<td>IME surface parent</td>
+<td>显示子树挂哪里？</td>
+<td><code>computeImeParent</code> 选 Activity或策略父，不是编辑对象</td>
+</tr>
+</tbody>
+</table>
+<p>窗口焦点和 View 焦点是不同粒度；分屏里编辑的是 app，动画控制却可能在
+Shell。<code>WindowState.getImeControlTarget</code> 会经
+<code>DisplayContent.getImeHost</code> 找
+host，不保证返回的就是调用它的那个窗口。</p>
+<h2 data-number="5.2" id="建立与显示的现代主链"><span
+class="header-section-number">5.2</span> 建立与显示的现代主链</h2>
+<div class="diagram"
+data-caption="会话建立与显隐请求在 IMMS 相遇，显隐先经 WM">
+<pre class="mermaid">sequenceDiagram
+    participant E as app / 编辑器 + IMM
+    participant C as app / InsetsController
+    participant W as WM / Policy + IME Provider
+    participant I as IMMS / BindingController
+    participant K as IME / Wrapper + Service
+    participant T as 控制者 app 或 Shell
+    E-&gt;&gt;E: View/窗口资格&lt;br/&gt;InputConnection + EditorInfo
+    E-&gt;&gt;I: startInputOrWindowGainedFocus&lt;br/&gt;连接 / 窗口 / 用户
+    I-&gt;&gt;I: 校验 / 选显示器 / 绑定
+    I-&gt;&gt;K: createSession / bindInput / startInput
+    K--&gt;&gt;I: sessionCreated&lt;br/&gt;必要分支 reportStartInputAsync
+    I--&gt;&gt;E: InputBindResult / onBindMethod
+    I-&gt;&gt;W: updateImeTargetWindow&lt;br/&gt;input/control 更新
+    E-&gt;&gt;C: IMM show 转 show(ime)&lt;br/&gt;公开 Insets API 可直接进入
+    C-&gt;&gt;W: requested types&lt;br/&gt;Session → Policy → Provider
+    W-&gt;&gt;T: 控制者不同时转交显隐意图
+    T-&gt;&gt;W: remote 分支回报 requested/animating
+    W--&gt;&gt;I: 异步 onImeRequestedChanged&lt;br/&gt;不持 WM 锁进 IMMS
+    I-&gt;&gt;K: showSoftInput&lt;br/&gt;session 未 ready 则等待
+    K-&gt;&gt;K: showWindow / layout / draw&lt;br/&gt;content-visible-touchable 区域
+    W--&gt;&gt;T: source/leash ready 后 controls
+    T-&gt;&gt;T: 启动或续接表面动画
+    Note over E,K: 随后改字走 InputConnection&lt;br/&gt;不是 touch 转发给 app</pre>
+</div>
+<p>这张图画的是阶段依赖，不保证全部严格串行：show 可以早于
+ready，session/control 可以复用；remote 回报只在 Shell 分支出现。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段</th>
+<th>真方法定位</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>焦点与编辑器</td>
+<td><code>ImeFocusController.onPostWindowFocus</code>、<code>InputMethodManager.startInputInner</code>、<code>createInputConnection</code></td>
+<td>检查资格，在 View 线程拿 EditorInfo/连接；非编辑 View可返回空</td>
+</tr>
+<tr>
+<td>包装与系统入口</td>
+<td><code>InputMethodManager.startInputInner</code>、<code>IInputMethodManagerGlobalInvoker.startInputOrWindowGainedFocus</code></td>
+<td>停旧连接，用 IC handler或 View Looper包装
+RemoteInputConnectionImpl，上传窗口/用户等</td>
+</tr>
+<tr>
+<td>校验和绑定</td>
+<td><code>InputMethodManagerService.startInputOrWindowGainedFocusWithResult</code>、<code>InputMethodBindingController.bindCurrentMethod</code>、<code>initializeImeLocked</code></td>
+<td>校验关系，按用户/display绑定，建 TYPE_INPUT_METHOD
+token初始化，不借app activity token</td>
+</tr>
+<tr>
+<td>session</td>
+<td><code>InputMethodManagerService.requestClientSessionLocked</code>、<code>IInputMethodWrapper.createSession</code>、<code>InputMethodManagerService.onSessionCreated</code></td>
+<td>创建会话与通道；方法/用户已变则放弃迟到 session、dispose
+channel</td>
+</tr>
+<tr>
+<td>编辑上下文</td>
+<td><code>InputMethodManagerService.attachNewInputLocked</code>、<code>IInputMethodWrapper.startInput</code>、<code>InputMethodService.doStartInput</code></td>
+<td>bindInput后交远端连接/EditorInfo，启
+session；app收结果/绑定通知</td>
+</tr>
+<tr>
+<td>WM输入目标</td>
+<td><code>InputMethodManagerService.attachNewInputLocked</code>、<code>reportStartInputLocked</code>、<code>WindowManagerService.LocalService.updateImeTargetWindow</code></td>
+<td>optimize分支 attach时更新；否则 IME回报 startInput
+token后映射窗口，更新 input/control</td>
+</tr>
+<tr>
+<td>显隐入口</td>
+<td><code>InputMethodManager.showSoftInput</code>、<code>setImeVisibilityOnInsetsController</code>、<code>InsetsController.show</code></td>
+<td>IMM核served/动画状态，转窗口InsetsController；公开
+show也进该控制侧</td>
+</tr>
+<tr>
+<td>WM意图</td>
+<td><code>InsetsController.reportRequestedVisibleTypes</code>、<code>Session.updateRequestedVisibleTypes</code>、<code>InsetsPolicy.onRequestedVisibleTypesChanged</code></td>
+<td>更新请求位，provider验证caller是否control/input target</td>
+</tr>
+<tr>
+<td>remote交接</td>
+<td><code>ImeInsetsSourceProvider.reportImeInputTargetStateToControlTarget</code>、<code>DisplayImeController.PerDisplay.setImeInputTargetRequestedVisibility</code></td>
+<td>转给remote target，Shell回报WM并协调动画</td>
+</tr>
+<tr>
+<td>服务显隐</td>
+<td><code>ImeInsetsSourceProvider.invokeOnImeRequestedChangedListener</code>、<code>InputMethodManagerService.registerImeRequestedChangedListener</code>、<code>showCurrentInputLocked</code></td>
+<td>WM异步通知IMMS；检查策略/系统/session，未ready保留请求，hide另分支</td>
+</tr>
+<tr>
+<td>IME准备与下发</td>
+<td><code>InputMethodManagerService.performShowIme</code>、<code>IInputMethodWrapper.showSoftInput</code>、<code>InputMethodService.showWindow</code>、<code>ImeInsetsSourceProvider.onPostLayout</code></td>
+<td>IME Looper准备UI，drawn/given Insets/初始化满足后交可用leash</td>
+</tr>
+</tbody>
+</table>
+<p><strong>所核 Android 16 内部修订后，已不是旧的固定链
+<code>IMM → IInputMethodManager.showSoftInput → IMMS → IME</code>。</strong>IMM
+的显隐先转给 InsetsController，经 WM 的请求位/listener 进入 IMMS；而
+startInput 的 IMM/IMMS Binder 仍独立存在。</p>
+<p>会话通道的原文，<code>InputMethodManagerService.requestClientSessionLocked</code>：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> InputChannel serverChannel<span class="op">;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> InputChannel clientChannel<span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> InputChannel<span class="op">[]</span> channels <span class="op">=</span> InputChannel<span class="op">.</span><span class="fu">openInputChannelPair</span><span class="op">(</span>cs<span class="op">.</span><span class="fu">toString</span><span class="op">());</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>serverChannel <span class="op">=</span> channels<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>clientChannel <span class="op">=</span> channels<span class="op">[</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>cs<span class="op">.</span><span class="fu">mSessionRequested</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">var</span> bindingController <span class="op">=</span> <span class="fu">getInputMethodBindingController</span><span class="op">(</span>userId<span class="op">);</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> IInputMethodInvoker curMethod <span class="op">=</span> bindingController<span class="op">.</span><span class="fu">getCurMethod</span><span class="op">();</span></span></code></pre></div>
+<p>这段建的是 app/IME 之间 session
+事件的协作通道，<strong>不是普通窗口与 InputDispatcher 的通道，也不是
+InputConnection 的文本命令 Binder</strong>。三者的端点与协议都不同。</p>
+<p><strong>IME
+区域回报的闭环</strong>是这样跑的：<code>InputMethodService</code>
+的内部 Insets listener 调 <code>onComputeInsets</code>，分别填
+content、visible 与 touchable 数据；IME 的
+<code>ViewRootImpl.performTraversals</code> 经
+<code>Session.setInsets</code> 上报
+<code>WindowManagerService.setInsetsWindow</code>。服务端随后清
+<code>mGivenInsetsPending</code>、保存/缩放区域、更新 source frame、推进
+placement 和输入窗口信息。注意 content 影响来源占用，touchable
+影响窗口命中，二者不是同一矩形；提取文本的全屏模式另有不影响背后内容的处理。所以只看到键盘窗口
+frame，不能跳过这个回报环节。</p>
+<h2 data-number="5.3" id="sourcecontrol动画谁负责"><span
+class="header-section-number">5.3</span>
+Source、Control、动画谁负责？</h2>
+<p><code>DisplayContent.updateImeControlTarget</code> 算出目标，经
+<code>InsetsStateController.onImeControlTargetChanged</code>
+更新映射。<code>InsetsSourceProvider.updateControlForTarget</code>
+为来源窗建立 <code>ANIMATION_TYPE_INSETS_CONTROL</code>，由
+ControlAdapter 捕获 leash，生成含
+ID/type、initiallyVisible、surfacePosition、insetsHint 等字段的
+InsetsSourceControl。</p>
+<p>必须分开三种状态：source 存在 ≠ 可见；目标拿到 control ≠ leash
+ready；ready 之后才可操纵。<code>getControl</code> 在未就绪时可以返回
+null-leash 的 control；IME 的 readiness 额外要求
+serverVisible、drawn、given Insets ready。基础的 source visibility 是
+<code>mServerVisible &amp;&amp; mClientVisible</code>，它也<strong>不是
+SF 逐帧像素已呈现的回执</strong>。</p>
+<p>换 target 或撤来源时，系统会撤回或取消旧动画；client 侧的
+<code>InsetsController.onControlsChanged</code> 更新 consumer
+和引用。ViewRoot 的派发顺序是先 state 后
+controls，失权之后恢复服务器状态。系统栏 transient 的 fake target
+可以报告意图，但并不拥有同等的真实 leash 能力。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>执行者</th>
+<th>工作与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WM/provider</td>
+<td>选target、建/撤leash、来源几何/就绪；不必跑每帧位移动画</td>
+</tr>
+<tr>
+<td>app InsetsController</td>
+<td>获control后默认动画；公开controlWindowInsetsAnimation可申请自驱，需onReady/取消/finish</td>
+</tr>
+<tr>
+<td>Shell DisplayImeController</td>
+<td>remote分支做位置/alpha事务并协调系统布局；不编辑文本，不与app同时写同leash</td>
+</tr>
+<tr>
+<td>IME Service</td>
+<td>建绘键盘内容、报区域、响应服务show/hide；键盘自身View动画不是WM
+Insets动画</td>
+</tr>
+</tbody>
+</table>
+<p>默认的客户端动画可按条件用 Insets animation thread；自驱动画与 View
+回调遵守 UI 线程，Shell 有自己的 executor。hide
+只改意图，还可以继续保留退场
+leash：<code>reportAnimatingInsetsTypes</code> 分支会回报 requested 或
+requested+animating，provider listener 也会考虑正在进行的动画。所以
+hide、动画结束、撤 control、结束连接不是同一件事。</p>
+<h2 data-number="5.4" id="编辑与光标不是-touch-管线"><span
+class="header-section-number">5.4</span> 编辑与光标不是 touch 管线</h2>
+<div class="diagram"
+data-caption="键盘 touch 由 IME 处理，文本和光标走独立协议">
+<pre class="mermaid">sequenceDiagram
+    participant D as 窗口输入系统
+    participant K as IME View / Service
+    participant R as RemoteInputConnection
+    participant B as app RemoteInputConnectionImpl
+    participant E as 编辑器 InputConnection
+    participant M as app IMM
+    D-&gt;&gt;K: touch 命中IME窗口
+    K-&gt;&gt;R: composing / commitText / action
+    R-&gt;&gt;B: IRemoteInputConnection&lt;br/&gt;连接session身份
+    B-&gt;&gt;B: 校验session/active&lt;br/&gt;投递连接Looper
+    B-&gt;&gt;E: 执行文本操作
+    E-&gt;&gt;E: 组合区/选区/光标变化
+    E-&gt;&gt;M: 按订阅更新selection/cursor geometry
+    M--&gt;&gt;K: IInputMethodSession通知
+    Note over R,E: 查询有结果/等待边界&lt;br/&gt;提交不等于文字已上屏</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>方向</th>
+<th>定位</th>
+<th>协议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IME→app</td>
+<td><code>RemoteInputConnection.commitText</code>、<code>setComposingText</code></td>
+<td>命令不是MotionEvent；组合文本/完成文本有不同语义</td>
+</tr>
+<tr>
+<td>Binder→连接线程</td>
+<td><code>RemoteInputConnectionImpl.commitText</code>、<code>dispatchWithTracing</code></td>
+<td>session/active校验，在选定Looper执行，不任意Binder线程改View</td>
+</tr>
+<tr>
+<td>实际编辑</td>
+<td><code>EditableInputConnection.commitText</code>、<code>BaseInputConnection.commitText</code></td>
+<td>改Editable/组合区/选区；自定义编辑器需正确实现</td>
+</tr>
+<tr>
+<td>app→IME</td>
+<td><code>InputMethodManager.updateSelection</code>、<code>updateCursorAnchorInfo</code></td>
+<td>当前served/session，订阅/去重的选区和光标几何，不是touch坐标</td>
+</tr>
+<tr>
+<td>查询/关闭</td>
+<td><code>RemoteInputConnection.requestCursorUpdates</code>、<code>RemoteInputConnectionImpl.deactivate</code></td>
+<td>结果/取消边界，停旧连接并关闭；不能缓存旧连接写新框</td>
+</tr>
+</tbody>
+</table>
+<p>原文 <code>RemoteInputConnectionImpl.commitText</code>：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">void</span> <span class="fu">commitText</span><span class="op">(</span>InputConnectionCommandHeader header<span class="op">,</span> <span class="bu">CharSequence</span> text<span class="op">,</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> newCursorPosition<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dispatchWithTracing</span><span class="op">(</span><span class="st">&quot;commitText&quot;</span><span class="op">,</span> <span class="op">()</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span><span class="fu">checkSessionId</span><span class="op">(</span>header<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        InputConnection ic <span class="op">=</span> <span class="fu">getInputConnection</span><span class="op">();</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>ic <span class="op">==</span> <span class="kw">null</span> <span class="op">||</span> mDeactivateRequested<span class="op">.</span><span class="fu">get</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            Log<span class="op">.</span><span class="fu">w</span><span class="op">(</span>TAG<span class="op">,</span> <span class="st">&quot;commitText on inactive InputConnection&quot;</span><span class="op">);</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        ic<span class="op">.</span><span class="fu">commitText</span><span class="op">(</span>text<span class="op">,</span> newCursorPosition<span class="op">);</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">});</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>newCursorPosition 是协议里的相对位置，不是屏幕 x
+坐标；发送成功不证明已执行或已显示。batch edit
+要成对结束；周边文本查询不要在 UI 关键路径上无界等待。硬件按键、session
+事件、sendKeyEvent 是相关旁路，但不覆盖所有文本。</p>
+<p><strong>跨屏光标边界</strong>：<code>RemoteInputConnectionImpl.requestCursorUpdatesInternal</code>
+会比较 IMM 与 IME 的 displayId，不同就返回
+false。所以跨屏能显示、commitText 能生效，也不自动保证 cursor updates
+或候选定位成功；reparent 修不了这个协议校验。</p>
+<h2 data-number="5.5" id="跨屏user与task-bound分别是什么"><span
+class="header-section-number">5.5</span>
+跨屏、User与task-bound分别是什么？</h2>
+<p><code>ImeVisibilityStateComputer.computeImeDisplayId</code> 经 IMMS
+选 display：LOCAL 就在目标屏，FALLBACK 去 fallback 屏，HIDE 得到
+INVALID_DISPLAY
+并记录为策略禁止。<code>DisplayContent.getImePolicy</code> 对不可信
+display 强制 fallback；<code>getImeHost</code> 只负责选择控制
+host，<strong>不等于覆盖 HIDE 许可</strong>——IMMS
+仍会查显示/辅助功能政策。</p>
+<p>IMMS 按 UserData/binding 管理，用户 ≠ displayId。在
+automotive、可见后台完整用户和相应 fallback flag
+的条件下，<code>computeImeDisplayIdForVisibleBackgroundUserOnAutomotive</code>
+用该用户分配的主屏，不一定是
+DEFAULT_DISPLAY；设备并发多用户的取值未核。</p>
+<p>通用的 <code>InsetsPolicy.enforceInsetsPolicyForTarget</code>
+会对浮动/特定 always-on-top 窗口过滤来源：caption 保留；非 PiP、当前
+input target 或同 Task 窗口且 target 请求 IME 时，可保留
+IME。注意这是<strong>按 Task 限制 Insets 接收</strong>，不是一个 Task
+永远对应一个 IME 进程。</p>
+<p><code>shouldImeAttachedToApp</code> 又有一串要求：未 organized、无
+magnification、app 控制、layering target 属于 Activity、全屏且匹配
+DisplayArea bounds。<code>computeImeParent</code> 不能安全计算时返回
+null，这只是暂缓，不是 detach；可附到 app 时返回
+ActivityRecord，否则返回 IME 容器的策略父。<code>updateImeParent</code>
+再负责换父和 relative layer。换父不建编辑连接、不切用户、也不绕过
+policy，详见 13 篇。</p>
+<h3 data-number="5.5.1" id="车机扩展两个bounds与提交后leash"><span
+class="header-section-number">5.5.1</span>
+车机扩展：两个bounds与提交后leash</h3>
+<p>所核厂商
+<code>DisplayContent.updateImeContainerBoundsForTarget</code> /
+<code>applyImeContainerCrossDcBounds</code> /
+<code>getImeCrossDcBounds</code> /
+<code>reportImeTargetWindowInfo</code> 支持panel-wide root：</p>
+<ul>
+<li><strong>layering target 的 root Task</strong> 与当前 immersion owner
+精确匹配，由它决定 cross-DC 容器的 override 范围；不去读任意叶 Task
+来猜整面板。</li>
+<li><strong>input target 的 token bounds</strong>
+用于上报编辑目标，另外还报 IME 容器的 layout
+bounds；配置向子窗口传播时两者不能混用。</li>
+<li>配置或 target
+变化时重算，几何未变就不报，连续变更合并为最新值；organized 容器不覆盖
+bounds。</li>
+<li><code>InputMethodService.onImeTargetWindowBoundsChanged</code>
+等是厂商内部接口；各 IME 怎样使用未核，不能当公开的跨屏定位 API。</li>
+</ul>
+<p>所核 <code>InsetsSourceProvider.updateControlForTarget</code> 对 IME
+追加了一个步骤：初始化 Transaction <strong>committed 后</strong>再核当前
+control 并通知 ready，避免 Transition 持事务时 client
+先写、随后被初始化覆盖。<code>InsetsController.show</code> 对 requested
+已置但本屏 source 未可见的重复 show，可调厂商的
+<code>InputMethodManager.restartInputForImeShow</code>；这不是 app
+轮询搬键盘的方案。IME 可见或 input target
+变化还会触发导航高亮权限更新，但它不是编辑/首帧完成条件。</p>
+<h1 data-number="6" id="生命周期线程与性能"><span
+class="header-section-number">6</span> 生命周期、线程与性能</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>生命周期</th>
+<th>准确边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>frames/provider</td>
+<td>窗口布局更新；source可保留而无有效visible几何</td>
+</tr>
+<tr>
+<td>control/leash</td>
+<td>跟target/来源表面就绪，交接撤旧；Java对象非null不证明权限仍有效</td>
+</tr>
+<tr>
+<td>served连接</td>
+<td>跟View焦点/restart/detach；hide可保留，旧连接deactivate后迟到命令不可写</td>
+</tr>
+<tr>
+<td>session/channel</td>
+<td>跟方法/客户端/用户；迟到session丢弃并dispose，与dispatcher通道不同</td>
+</tr>
+<tr>
+<td>IME service/token/window</td>
+<td>绑定、用户、display决定；show可复用，不是每次新建</td>
+</tr>
+<tr>
+<td>IME内容View</td>
+<td>onCreateInputView与onStartInputView不同；onStartInput不必伴随show</td>
+</tr>
+</tbody>
+</table>
+<p><strong>线程/锁</strong>：ViewRoot 与 Insets 派发跑在所属 Looper；IMM
+的 <code>startInputInner</code> 不持锁任意调 View，必要时切到 View 的
+handler；连接可以自供 handler。WM 状态受全局锁保护，traversal 可由
+AnimationHandler 调度，同步 relayout 也能在 Binder 请求内 force
+placement——所以不能说 layout 只在单一 Handler 线程。IMMS 有自己的
+ImfLock；WM 的显隐 listener 和 reportImeControl 用 post，避免持 WM
+锁进入 IMMS。IME wrapper 切到 IME Looper，app 连接 wrapper 切到连接
+Looper；SF 的提交/合成又是另一套节拍。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>成本</th>
+<th>合并/优化</th>
+<th>排查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全局layout/同步relayout</td>
+<td>traversal去重/defer、layoutNeeded、本地计算/async</td>
+<td>trace中持续layoutNeeded与同步原因</td>
+</tr>
+<tr>
+<td>内容重测量</td>
+<td>当前遍历合并、动画可transform</td>
+<td>每progress改尺寸、重复避让</td>
+</tr>
+<tr>
+<td>controls派发</td>
+<td>state比较、pending target、序号</td>
+<td>null leash等待draw/given/commit还是撤权</td>
+</tr>
+<tr>
+<td>编辑IPC</td>
+<td>session校验、batch、cursor去重</td>
+<td>大文本查询、TextWatcher、漏endBatchEdit</td>
+</tr>
+<tr>
+<td>车机bounds</td>
+<td>未变不报、合并最新</td>
+<td>root/leaf与target/layout bounds读错</td>
+</tr>
+</tbody>
+</table>
+<p>测键盘耗时时，至少拆开这几段：请求、session ready、IME 绘制/given
+Insets、leash ready、动画开始/结束。ImeTracker
+的阶段有助于把各段关联起来，但不是每帧上屏的证明；设备 flag 与实际 IME
+性能未做审计。</p>
+<h1 data-number="7" id="应用与适用场景"><span
+class="header-section-number">7</span> 应用与适用场景</h1>
+<h2 data-number="7.1" id="api与边界"><span
+class="header-section-number">7.1</span> API与边界</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>用途与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Window.setDecorFitsSystemWindows(false)</code></td>
+<td>app显式内容避让；不改Task bounds、不禁IME动画</td>
+</tr>
+<tr>
+<td>Insets listener / <code>requestApplyInsets</code></td>
+<td>重新派发/分配子树信息，不重建session</td>
+</tr>
+<tr>
+<td><code>WindowInsets.getInsets</code> / <code>isVisible</code></td>
+<td>相对本窗口占用/可见分别问；组合types每边取max，不相加</td>
+</tr>
+<tr>
+<td><code>getInsetsIgnoringVisibility</code></td>
+<td>mask含IME抛异常，没有固定公开最大键盘高度</td>
+</tr>
+<tr>
+<td><code>WindowInsetsController.show/hide</code></td>
+<td>显隐意图，可延迟或被政策约束</td>
+</tr>
+<tr>
+<td>Animation Callback / <code>controlWindowInsetsAnimation</code></td>
+<td>观察≠控制；申请控制等onReady、处理cancel、finish</td>
+</tr>
+<tr>
+<td>IMM show/hide</td>
+<td>所核修订转InsetsController；返回/ResultReceiver非上屏回执，Android16
+target可影响hide返回值</td>
+</tr>
+<tr>
+<td>InputConnection / EditorInfo</td>
+<td>自定义编辑器需实现组合/选区/查询/关闭，不只commitText</td>
+</tr>
+<tr>
+<td>WindowLayout / InsetsSourceControl / ControlTarget</td>
+<td><strong>系统内部</strong>，非普通SDK布局接口</td>
+</tr>
+<tr>
+<td>Session请求/WM target/厂商几何回调</td>
+<td><strong>系统或厂商内部</strong>，不能绕WM/IMMS校验</td>
+</tr>
+</tbody>
+</table>
+<p><code>WindowInsets.CONSUMED</code> 会让子树失去这一次的 Insets
+信息，ViewGroup 可以就此停止向子级分发；但它<strong>不隐藏
+IME、不停系统动画、也不恢复已 fit 缩小的 frame</strong>。Animation
+Callback 的 DISPATCH_MODE_STOP
+管的是另一件事——动画回调的传播。观察回调无需拿 leash；动画可以按
+shown/hidden 端点布局后做 progress 变换，系统不承诺每个 progress
+都同步改窗口尺寸。</p>
+<p>传统的 RESIZE/PAN/NOTHING
+仍有兼容分支：<code>ViewRootImpl.adjustLayoutParamsForCompatibility</code>
+把它们映射到 fit types 或内部 IME parent 标记；显式
+fit、edge-to-edge、fullscreen 与 target SDK 都影响适用条件。不能承诺
+adjustResize 让所有窗口缩小，更别把 PAN、resize、每帧 padding
+叠加着用。</p>
+<h2 data-number="7.2" id="示例一公开api的activity根独占避让"><span
+class="header-section-number">7.2</span>
+示例一：公开API的Activity，根独占避让</h2>
+<p>Kotlin平台View，正常注册Activity即可；root负责所列types，子控件不重复避让。点击后已有窗口焦点才show，不在onCreate盲目请求；不接管系统键盘动画。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">app</span><span class="op">.</span><span class="im">Activity</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">os</span><span class="op">.</span><span class="im">Bundle</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">view</span><span class="op">.</span><span class="im">WindowInsets</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">widget</span><span class="op">.*</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> InsetsEditorActivity <span class="op">:</span> <span class="dt">Activity</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onCreate</span><span class="op">(</span><span class="va">state</span><span class="op">:</span> <span class="dt">Bundle</span><span class="op">?)</span> <span class="op">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span>onCreate<span class="op">(</span>state<span class="op">)</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        window<span class="op">.</span>setDecorFitsSystemWindows<span class="op">(</span><span class="kw">false</span><span class="op">)</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">root</span> <span class="op">=</span> LinearLayout<span class="op">(</span><span class="kw">this</span><span class="op">).</span>apply <span class="op">{</span> orientation <span class="op">=</span> <span class="dv">1</span> <span class="op">}</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">edit</span> <span class="op">=</span> EditText<span class="op">(</span><span class="kw">this</span><span class="op">)</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">show</span> <span class="op">=</span> Button<span class="op">(</span><span class="kw">this</span><span class="op">).</span>apply <span class="op">{</span> text <span class="op">=</span> <span class="st">&quot;编辑&quot;</span> <span class="op">}</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        root<span class="op">.</span>addView<span class="op">(</span>edit<span class="op">);</span> root<span class="op">.</span>addView<span class="op">(</span>show<span class="op">);</span> setContentView<span class="op">(</span>root<span class="op">)</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        root<span class="op">.</span>setOnApplyWindowInsetsListener <span class="op">{</span> v<span class="op">,</span> wi <span class="op">-&gt;</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> <span class="va">i</span> <span class="op">=</span> wi<span class="op">.</span>getInsets<span class="op">(</span>WindowInsets<span class="op">.</span>Type<span class="op">.</span>systemBars<span class="op">()</span> or WindowInsets<span class="op">.</span>Type<span class="op">.</span>ime<span class="op">())</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            v<span class="op">.</span>setPadding<span class="op">(</span><span class="dv">16</span> <span class="op">+</span> i<span class="op">.</span>left<span class="op">,</span> <span class="dv">16</span> <span class="op">+</span> i<span class="op">.</span>top<span class="op">,</span> <span class="dv">16</span> <span class="op">+</span> i<span class="op">.</span>right<span class="op">,</span> <span class="dv">16</span> <span class="op">+</span> i<span class="op">.</span>bottom<span class="op">)</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>            wi <span class="co">// 子控件不再处理同组类型，但保留其他信息</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        show<span class="op">.</span>setOnClickListener <span class="op">{</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>edit<span class="op">.</span>requestFocus<span class="op">()</span> <span class="op">&amp;&amp;</span> edit<span class="op">.</span>hasWindowFocus<span class="op">())</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>                window<span class="op">.</span>insetsController<span class="op">?.</span>show<span class="op">(</span>WindowInsets<span class="op">.</span>Type<span class="op">.</span>ime<span class="op">())</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>16 是示例的基准 px，产品请用资源/dp；每次都从基准计算，不要累计已加过
+Insets 的 padding。把列表滚到光标还需独立的滚动策略，padding
+解决不了全部软键盘问题。</p>
+<h2 data-number="7.3"
+id="示例二公开ime服务类组合与提交不是按键回放"><span
+class="header-section-number">7.3</span>
+示例二：公开IME服务类，组合与提交不是按键回放</h2>
+<p>需工程注册BIND_INPUT_METHOD保护的service及input-method元数据，由用户启用；这是完整服务类，不是量产键盘。每次取当前连接，batch成对结束。</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">inputmethodservice</span><span class="op">.</span><span class="im">InputMethodService</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">view</span><span class="op">.</span><span class="im">View</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">widget</span><span class="op">.</span><span class="im">Button</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> WordIme <span class="op">:</span> <span class="dt">InputMethodService</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">var</span> <span class="va">composing</span> <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onStartInput</span><span class="op">(</span><span class="va">info</span><span class="op">:</span> <span class="dt">android</span>.<span class="va">view</span>.<span class="va">inputmethod</span>.<span class="va">EditorInfo</span>?<span class="op">,</span> <span class="va">restarting</span><span class="op">:</span> <span class="dt">Boolean</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span>onStartInput<span class="op">(</span>info<span class="op">,</span> restarting<span class="op">)</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        composing <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onCreateInputView</span><span class="op">():</span> <span class="dt">View</span> <span class="op">=</span> Button<span class="op">(</span><span class="kw">this</span><span class="op">).</span>apply <span class="op">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        text <span class="op">=</span> <span class="st">&quot;组合 / 提交「你好」&quot;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        setOnClickListener <span class="op">{</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> <span class="va">ic</span> <span class="op">=</span> currentInputConnection <span class="op">?:</span> return<span class="at">@setOnClickListener</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>            ic<span class="op">.</span>beginBatchEdit<span class="op">()</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>            <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> <span class="op">(</span>composing<span class="op">)</span> ic<span class="op">.</span>commitText<span class="op">(</span><span class="st">&quot;你好&quot;</span><span class="op">,</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>                <span class="cf">else</span> ic<span class="op">.</span>setComposingText<span class="op">(</span><span class="st">&quot;你好&quot;</span><span class="op">,</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>                composing <span class="op">=</span> <span class="op">!</span>composing</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span> <span class="cf">finally</span> <span class="op">{</span> ic<span class="op">.</span>endBatchEdit<span class="op">()</span> <span class="op">}</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>注意连接操作不选择 control target；batch
+也不是数据库式的原子事务；hide 与完成组合词的 UX 要另行设计。</p>
+<h2 data-number="7.4" id="真实调用方替代与坑"><span
+class="header-section-number">7.4</span> 真实调用方、替代与坑</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>已核调用方</th>
+<th>真实用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TextView.onTouchEvent</code>、<code>onCreateInputConnection</code></td>
+<td>可编辑触摸完成调IMM.show；输出EditorInfo/EditableInputConnection，触摸≠连接≠显示</td>
+</tr>
+<tr>
+<td><code>InputMethodService.sendKeyChar</code>、<code>onComputeInsets</code></td>
+<td>非特殊字符可commitText；独立计算content/visible/touchable区域</td>
+</tr>
+<tr>
+<td><code>DisplayImeController.PerDisplay.startAnimation</code></td>
+<td>control leash位置/alpha事务与系统协调，不创建编辑连接</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>不适用场景</th>
+<th>替代方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>touch未到键盘/窗口</td>
+<td>回05查输入命中与touchable region，不查commitText</td>
+</tr>
+<tr>
+<td>无焦点/空连接、自定义画布编辑</td>
+<td>查served/EditorInfo，正确实现InputConnection，不靠padding造资格</td>
+</tr>
+<tr>
+<td>后台强制键盘、任意障碍物避让</td>
+<td>合法前台交互/显示政策；组件anchor/碰撞布局，不滥用show或四边Insets</td>
+</tr>
+<tr>
+<td>SCVH/windowless、首帧检测</td>
+<td>按对应版本核embedded关系；用绘制/同步/Transition信号，不借IME动画证明</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因线索</th>
+<th>按层处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>键盘上方空白</td>
+<td>frame已fit，内容又扣；IME内容区域错</td>
+<td>比frame/source/Insets/padding，唯一避让拥有者</td>
+</tr>
+<tr>
+<td>show true没出现</td>
+<td>意图已收，session/policy/leash未满足</td>
+<td>served→requested→display→session→draw/given→control</td>
+</tr>
+<tr>
+<td>hide true仍有视觉</td>
+<td>target返回语义/退出动画</td>
+<td>看实际Insets/适用回调，不看布尔完成</td>
+</tr>
+<tr>
+<td>control无leash/闪跳</td>
+<td>readiness或交接事务竞态</td>
+<td>target/序号/draw/given/commit，勿写null leash</td>
+</tr>
+<tr>
+<td>输入旧框/inactive</td>
+<td>restart/deactivate/缓存连接</td>
+<td>当前startInput取连接，非requestLayout问题</td>
+</tr>
+<tr>
+<td>打字正常光标定位失败</td>
+<td>未订阅/未实现/跨display</td>
+<td>查cursor请求结果、模式与坐标</td>
+</tr>
+<tr>
+<td>副屏点框主屏键盘</td>
+<td>fallback/user策略</td>
+<td>分别核app/IME display、user、host</td>
+</tr>
+<tr>
+<td>panel-wide定位错</td>
+<td>layering root与input bounds混用</td>
+<td>root ownership、override、厂商几何接口</td>
+</tr>
+<tr>
+<td>consume后子布局错/动画卡</td>
+<td>子信息丢失/每帧重测量</td>
+<td>类型分工；布局端点+transform择优</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="8" id="苏格拉底提问"><span
+class="header-section-number">8</span> 苏格拉底提问</h1>
+<h2 data-number="8.1" id="q1-l1-概念澄清"><span
+class="header-section-number">8.1</span> Q1 · L1 概念澄清</h2>
+<p>全屏frame内避让300，与frame先缩小300是同一策略吗？Insets必相同吗？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不是：前者内容避让，后者外框拟合。来源与观察frame相交不同，后者Insets可小或零。对照computeFrames、getInsetsState与实际客户端frame，重复叠加才可能出空白。</p>
+</details>
+<h2 data-number="8.2" id="q2-l2-假设探查"><span
+class="header-section-number">8.2</span> Q2 · L2 假设探查</h2>
+<p>焦点窗口一定是IME control target吗？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>分屏/overlay/fallback都可否定。input来自编辑关系，layering来自层级，control经computeImeControlTarget/getImeHost，parent又是显示树选择。分别问谁编辑、相对谁、谁移动、挂哪里。</p>
+</details>
+<h2 data-number="8.3" id="q3-l3-因果追问"><span
+class="header-section-number">8.3</span> Q3 · L3 因果追问</h2>
+<p>去掉leash初始化、draw/given Insets就绪门槛，会更快吗？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>getControl与ImeInsetsSourceProvider.isLeashReadyForDispatching有明确门槛。client可抢先写，随后系统初始化覆盖；或拿错误区域做动画，闪跳。车机committed后派发针对这种交错。少等待可能换来竞态，而非端到端更快。</p>
+</details>
+<h2 data-number="8.4" id="q4-l4-边界测试"><span
+class="header-section-number">8.4</span> Q4 · L4 边界测试</h2>
+<p>跨屏commitText成功，能证明cursor updates与parent正确吗？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不能。改字不依赖屏坐标；requestCursorUpdatesInternal跨display会拒绝，parent还受layering/control/容器条件。分别核显示政策、连接、光标请求和父层。</p>
+</details>
+<h2 data-number="8.5" id="q5-l5-关联迁移"><span
+class="header-section-number">8.5</span> Q5 · L5 关联迁移</h2>
+<p>requestLayout为什么修不好旧编辑器连接？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>它推进几何，不让旧session/active校验通过。应核startInput/restart/deactivate与IME缓存；只有具体焦点/几何变化间接影响关系时才有关，不能因都发生屏上就合并。</p>
+</details>
+<h2 data-number="8.6" id="思想实验切框跨逻辑屏与hide交错"><span
+class="header-section-number">8.6</span>
+思想实验：切框、跨逻辑屏与hide交错</h2>
+<p>A正在编辑；用户点另一逻辑display的B，同时A hide、cross-DC
+root变bounds，Shell仍有control。怎样判当前有效状态？</p>
+<details>
+<summary>
+参考推演
+</summary>
+<p>A请求位可清而退场animating尚在；B焦点/连接可先于WM
+input更新，layering可先变，parent可暂缓。Shell转收B意图，不应让旧A命令任意覆盖。frames/state/control各序号、连接session各校验，不是一个全局编号。layout范围读layering
+root，编辑bounds读input
+token，几何合并最新。最终按用户/policy/当前输入和控制关系收敛。[推断]
+无实机时序/flag只能列合法交错，不断言本次竞态。</p>
+</details>
+<h2 data-number="8.7" id="q6-l6-反向论证"><span
+class="header-section-number">8.7</span> Q6 · L6 反向论证</h2>
+<p>「IME只是窗口，修frame/layer/parent就完成全部架构」怎样反驳？</p>
+<details>
+<summary>
+完整推理
+</summary>
+<p>硬件输入有连接无软键盘显示，证明连接≠show；布局正确但旧连接被拒，证明窗口≠编辑正确；跨屏可打字却cursor请求失败，证明编辑≠几何全部正确。反方向有效连接也不绕HIDE、不保证given
+Insets或leash
+ready。应承认IME包含窗口，否认窗口一维足够覆盖它的服务、权限与编辑协议。</p>
+</details>
+<h1 data-number="9" id="知识地图"><span
+class="header-section-number">9</span> 知识地图</h1>
+<blockquote>
+<p>外框先裁决，占用按观察窗口计算，钥匙交app/Shell，改稿专线交当前IME：协作但不合并。</p>
+</blockquote>
+<ol type="1">
+<li><strong>几何分层</strong>：attrs/bounds→frames→placement/回报→View内容；buffer另算。</li>
+<li><strong>状态与权力分离</strong>：State不是Control；input/layering/control/parent不等价。</li>
+<li><strong>编辑非touch回放</strong>：dispatcher通道、IME
+session通道、编辑Binder分开；hide非销毁连接。</li>
+</ol>
+<p>延伸阅读：10 篇看窗口身份，05 篇看设备输入，13
+篇看显示换父，Display/User 篇看跨屏用户；SCVH17 按版本独立。实践上：对比
+frame 拟合与内容避让、记录一次连接 restart、分别记录
+app/IME/user/targets 及两个 bounds，每次只改一个策略。</p>
+<p><strong>未核边界</strong>：未审全部IME应用、手写/语音/内联建议；设备flag、用户分配、显示配置与IME实际使用厂商几何回调未核。首帧、完整reparent与native渲染留给专题。</p>
+<h1 data-number="10" id="源码路径参考"><span
+class="header-section-number">10</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>AOSP相对路径（目录内文件列名）</th>
+<th>重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frameworks/base/core/java/android/view/</code>：<code>WindowLayout.java</code>、<code>WindowManager.java</code>、<code>ViewRootImpl.java</code></td>
+<td>frame/尺寸/拟合、relayout与遍历</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/</code>：<code>InsetsState.java</code>、<code>InsetsSource.java</code>、<code>WindowInsets.java</code>、<code>WindowInsetsAnimation.java</code></td>
+<td>数据、计算、公开查询/消费/回调</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/</code>：<code>InsetsController.java</code>、<code>InsetsSourceConsumer.java</code>、<code>InsetsSourceControl.java</code>、<code>ImeFocusController.java</code>、<code>ViewGroup.java</code></td>
+<td>控制、焦点与分发</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/</code>：<code>DisplayPolicy.java</code>、<code>DisplayContent.java</code>、<code>WindowState.java</code></td>
+<td>布局、source、targets/parent、车机bounds</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/</code>：<code>WindowSurfacePlacer.java</code>、<code>RootWindowContainer.java</code>、<code>WindowManagerService.java</code>、<code>Session.java</code></td>
+<td>traversal/placement、回报、请求位</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/</code>：<code>InsetsStateController.java</code>、<code>InsetsPolicy.java</code>、<code>InsetsSourceProvider.java</code>、<code>ImeInsetsSourceProvider.java</code>、<code>InsetsControlTarget.java</code></td>
+<td>映射、过滤、就绪与listener</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/inputmethod/</code>：<code>InputMethodManager.java</code>、<code>IInputMethodManagerGlobalInvoker.java</code>、<code>RemoteInputConnectionImpl.java</code>、<code>BaseInputConnection.java</code></td>
+<td>开始输入、现代显隐、连接与编辑</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/inputmethod/</code>：<code>InputMethodManagerService.java</code>、<code>InputMethodBindingController.java</code>、<code>ImeVisibilityStateComputer.java</code></td>
+<td>用户/display、绑定/session、显隐</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/inputmethodservice/</code>：<code>InputMethodService.java</code>、<code>IInputMethodWrapper.java</code>、<code>RemoteInputConnection.java</code></td>
+<td>IME线程/UI区域与远端编辑</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/com/android/internal/inputmethod/EditableInputConnection.java</code>、<code>frameworks/base/core/java/android/widget/TextView.java</code></td>
+<td>普通编辑器与实际调用方</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/common/</code>：<code>DisplayInsetsController.java</code>、<code>DisplayImeController.java</code></td>
+<td>remote控制、回报与动画</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="11" id="变更记录"><span
+class="header-section-number">11</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-17</td>
+<td>v1.0</td>
+<td>新增独立布局/Insets/IME架构文；核Android16现代显隐/连接/控制，单列车机cross-DC与提交后leash差异及未核范围</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.1</td>
+<td>通俗化改写流程叙述与结论段，事实、结构与源码引用不变。</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

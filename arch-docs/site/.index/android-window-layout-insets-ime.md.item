@@ -1,0 +1,1 @@
+1	架构文档	android-window-layout-insets-ime.md	2026-11-27	- [**Android 窗口布局、Insets 与 IME：frame计算、控制权和输入连接**](android-window-layout-insets-ime.html) [评审中]{.badge data-s="评审中"} · v1.1 · 2026-11-27 [以 Android 16 源码贯通窗口 frame 计算与布局收敛、Insets 状态和动画控制权、IME 会话建立与编辑协议，区分焦点、layering、control、input target 及多屏边界。]{.doc-summary}

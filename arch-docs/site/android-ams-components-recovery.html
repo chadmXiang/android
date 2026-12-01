@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android AMS 组件管理与恢复：Service、Broadcast、Provider
+与后台约束</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android AMS
+组件管理与恢复：Service、Broadcast、Provider 与后台约束</h1>
+      <p class="summary">对照 Android 16 源码讲
+Service、Broadcast、Provider 三类组件：AMS 在 system_server
+里用需求、连接、交付与引用几本账本管理它们。两条核心边界：回调结束不等于业务完成；宿主死亡后能不能恢复、怎么恢复，取决于组件语义、剩余需求与系统策略。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.1</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<div class="callout info">
+<p><strong>源码基线：Android 16。</strong> 按 <code>类名.方法名</code>
+定位，文件使用 AOSP
+标准相对路径。本文核对框架及三个真实调用方，不把源码默认配置当设备实际运行值。广播实际类名为
+<strong><code>BroadcastQueueImpl</code></strong>，实现的是按进程调度的
+Modern 设计。</p>
+</div>
+<h1 data-number="1" id="阅读边界"><span
+class="header-section-number">1</span> 阅读边界</h1>
+<p><a
+href="study/04_Android_应用启动全流程.html">应用启动全流程</a>解释进程创建、attach、Application
+与 Activity 启动；<a href="study/07_Android_WMS_Task_管理机制.html">WMS
+的 Task 管理</a>解释任务、可见性与 Activity 恢复。本篇补的是另外三类不以
+Task 和普通主窗口为中心的组件：Service 的「继续运行」需求、Broadcast
+的一次交付、Provider 的接口依赖。</p>
+<p><code>exported</code>、组件访问、URI
+授权与资源侧权限，本文只标出「在哪里检查」，细则见<a
+href="android-permission-security-architecture.html">权限与安全架构</a>。OOM/ANR
+的算法与取证详见<a
+href="android-process-memory-anr-watchdog.html">进程、内存、ANR 与
+Watchdog</a>，定时器和阈值不在本文重复。Binder 并发可续读<a
+href="android-binder-ipc-concurrency.html">Binder IPC 与并发</a>。</p>
+<p>全文固定问三件事：<strong>账本里还有需求吗？目标进程能接活吗？回告证明的是哪一种完成？</strong>
+至于「最近任务里还有它」「通知还在」「缓存 Binder
+还活着」——这些现象都不能拿来统一回答这三个问题，看到了仍要分别核对。</p>
+<h1 data-number="2" id="phase-1第一性原理拆解"><span
+class="header-section-number">2</span> Phase 1：第一性原理拆解</h1>
+<h2 data-number="2.1" id="一句话定义"><span
+class="header-section-number">2.1</span> 一句话定义</h2>
+<blockquote>
+<p>AMS 在 system_server
+里记四本账：持续工作需求、连接、一次事件交付、数据接口引用，然后把活派给可用进程。恢复不是把整个应用重放一遍，而是按各组件自己的账本，决定要不要恢复、何时恢复、用什么输入恢复。</p>
+</blockquote>
+<h2 data-number="2.2" id="它解决什么问题"><span
+class="header-section-number">2.2</span> 它解决什么问题？</h2>
+<p>页面退出后，工作可能还需要继续；其他进程也可能只想读数据，并不想打开页面。所以光「能运行代码」不够，还要回答：谁可以发请求、谁来结束需求、宿主进程没启动怎么办、失败之后哪些工作可以重做。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>不用组件机制的替代做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity 开永久线程</td>
+<td>系统不认可它的持续需求；页面与业务纠缠在一起；进程一死，内存里的进度就丢</td>
+</tr>
+<tr>
+<td>客户端各自拉进程、重连</td>
+<td>没有统一的解析、权限与进程裁决；多个客户端容易重复拉起、重复执行</td>
+</tr>
+<tr>
+<td>普通 IPC 发给所有已知进程</td>
+<td>找不到还没运行的 manifest
+接收者；顺序、完成与失败的通知全得自己搭</td>
+</tr>
+<tr>
+<td>所有数据交 system_server 转发</td>
+<td>中心节点变成业务瓶颈；Provider 的数据实现与接口能力失去边界</td>
+</tr>
+<tr>
+<td>所有失败无限重试</td>
+<td>分不清「没执行」和「执行了但回告丢了」；副作用会重复，还会制造失败风暴</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="2.3" id="五个基本事实"><span
+class="header-section-number">2.3</span> 五个基本事实</h2>
+<ol type="1">
+<li><strong>对象可以消失，需求仍可能存在</strong>：进程退出会丢对象、线程与普通内存，业务状态须另行保存。</li>
+<li><strong>请求、接收、完成是不同事件</strong>：消息发出不保证对方线程已执行，更不保证外部副作用已提交。</li>
+<li><strong>需求可以来自多人</strong>：一个调用者退出，不等于所有持续请求和连接都结束。</li>
+<li><strong>重复执行不总安全</strong>：读更容易重做，写可能成功却丢回复；系统不能替业务判断是否重试。</li>
+<li><strong>资源需要统一裁决</strong>：没有页面的工作也耗
+CPU、电量或敏感资源，继续运行须符合整机政策。</li>
+</ol>
+<h2 data-number="2.4" id="从零重建"><span
+class="header-section-number">2.4</span> 从零重建</h2>
+<p>从事实 1、3
+推导：要把「宿主里的对象」和「系统里的需求」分开记——显式启动记成 started
+状态加待交付参数，绑定记成一张连接图，两边各自独立结束。直接推论：<code>stopService</code>
+撤的是 started 需求，代替不了撤连接的 <code>unbindService</code>。</p>
+<p>从事实 2
+推导：广播的账本要记下每个接收者的等待、已调度、完成、跳过和失败；ordered
+在此之上表达「先前接收者终结后把结果向后传」，unordered
+则不必全局串行。Provider
+侧同理：「已发布」只证明接口拿得到，不证明某次查询已完成。</p>
+<p>从事实 4 推导：Provider 的依赖分两档——stable 持续依赖原宿主，unstable
+接受接口失效；注意这两个词描述的是依赖关系，不是数据库一致性级别。Service
+可以保留输入用于恢复，但保留输入不等于能推断「副作用还没发生」。</p>
+<p>最后按事实 5 加闸门：解析/访问、普通后台启动、FGS
+前台化，三道检查各查各的、互不替代；要不要重启，还要看用户、剩余需求和失败边界。一句话：恢复是受约束的能力，不是永久存活的保证。</p>
+<h1 data-number="3" id="phase-2费曼讲解"><span
+class="header-section-number">3</span> Phase 2：费曼讲解</h1>
+<h2 data-number="3.1" id="生活类比物业的几本登记簿"><span
+class="header-section-number">3.1</span> 生活类比：物业的几本登记簿</h2>
+<p>把设备想成写字楼。Activity/Task 是访客行程；started Service
+是持续维修工单；bound Service 是多个部门的维修热线连接；Broadcast
+是物业通知；Provider 是资料窗口接口。</p>
+<p>一个部门挂断电话只撤自己的连接；撤销工单也不等于其他部门都不用热线。ordered
+通知像带结果逐站流转，unordered 像部门独立收件。stable
+资料接口像仍依赖这一个窗口的契约，unstable
+则接受窗口停业后重新找接口。</p>
+<div class="callout warn">
+<p><strong>类比局限</strong>：Service 不自动获得独立工作线程，stable
+不保证窗口永不停业。系统记「投递完成」甚至可能早于接收回调；它不能证明部门随后采购、同步或写库都结束。生活里的签收不是
+Android 所有交付终态的同义词。</p>
+</div>
+<h2 data-number="3.2" id="通俗解释"><span
+class="header-section-number">3.2</span> 通俗解释</h2>
+<p>「页面关了，服务也关吗？」——先看需求。页面释放唯一绑定、又无 started
+需求时可销毁；started 服务不是页面子对象，但仍受后台政策。</p>
+<p>「startForegroundService
+成功就是前台？」——只是带前台化要求的启动；服务还要及时、合规地
+<code>startForeground</code>，不能把请求成功当状态转换完成。</p>
+<p>「onReceive 返回，下载也完成？」——另开的异步任务不是自动托管。goAsync
+延后有限接收处理的 finish；有些注册型 unordered
+投递，系统根本不等回调返回。</p>
+<p>「Provider 死了，缓存接口还能用吗？」——旧 Binder
+不会复活。要清失效引用并重新获取；stable
+依赖还可能带来客户端被结束的后果。</p>
+<h2 data-number="3.3" id="难点标记"><span
+class="header-section-number">3.3</span> 难点标记</h2>
+<ul>
+<li><strong>存在理由与前台状态叠加</strong>：started、绑定与 FGS
+不是互斥类型。</li>
+<li><strong>完成有层次</strong>：生命周期收尾、交付终态、接口发布与业务异步完成分开。</li>
+<li><strong>恢复单位不同</strong>：Activity 有历史/saved state，Service
+有输入/连接，Provider 有重获/发布，runtime Receiver 通常重新注册。</li>
+</ul>
+<h1 data-number="4" id="phase-3架构设计与实现流程"><span
+class="header-section-number">4</span> Phase 3：架构设计与实现流程</h1>
+<h2 data-number="4.1" id="组成与职责"><span
+class="header-section-number">4.1</span> 组成与职责</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>部件</th>
+<th>职责</th>
+<th>关键字段/方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityManagerService</code></td>
+<td>组件入口、进程就绪与死亡协调</td>
+<td><code>finishAttachApplicationInner</code>；委派下列子系统</td>
+</tr>
+<tr>
+<td><code>ActiveServices</code> / <code>ServiceRecord</code></td>
+<td>服务请求、需求、绑定、宿主与重启</td>
+<td><code>startServiceLocked</code>、<code>bindServiceLocked</code>、<code>killServicesLocked</code>；<code>pendingStarts</code>、<code>deliveredStarts</code>、<code>stopIfKilled</code></td>
+</tr>
+<tr>
+<td><code>IntentBindRecord</code> / <code>AppBindRecord</code> /
+<code>ConnectionRecord</code></td>
+<td>按 Intent 发布接口，按客户端归集连接与 flags</td>
+<td><code>IntentBindRecord.binder</code>、<code>hasBound</code>；<code>ConnectionRecord.binding</code>、<code>conn</code>、<code>serviceDead</code></td>
+</tr>
+<tr>
+<td><code>BroadcastController</code></td>
+<td>注册/注销、接收者解析与入队</td>
+<td><code>registerReceiverWithFeature</code>、<code>broadcastIntentLocked</code></td>
+</tr>
+<tr>
+<td><code>BroadcastQueueImpl</code> /
+<code>BroadcastProcessQueue</code></td>
+<td>Modern 进程队列、可运行选择、冷启动与交付</td>
+<td><code>updateRunningList</code>、<code>scheduleReceiverColdLocked</code>、<code>finishReceiverLocked</code></td>
+</tr>
+<tr>
+<td><code>BroadcastRecord</code> / <code>BroadcastFilter</code></td>
+<td>一次广播及各接收者状态；注册筛选</td>
+<td><code>ordered</code>、<code>blockedUntilBeyondCount</code>、<code>isAssumedDelivered</code>；<code>receiverList</code></td>
+</tr>
+<tr>
+<td><code>ContentProviderHelper</code> /
+<code>ContentProviderRecord</code></td>
+<td>authority 映射、获取/发布与宿主死亡</td>
+<td><code>getContentProviderImpl</code>、<code>publishContentProviders</code>、<code>removeDyingProviderLocked</code>；<code>provider</code>、<code>launchingApp</code></td>
+</tr>
+<tr>
+<td><code>ContentProviderConnection</code> /
+<code>ProcessProviderRecord</code></td>
+<td>引用契约及客户端/宿主双向清理</td>
+<td><code>stableCount</code>、<code>unstableCount</code>、<code>dead</code>；<code>onCleanupApplicationRecordLocked</code></td>
+</tr>
+<tr>
+<td><code>ActivityThread</code> / <code>ApplicationThread</code> /
+<code>H</code></td>
+<td>接组件命令、主线程建对象/执行回调</td>
+<td><code>scheduleCreateService</code>、<code>handleCreateService</code>、<code>handleReceiver</code>、<code>installProvider</code></td>
+</tr>
+<tr>
+<td><code>LoadedApk</code> dispatcher</td>
+<td>连接与注册型广播回调路由、Binder 死亡</td>
+<td><code>ServiceDispatcher.doConnected</code>、<code>doDeath</code>；<code>ReceiverDispatcher.Args.getRunnable</code></td>
+</tr>
+<tr>
+<td><code>ContentResolver</code> /
+<code>ContentProviderClient</code></td>
+<td>数据调用门面、显式引用 owner</td>
+<td><code>query</code>、<code>acquireUnstableContentProviderClient</code>、<code>close</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>ServiceRecord</code> 的
+token、<code>IServiceConnection</code>、<code>onBind</code> 返回的业务
+Binder，是三种不同的身份，不要混用。</strong> Provider
+侧同理：IContentProvider 业务接口和 ContentProviderConnection 这个依赖
+token 也不是一回事；业务数据通常不经过 AMS 代转。</p>
+<div class="diagram"
+data-caption="系统管理需求与依赖；宿主执行组件，业务 IPC 直接到接口">
+<pre class="mermaid">flowchart TB
+    subgraph SS["system_server：账本"]
+        AMS["AMS&lt;br/&gt;进程就绪/死亡协调"]
+        AS["ActiveServices → ServiceRecord&lt;br/&gt;started + StartItem"]
+        CN["IntentBindRecord → AppBindRecord&lt;br/&gt;→ ConnectionRecord"]
+        BQ["BroadcastController → BroadcastQueueImpl&lt;br/&gt;→ 每进程 BroadcastProcessQueue"]
+        BR["BroadcastRecord&lt;br/&gt;接收者交付状态"]
+        CP["ContentProviderHelper&lt;br/&gt;Record + Connection"]
+        AMS --&gt; AS --&gt; CN
+        AMS --&gt; BQ --&gt; BR
+        AMS --&gt; CP
+    end
+    CL["客户端&lt;br/&gt;Context / LoadedApk / ContentResolver"]
+    AT["宿主 ApplicationThread → H&lt;br/&gt;Service / Receiver / Provider"]
+    CL --&gt;|"start / bind / getProvider"| AMS
+    AMS --&gt;|"IApplicationThread 组件命令"| AT
+    AT --&gt;|"发布接口 / 执行收尾"| AMS
+    CN --&gt;|"IServiceConnection.connected"| CL
+    CL &lt;--&gt;|"onBind 业务 Binder / IContentProvider&lt;br/&gt;不经 AMS 转发业务"| AT</pre>
+</div>
+<h2 data-number="4.2" id="设计取舍"><span
+class="header-section-number">4.2</span> 设计取舍</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>收益</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>started 与绑定分别记账</td>
+<td>统一引用数</td>
+<td>显式工作不跟某一客户端同生共死，连接独立退出</td>
+<td>stop 与 unbind 必须配对各自需求</td>
+</tr>
+<tr>
+<td>系统账本、宿主对象分离</td>
+<td>宿主自管全部</td>
+<td>统一解析、多客户端和死亡裁决</td>
+<td>派发异步，系统记录可领先客户端执行</td>
+</tr>
+<tr>
+<td>广播按进程调度、ordered 另加等待</td>
+<td>旧式全局双队列</td>
+<td>可独立延迟和控制并发/冷启动</td>
+<td>unordered 不保证同时执行，仍有兼容依赖</td>
+</tr>
+<tr>
+<td>部分 runtime 交付 assume delivered</td>
+<td>全等待回告</td>
+<td>避免普通无结果通知持续占 active</td>
+<td>delivered 早于回调，goAsync 不新增服务端等待</td>
+</tr>
+<tr>
+<td>stable / unstable 两种依赖</td>
+<td>全强依赖或无依赖</td>
+<td>表达能否面对原接口失效</td>
+<td>强依赖可传播死亡，弱依赖要处理重获</td>
+</tr>
+<tr>
+<td>有条件恢复、限制重复尝试</td>
+<td>永不恢复或无限重启</td>
+<td>短故障后满足剩余需求，控制失败风暴</td>
+<td>不保证准时/必达，业务要持久化与幂等</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4.3" id="流程一service-建立交付与退出"><span
+class="header-section-number">4.3</span> 流程一：Service
+建立、交付与退出</h2>
+<h3 data-number="4.3.1" id="三维语义"><span
+class="header-section-number">4.3.1</span> 三维语义</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>维度</th>
+<th>建立</th>
+<th>结束/回调</th>
+<th>不是</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>started</td>
+<td><code>startService</code> / <code>startForegroundService</code></td>
+<td>新实例 onCreate，参数 onStartCommand；stopService/stopSelf
+撤显式需求</td>
+<td>start 次数引用计数、永久后台运行</td>
+</tr>
+<tr>
+<td>bound</td>
+<td><code>bindService</code>；AUTO_CREATE 表达建立/保持需求</td>
+<td>onBind 发布接口、连接回调；unbind 撤本方连接</td>
+<td>自动 onStartCommand、bind true 即接口可用</td>
+</tr>
+<tr>
+<td>foreground</td>
+<td><code>Service.startForeground</code>，通常叠加 started</td>
+<td>通知/类型/资格合规；stopForeground 撤前台状态</td>
+<td>独立线程、Activity 前台、敏感资源自动授权</td>
+</tr>
+</tbody>
+</table>
+<p>started、bound、foreground 三种状态可以叠加共存。stop 只清
+started；清完之后只要还有 auto-create
+连接，服务仍可保持。反过来，最后一条绑定解绑之后，就算 started
+还在也不必销毁——两个方向都成立。<code>ActiveServices.isServiceNeededLocked</code>
+判断「普通存在理由」时看的是 started 需求或 auto-create 连接，不只看 FGS
+标志。另外，基线保留「纯 bound 服务前台化」的历史兼容，但拒绝未 started
+的 shortService 前台化——这只是兼容，不作为推荐模型。</p>
+<div class="diagram"
+data-caption="Service 请求汇合到宿主就绪；接口发布、启动参数与释放分别收尾">
+<pre class="mermaid">sequenceDiagram
+    participant C as 客户端
+    participant A as AMS / ActiveServices
+    participant P as 宿主 ApplicationThread
+    participant H as 主线程 H / Service
+    alt 显式启动
+        C-&gt;&gt;A: startService / startForegroundService&lt;br/&gt;解析、检查、started + StartItem
+    else 自动创建绑定
+        C-&gt;&gt;A: bindService(AUTO_CREATE)&lt;br/&gt;ConnectionRecord 入各连接表
+    end
+    A-&gt;&gt;A: bringUpServiceLocked
+    opt 宿主线程不可用
+        A-&gt;&gt;P: startProcessLocked 或等待已有启动&lt;br/&gt;服务进入 pending
+        P-&gt;&gt;A: attach / 完成应用绑定
+        A-&gt;&gt;A: finishAttachApplicationInner&lt;br/&gt;ActiveServices.attachApplicationLocked
+    end
+    A-&gt;&gt;P: realStartServiceLocked&lt;br/&gt;scheduleCreateService
+    P-&gt;&gt;H: CREATE_SERVICE → 实例化 / attach / onCreate
+    H-&gt;&gt;A: serviceDoneExecuting（创建收尾）
+    opt 绑定需求
+        A-&gt;&gt;P: scheduleBindService
+        P-&gt;&gt;H: onBind → IBinder
+        H-&gt;&gt;A: publishService
+        A-&gt;&gt;C: connected → onServiceConnected
+    end
+    opt 待启动参数
+        A-&gt;&gt;P: scheduleServiceArgs
+        P-&gt;&gt;H: onStartCommand(intent, flags, startId)
+        H-&gt;&gt;A: serviceDoneExecuting(startId, 返回值)
+    end
+    C-&gt;&gt;A: unbind 撤连接 / stop 清 started
+    A-&gt;&gt;A: 剩余需求检查&lt;br/&gt;无需求才 bringDown
+    A-&gt;&gt;P: 按状态 scheduleUnbindService / scheduleStopService
+    P-&gt;&gt;H: onUnbind / onDestroy（宿主仍可用时）
+    H-&gt;&gt;A: 执行收尾回告</pre>
+</div>
+<p>对已存在的 Service 再
+start，通常只是追加一份待交付参数；接口已发布时，新连接可以直接拿到，不必每次都重新
+onBind。还有一点图中体现不出先后：绑定回调与启动参数没有全局排序保证——客户端的
+onServiceConnected 和宿主的 onStartCommand
+是跨进程各自执行的，不能假设谁一定先到。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>符号定位</th>
+<th>行为/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td><code>ContextImpl.startServiceCommon</code> /
+<code>bindServiceCommon</code></td>
+<td>启动发请求；绑定先取得 LoadedApk 的 IServiceConnection
+dispatcher，回调由 Handler/executor 路由</td>
+</tr>
+<tr>
+<td>S2</td>
+<td><code>ActiveServices.startServiceLocked</code> /
+<code>retrieveServiceLocked</code></td>
+<td>解析/访问与后台检查，记录 started 和
+StartItem；不把返回组件名当创建回调已执行</td>
+</tr>
+<tr>
+<td>S3</td>
+<td><code>ActiveServices.bindServiceLocked</code></td>
+<td>建 ConnectionRecord，加入 service、app
+binding、客户端与全局连接表；AUTO_CREATE 才表达自动保持需求</td>
+</tr>
+<tr>
+<td>S4</td>
+<td><code>ActiveServices.bringUpServiceInnerLocked</code></td>
+<td>活服务发参数；无可用宿主则创建/等待进程、进入
+pending，用户停止/坏进程等可失败</td>
+</tr>
+<tr>
+<td>S5</td>
+<td><code>ActivityManagerService.finishAttachApplicationInner</code> /
+<code>ActiveServices.attachApplicationLocked</code></td>
+<td>应用绑定就绪后按进程匹配
+pending，真正启动并重查等待期间需求是否消失</td>
+</tr>
+<tr>
+<td>S6</td>
+<td><code>ActiveServices.realStartServiceLocked</code> /
+<code>ActivityThread.handleCreateService</code></td>
+<td>系统关联宿主、派
+scheduleCreateService；主线程工厂实例化、attach、onCreate、存入
+mServices 并回告</td>
+</tr>
+<tr>
+<td>S7</td>
+<td><code>ActiveServices.requestServiceBindingLocked</code> /
+<code>ActivityThread.handleBindService</code></td>
+<td>按绑定状态派 bind/rebind；onBind 发布接口，onRebind 不重建服务</td>
+</tr>
+<tr>
+<td>S8</td>
+<td><code>ActiveServices.publishServiceLocked</code> /
+<code>LoadedApk.ServiceDispatcher.doConnected</code></td>
+<td>仅给匹配 Intent 的连接发布；dispatcher
+装死亡观察、派连接回调，随后直接业务 IPC</td>
+</tr>
+<tr>
+<td>S9</td>
+<td><code>ActiveServices.sendServiceArgsLocked</code> /
+<code>ActivityThread.handleServiceArgs</code> /
+<code>ActiveServices.serviceDoneExecutingLocked</code></td>
+<td>交 startId/参数，回告 onStartCommand 返回值，维护 delivered/pending
+与死亡判断</td>
+</tr>
+<tr>
+<td>S10</td>
+<td><code>ContextImpl.unbindService</code> /
+<code>ActiveServices.removeConnectionLocked</code></td>
+<td>忘记 dispatcher、撤连接索引；某绑定 Intent 无客户端时派
+onUnbind，检查最后 auto-create 需求</td>
+</tr>
+<tr>
+<td>S11</td>
+<td><code>ActiveServices.stopServiceLocked</code> /
+<code>bringDownServiceIfNeededLocked</code> /
+<code>ActivityThread.handleStopService</code></td>
+<td>清 started、查剩余需求；真正下线才发 stop，活宿主 onDestroy/清
+Context/回告，死宿主不保证回调</td>
+</tr>
+</tbody>
+</table>
+<p>原文：<code>ActivityThread.handleServiceArgs</code>，对应
+S9。返回值来自这一次回调，不代表应用所有异步任务结束。</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> res<span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>data<span class="op">.</span><span class="fu">taskRemoved</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    res <span class="op">=</span> s<span class="op">.</span><span class="fu">onStartCommand</span><span class="op">(</span>data<span class="op">.</span><span class="fu">args</span><span class="op">,</span> data<span class="op">.</span><span class="fu">flags</span><span class="op">,</span> data<span class="op">.</span><span class="fu">startId</span><span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    s<span class="op">.</span><span class="fu">onTaskRemoved</span><span class="op">(</span>data<span class="op">.</span><span class="fu">args</span><span class="op">);</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    res <span class="op">=</span> <span class="bu">Service</span><span class="op">.</span><span class="fu">START_TASK_REMOVED_COMPLETE</span><span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 data-number="4.3.2" id="stopunbind销毁与宿主死亡"><span
+class="header-section-number">4.3.2</span>
+stop、unbind、销毁与宿主死亡</h3>
+<p><code>Service.stopSelfResult(startId)</code> 走
+stopServiceToken，靠比较 startId 编号，避免「旧工作的 stop
+误停更新的显式请求」。但它不是并发工作计数器：编号只交代这一份请求，应用仍要自己确保更早的工作都已结束，不能因为最新任务先完成就把全部工作停掉。</p>
+<p>正常 unbind 不会收到
+onServiceDisconnected——后者是「意外失去接口」的通知。收到它时，<code>ServiceDispatcher.doDeath</code>
+已把旧 Binder
+撤掉；如果原来的连接需求还在，就可能等到服务重新发布接口。onBindingDied
+则要求释放原绑定、按需求决定是否重绑；onNullBinding 表示 onBind 返回了
+null，同样要释放。最后，onUnbind 返回 true 只影响「适用的后续
+onRebind」会不会触发，保不住旧实例本身。</p>
+<h3 data-number="4.3.3" id="start-返回值条件恢复不是复活咒语"><span
+class="header-section-number">4.3.3</span> START
+返回值：条件恢复，不是复活咒语</h3>
+<p>宿主死亡时，<code>ActiveServices.killServicesLocked</code>
+负责清掉宿主关联和绑定发布状态，并顺带检查哪些服务是恢复候选；<code>scheduleServiceRestartLocked</code>
+把合格的 delivered StartItem 放回 pending、安排退避；真正 bring-up
+的那一刻还会重新查一遍需求是否仍在。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>返回值</th>
+<th>执行回告后的账本</th>
+<th>死亡后代表边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>START_STICKY</td>
+<td>移除这份 delivered 参数、stopIfKilled=false</td>
+<td>显式需求仍在且允许恢复时可重建；无 pending 参数可生成 null Intent
+回调，不保证原 Intent 重放</td>
+</tr>
+<tr>
+<td>START_NOT_STICKY</td>
+<td>移除参数；最后 startId 时 stopIfKilled=true</td>
+<td>无剩余 pending 时可撤显式需求；还有待交付参数、auto-create
+绑定或新请求时，不能说永不重启</td>
+</tr>
+<tr>
+<td>START_REDELIVER_INTENT</td>
+<td>保留 delivered StartItem，更新执行计数</td>
+<td>合格输入可回 pending
+重交；stop(startId)、失败上限与绑定改变结果，不是 exactly-once</td>
+</tr>
+</tbody>
+</table>
+<p>原文：<code>ServiceRecord.canStopIfKilled</code>；这个条件不计算绑定，后续还要合并连接理由。</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">boolean</span> <span class="fu">canStopIfKilled</span><span class="op">(</span><span class="dt">boolean</span> isStartCanceled<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span><span class="fu">isShortFgs</span><span class="op">())</span> <span class="op">{</span> <span class="co">// Short-FGS should always stop if killed.</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">isStartRequested</span><span class="op">()</span> <span class="op">&amp;&amp;</span> <span class="op">(</span>stopIfKilled <span class="op">||</span> isStartCanceled<span class="op">)</span> <span class="op">&amp;&amp;</span> pendingStarts<span class="op">.</span><span class="fu">isEmpty</span><span class="op">();</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>恢复候选也不是只由返回值决定：不允许
+restart、用户主动停止、系统关闭、记录已失效、反复崩溃或参数交付到上限、显式
+stop、需求消失——任何一条都会改变候选结果。shortService
+另有专门的停止语义。还要分清死亡原因：普通回收、force-stop、用户停止与移除
+Recents，是四种不同的「被杀」；挂在 Task 上的服务还额外受
+stop-with-task/onTaskRemoved
+路径约束。系统不会因为一种死亡就统一重建所有组件。</p>
+<div class="callout danger">
+<p>恢复建立的是<strong>新 Service
+对象和合格需求/输入</strong>，不恢复旧线程或业务进度。尤其 REDELIVER
+可能重做「外部副作用已成功但回告未到」的输入，必须靠操作
+ID、持久进度或幂等协议。</p>
+</div>
+<h3 data-number="4.3.4" id="后台与-fgs多次检查而非一个通行证"><span
+class="header-section-number">4.3.4</span> 后台与
+FGS：多次检查，而非一个通行证</h3>
+<ul>
+<li>普通启动：<code>ActiveServices.startServiceLocked</code> 综合
+app-start
+mode、后台限制、用户及临时允许名单做判断；被拒绝或被延迟，不总是同一种异常。</li>
+<li>请求 FGS：<code>setFgsRestrictionLocked</code> 和
+<code>isBgFgsRestrictionEnabled</code>
+先区分兼容状态与实际配置，再判断这次能否后台启动；注意不能把源码里的默认配置当成设备实测值。</li>
+<li>真正前台化：<code>setServiceForegroundInnerLocked</code>、<code>validateForegroundServiceType</code>
+检查通知、类型与资格——startForegroundService
+返回成功，不保证这一阶段也能过。</li>
+<li>时间边界：<code>scheduleServiceForegroundTransitionTimeoutLocked</code>
+给前台化限时；有时限的类型在 onTimeout 之后还有结束要求，具体数值与
+ANR/crash 细节见进程专文。</li>
+</ul>
+<p><strong>后台 FGS 启动资格、前台化资格、while-in-use
+敏感资源能力，是三件分开的事。</strong> BOOT_COMPLETED
+也要过兼容/允许类型检查，不是任意 FGS 或后台 Activity
+启动的通行豁免；资源权限详见权限文。本节只挑了代表性检查，不穷尽所有 FGS
+类型预算与政策。</p>
+<h2 data-number="4.4" id="流程二provider-获取发布使用与释放"><span
+class="header-section-number">4.4</span> 流程二：Provider
+获取、发布、使用与释放</h2>
+<p>客户端经 ContentResolver 找 AMS：解析
+authority、检查访问、建立依赖账目、确保宿主把接口发布出来。拿到
+IContentProvider 之后，查询通常直接 client→provider，不再绕
+AMS；同进程拿到本地实例时，连跨进程都不用。</p>
+<div class="diagram"
+data-caption="Provider 获取可等待发布；查询直达接口，释放引用不等于销毁宿主">
+<pre class="mermaid">sequenceDiagram
+    participant C as Resolver / ActivityThread
+    participant A as AMS / ProviderHelper
+    participant P as 宿主主线程
+    participant T as IContentProvider / Transport
+    C-&gt;&gt;C: acquireExistingProvider&lt;br/&gt;authority + user / Binder 存活
+    opt 无有效缓存
+        C-&gt;&gt;A: getContentProvider(stable / unstable)
+        A-&gt;&gt;A: 解析/访问检查&lt;br/&gt;Record + Connection
+        A-&gt;&gt;P: 无宿主：启动/绑定应用&lt;br/&gt;活宿主需安装：scheduleInstallProvider
+        A--&gt;&gt;C: holder 可暂未有 provider&lt;br/&gt;客户端等待发布
+        P-&gt;&gt;P: installProvider&lt;br/&gt;实例化 → attachInfo → onCreate
+        P-&gt;&gt;A: publishContentProviders
+        A-&gt;&gt;A: authority 映射 / 关联宿主
+        A--&gt;&gt;C: notifyContentProviderPublishStatus&lt;br/&gt;唤醒等待、安装接口缓存
+    end
+    C-&gt;&gt;T: query / call 数据 IPC&lt;br/&gt;不是 AMS 代转
+    T--&gt;&gt;C: 数据 / Cursor
+    C-&gt;&gt;C: Cursor.close / Client.close&lt;br/&gt;releaseProvider
+    C-&gt;&gt;A: refContentProvider / removeContentProvider
+    Note over A,P: 普通引用可延迟撤连接&lt;br/&gt;不是 Provider 立即 onDestroy</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>符号定位</th>
+<th>行为/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td><code>ContentResolver.query</code> /
+<code>ContextImpl.ApplicationContentResolver.acquireUnstableProvider</code></td>
+<td>代表 query 先取 unstable， acquisition 委派 ActivityThread</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><code>ActivityThread.acquireExistingProvider</code> /
+<code>acquireProvider</code></td>
+<td>查 authority/user 缓存和 Binder；失效才找
+AMS。获取可等待，不一直持整个 map 锁跨调用</td>
+</tr>
+<tr>
+<td>P3</td>
+<td><code>ContentProviderHelper.getContentProviderImpl</code> /
+<code>incProviderCountLocked</code></td>
+<td>复用已发布记录或解析、建立 Record/Connection；记录 stable/unstable
+依赖，进入访问检查</td>
+</tr>
+<tr>
+<td>P4</td>
+<td><code>ContentProviderHelper.getContentProviderImpl</code> /
+<code>ActivityThread.handleInstallProvider</code></td>
+<td>无宿主启动进程；活宿主需安装则 scheduleInstallProvider；launchingApp
+表示发布等待</td>
+</tr>
+<tr>
+<td>P5</td>
+<td><code>ActivityThread.installContentProviders</code> /
+<code>installProvider</code> /
+<code>ContentProvider.attachInfo</code></td>
+<td>建本地对象、attachInfo 调 onCreate；普通 bindApplication 中先于
+Application.onCreate</td>
+</tr>
+<tr>
+<td>P6</td>
+<td><code>ContentProviderHelper.publishContentProviders</code> /
+<code>ContentProviderRecord.onProviderPublishStatusLocked</code></td>
+<td>核对发布者、保存 IContentProvider/authority、撤
+launching，通知等待客户端</td>
+</tr>
+<tr>
+<td>P7</td>
+<td><code>ActivityThread.acquireProvider</code> /
+<code>installProvider</code></td>
+<td>等待通知或失败/超时，安装远程
+holder、归并引用；不会无限等待成功</td>
+</tr>
+<tr>
+<td>P8</td>
+<td><code>ContentResolver.query</code> /
+<code>ContentProviderClient.close</code></td>
+<td>直接数据 IPC；query 的 Cursor wrapper 持 stable，Client
+按获取类型释放</td>
+</tr>
+<tr>
+<td>P9</td>
+<td><code>ActivityThread.releaseProvider</code> /
+<code>completeRemoveProvider</code></td>
+<td>普通最后引用延迟清缓存/请求移除，再 acquisition
+可取消尚未完成的移除</td>
+</tr>
+<tr>
+<td>P10</td>
+<td><code>ContentProviderHelper.decProviderCountLocked</code> /
+<code>handleProviderRemoval</code></td>
+<td>服务端普通撤连接也可延迟以减少
+churn；归零撤连接/association，不销毁数据库对象</td>
+</tr>
+</tbody>
+</table>
+<p>原文：<code>ContentProviderHelper.publishContentProviders</code>，对应
+P6；发布只证明接口可获取。</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">synchronized</span> <span class="op">(</span>dst<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    dst<span class="op">.</span><span class="fu">provider</span> <span class="op">=</span> src<span class="op">.</span><span class="fu">provider</span><span class="op">;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    dst<span class="op">.</span><span class="fu">setProcess</span><span class="op">(</span>r<span class="op">);</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    dst<span class="op">.</span><span class="fu">notifyAll</span><span class="op">();</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    dst<span class="op">.</span><span class="fu">onProviderPublishStatusLocked</span><span class="op">(</span><span class="kw">true</span><span class="op">);</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 data-number="4.4.1" id="stableunstable-与死亡传播"><span
+class="header-section-number">4.4.1</span> stable/unstable
+与死亡传播</h3>
+<p>stable 表达「客户端依赖原 Provider 活着」；unstable
+表达「能接受接口失效」——<strong>这两个词都不表达数据一致性</strong>。死亡传播的规则是：<code>removeDyingProviderLocked</code>
+看到某客户端的连接带 stableCount、对方是非 persistent 进程、线程/pid
+仍有效且不是 system_server，就可以让这个客户端随依赖一起死亡；纯
+unstable
+的客户端通常只是被通知失效、撤掉连接，不会被杀。处于等待发布、恢复中或特殊身份的客户端，另有各自的分支条件。</p>
+<p>依赖是按连接聚合的：同一个客户端完全可能同时持有 stable 和 unstable
+两种引用，不能因为某次调用用了 unstable，就断言它没有 stable 依赖。普通
+<code>acquireContentProviderClient</code> 拿到的是 stable 引用；持
+unstable client 的一方遇到死亡，要自己关闭旧
+client、重新获取——旧对象不会被自动换成新的。</p>
+<p><code>ContentResolver.query</code>
+里有一条代表性的「有限死亡重试」：先取 unstable，遇到
+DeadObjectException 就通知死亡，再取 stable 重试查询；拿到返回的 Cursor
+后一直持有 stable，直到 close。但这条分支只是 query 的行为，不能套到所有
+Provider API，更不能拿来无条件重放写操作。</p>
+<h3 data-number="4.4.2" id="缓存宿主死与客户端失联"><span
+class="header-section-number">4.4.2</span> 缓存、宿主死与客户端失联</h3>
+<p>客户端缓存侧：<code>ActivityThread.acquireExistingProvider</code>
+先查
+isBinderAlive；发现死了，<code>handleUnstableProviderDiedLocked</code>
+清掉旧 Binder 的映射与引用，客户端再通知
+AMS。但「存活检查通过」也不保证下一次 IPC
+成功——进程完全可以在两次调用之间死掉。</p>
+<p><code>ProcessProviderRecord.onCleanupApplicationRecordLocked</code>
+管的是两个方向的清理：宿主死亡时清掉它已发布的接口，再经
+removeDyingProviderLocked
+决定各个依赖者的命运；客户端死亡时则遍历它连过的 Provider，撤掉 provider
+侧的连接与 association。分析时不能只讲宿主死、不讲 caller
+失联——两个方向都有。</p>
+<p>仍处 launching、有连接/handle
+且允许恢复的路径，可以保留发布候选，但重试次数有限。普通「已发布后死亡」的
+Provider 不按 START_STICKY 复活；之后的合法 acquisition
+可以把它重新拉起、重新发布，但旧的 proxy、Cursor、Client
+都不会原地恢复。关于引用：延迟释放只是减少反复获取的抖动，既不保存业务数据，也不能证明某次写入失败与否。</p>
+<h2 data-number="4.5" id="流程三android-16-广播投递与完成"><span
+class="header-section-number">4.5</span> 流程三：Android 16
+广播投递与完成</h2>
+<h3 data-number="4.5.1" id="实际默认与分类"><span
+class="header-section-number">4.5.1</span> 实际默认与分类</h3>
+<p>先给结论：<code>ActivityManagerService.Injector.getBroadcastQueue</code>
+直接建的就是 <strong>BroadcastQueueImpl</strong>；它的注释和代码都以
+BroadcastProcessQueue、runnable/running 为中心。所以 Android 16
+的默认实现是 Modern 的「按进程调度」设计——既不要套旧的全局
+parallel/ordered 双队列模型，也不要把本版本的类名误写成
+BroadcastQueueModernImpl。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>分类轴</th>
+<th>含义</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>注册型/runtime</td>
+<td>registerReceiver 建对象/filter/dispatcher 的进程关联</td>
+<td>旧进程死后不能凭 manifest 冷建原注册对象，需重新注册</td>
+</tr>
+<tr>
+<td>manifest</td>
+<td>解析声明的接收组件，投递时建 Receiver</td>
+<td>筛选/政策允许才冷启动，不是全部隐式广播唤醒全部安装应用</td>
+</tr>
+<tr>
+<td>ordered</td>
+<td>等此前 receiver 进入终态、传结果/abort</td>
+<td>失败/跳过也可推进，等的不是所有业务异步任务</td>
+</tr>
+<tr>
+<td>unordered/parallel</td>
+<td>没有 ordered 逐站结果链</td>
+<td>不代表全部并发；manifest 仍可等 finish，无结果 runtime
+常提前完成</td>
+</tr>
+</tbody>
+</table>
+<p>就算同进程内，投递也要受进程队列、active
+delivery、Handler/主线程的影响。<code>BroadcastRecord.calculateBlockedUntilBeyondCount</code>
+计算 unordered 优先级时还带 LIMIT_PRIORITY_SCOPE 兼容检查；所以不要把
+receiver priority 当成可靠的应用间业务排序协议。</p>
+<div class="diagram"
+data-caption="Modern 按进程推进；注册型提前完成与实际等待 finish 分开">
+<pre class="mermaid">flowchart TB
+    S["Context 发送广播"] --&gt; B["BroadcastController.broadcastIntentLocked&lt;br/&gt;解析/筛选/政策"]
+    B --&gt; E["BroadcastQueueImpl.enqueueBroadcastLocked&lt;br/&gt;每进程 queue"]
+    E --&gt; R["updateRunnableList → updateRunningList"]
+    R --&gt; C{"目标进程可接活？"}
+    C --&gt;|"否：manifest"| L["scheduleReceiverColdLocked&lt;br/&gt;启动 → 应用绑定就绪"]
+    C --&gt;|"否：旧 runtime"| K["跳过旧注册交付"]
+    C --&gt;|"是"| W["scheduleReceiverWarmLocked&lt;br/&gt;dispatchReceivers"]
+    L --&gt; W
+    W --&gt; A{"isAssumedDelivered？"}
+    A --&gt;|"是"| D["调度成功即 delivered&lt;br/&gt;不等待回调/业务"]
+    A --&gt;|"否"| H["handleReceiver / ReceiverDispatcher&lt;br/&gt;onReceive 或 goAsync"]
+    D -.-&gt;|"仍执行回调，但不阻塞调度"| H
+    H --&gt; F["PendingResult.finish&lt;br/&gt;非 assume 才 finishReceiver 回告"]
+    F --&gt; T["终态 / ordered 结果推进"]
+    K --&gt; T</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>符号定位</th>
+<th>行为/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td><code>BroadcastController.registerReceiverWithFeature</code> /
+<code>unregisterReceiver</code></td>
+<td>建/撤 runtime 关联，不保证撤回已执行业务</td>
+</tr>
+<tr>
+<td>B2</td>
+<td><code>BroadcastController.broadcastIntentLocked</code> /
+<code>BroadcastQueueImpl.enqueueBroadcastLocked</code></td>
+<td>构造接收者/选项/结果与 BroadcastRecord，分配进程队列</td>
+</tr>
+<tr>
+<td>B3</td>
+<td><code>BroadcastQueueImpl.updateRunnableList</code> /
+<code>updateRunningList</code></td>
+<td>看可运行时间、状态和 running 名额，不是立即回调</td>
+</tr>
+<tr>
+<td>B4</td>
+<td><code>BroadcastQueueImpl.scheduleReceiverColdLocked</code> /
+<code>onApplicationAttachedLocked</code></td>
+<td>旧 runtime 跳过；合格 manifest 可冷启，应用就绪再接回</td>
+</tr>
+<tr>
+<td>B5</td>
+<td><code>BroadcastQueueImpl.dispatchReceivers</code> /
+<code>BroadcastRecord.isAssumedDelivered</code></td>
+<td>发 scheduleReceiver/RegisteredReceiver；assume 成功即
+delivered，其余等 finish</td>
+</tr>
+<tr>
+<td>B6</td>
+<td><code>ActivityThread.handleReceiver</code> /
+<code>LoadedApk.ReceiverDispatcher.Args.getRunnable</code></td>
+<td>manifest 建实例，runtime 走已注册对象与 Handler；默认 pending
+仍在就收尾</td>
+</tr>
+<tr>
+<td>B7</td>
+<td><code>BroadcastReceiver.goAsync</code> /
+<code>PendingResult.sendFinished</code></td>
+<td>goAsync 取走 pending 并转移 finish 责任；非 assume 才回告系统</td>
+</tr>
+<tr>
+<td>B8</td>
+<td><code>BroadcastQueueImpl.finishReceiverLocked</code></td>
+<td>保存 ordered 结果，先终结当前 delivery，再处理 abort 并推进后续</td>
+</tr>
+</tbody>
+</table>
+<p>原文：<code>BroadcastRecord.isAssumedDelivered</code>。条件不是所有
+unordered，而是 runtime + 非 ordered + 无 resultTo。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">boolean</span> <span class="fu">isAssumedDelivered</span><span class="op">(</span><span class="dt">int</span> index<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">(</span>receivers<span class="op">.</span><span class="fu">get</span><span class="op">(</span>index<span class="op">)</span> <span class="kw">instanceof</span> BroadcastFilter<span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>ordered</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>            <span class="op">&amp;&amp;</span> <span class="op">(</span>resultTo <span class="op">==</span> <span class="kw">null</span><span class="op">);</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 data-number="4.5.2" id="goasync业务异步与进程死"><span
+class="header-section-number">4.5.2</span>
+goAsync、业务异步与进程死</h3>
+<p>goAsync 做的事是：取出 mPendingResult
+并把它置空，此后回调返回时框架不再替它调
+finish——收尾责任转移到应用，且必须恰好收尾一次。非 assume
+的交付，系统会等 finish；但 <code>deliveryTimeoutLocked</code>
+也可以把交付标为 DELIVERY_TIMEOUT、让它退出 running
+并释放服务端调度位置，不会无限占位。要注意：系统超时不会替应用设置
+PendingResult 的本地
+mFinished；只要进程还活着、异步处理结束了，应用就仍要收尾一次，而且不能靠
+goAsync 延长广播期限。反过来，finish 两次也是状态错误。manifest 的
+PendingResult.finish 对 QueuedWork 有协调，但不追踪所有
+Executor/协程/网络任务。ordered 结果须在 finish 前准备。</p>
+<p>assume 路径连这层等待都没有：sendFinished 不回告 AMS；在这条路径上
+goAsync 不能新建服务端等待，更不能无限延长执行。而即便走非
+assume，finish
+收尾的也只是「这份有限的接收处理」，不证明后续业务任务已经完成。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>故障点</th>
+<th>真实处理</th>
+<th>不是</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>宿主清理时有 active 交付</td>
+<td><code>onApplicationCleanupLocked</code> 标失败、退出 running</td>
+<td>自动恢复执行中业务</td>
+</tr>
+<tr>
+<td>死进程的 pending runtime</td>
+<td>清理跳过旧 BroadcastFilter</td>
+<td>重新构造旧 callback</td>
+</tr>
+<tr>
+<td>队列还有 pending manifest</td>
+<td>按 pending/skip policy 继续候选调度</td>
+<td>持久消息队列、必达</td>
+</tr>
+<tr>
+<td>下行 manifest Binder 发送失败</td>
+<td><code>dispatchReceivers</code> 可抛
+BroadcastRetryException，<code>finishOrReEnqueueActiveBroadcast</code>
+有限重入队</td>
+<td>所有 process death 都 retry，或证明对方未执行</td>
+</tr>
+<tr>
+<td>冷启动等待失效/再次失败</td>
+<td><code>clearInvalidPendingColdStart</code>
+等检查已重入队；再次失败终结</td>
+<td>无限重投、exactly-once</td>
+</tr>
+</tbody>
+</table>
+<p>发送失败的处理是
+<code>finishOrReEnqueueActiveBroadcast</code>：它检查
+wasActiveBroadcastReEnqueued，避免对同一份广播重复重试；注意「一般
+active death」与「发送失败
+retry」是两个不同的边界。最后还是那句结论：业务副作用仍要靠操作
+ID、幂等或持久调度来保护，delivered 状态不能充当数据库提交的证据。</p>
+<h2 data-number="4.6" id="与-activity-配置保存恢复的桥接"><span
+class="header-section-number">4.6</span> 与 Activity
+配置/保存恢复的桥接</h2>
+<p>配置变化时，<code>ActivityThread.handleRelaunchActivityInner</code>
+重建的只是 Activity 本身。<code>collectComponentCallbacks</code>
+会汇集现存的 Application、Service 与本地 Provider 等对象，由
+<code>ConfigurationController.performConfigurationChanged</code>
+给它们派
+onConfigurationChanged——这是通知还活着的对象，不是给全部组件重新走一遍
+onCreate。</p>
+<p>Activity 的 saved state 只是一份「适量的 UI 恢复输入」，它既不是
+Service 队列，也不是 Provider 数据快照。进程死后，Task/Activity
+历史可按条件保留、需要时再重建；但其中的各组件分别执行上文各自的恢复规则，不会一起重建。用户回到
+Recents 这件事，也不证明某个 Service 已恢复或某条广播已完成。</p>
+<p>还有个易踩的点：如果绑定由 Activity 的 onStart/onStop 持有，配置
+relaunch 会引起解绑/重绑；这段间隙里纯 bound
+服务要不要销毁，取决于其他需求与时序。可以给绑定挑一个更稳定的
+owner，但任何 owner 都必须有真正的结束点——拿 Application Context
+或静态字段持有，只是把泄漏包装成「恢复」，ViewModel
+也保不住进程死亡后的服务对象。</p>
+<h2 data-number="4.7" id="生命周期线程与性能"><span
+class="header-section-number">4.7</span> 生命周期、线程与性能</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>工作</th>
+<th>线程/周期</th>
+<th>排查原则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service 创建/启动/绑定/销毁</td>
+<td>ApplicationThread 接收后转 H，普通生命周期在主线程</td>
+<td>Service 不自动是工作线程，慢回调会串 UI/组件</td>
+</tr>
+<tr>
+<td>Service 业务 IPC</td>
+<td>远程进 Binder 线程，同进程可直调</td>
+<td>不自动串到生命周期线程；共享状态同步，避免持锁跨 IPC</td>
+</tr>
+<tr>
+<td>manifest/runtime Receiver</td>
+<td>前者主线程；后者注册 Handler，默认通常主线程</td>
+<td>注册所在线程不等于回调线程，goAsync 不托管长任务</td>
+</tr>
+<tr>
+<td>Provider</td>
+<td>安装/onCreate 主线程；远程数据调用经 Transport/Binder，本地另论</td>
+<td>初始化拖冷启动，查询并发安全由具体实现负责</td>
+</tr>
+<tr>
+<td>系统账本/清理</td>
+<td>Binder、Handler 等入口及对应锁</td>
+<td>不是单线程全包；连接、引用、注册各有 owner</td>
+</tr>
+</tbody>
+</table>
+<p>排查耗时请按段拆开看：解析/政策、宿主启动、初始化/发布、回调排队、业务本身、收尾。数据
+IPC 不经 AMS 代转，慢查询不能笼统归因到 AMS。普通 Provider
+在客户端和服务端都有延迟释放优化，close
+之后短时间内还看到连接，不能直接定性为泄漏；no-release/persistent/flags
+又各有例外。OOM 数值与 ANR 定时器不在此展开。</p>
+<h1 data-number="5" id="phase-4应用与适用场景"><span
+class="header-section-number">5</span> Phase 4：应用与适用场景</h1>
+<h2 data-number="5.1" id="api-速查"><span
+class="header-section-number">5.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>用途</th>
+<th>配对/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>startService / startForegroundService</td>
+<td>建 started 需求</td>
+<td>FGS 请求后仍要合规 startForeground</td>
+</tr>
+<tr>
+<td>stopService / stopSelf / stopSelfResult</td>
+<td>撤 started</td>
+<td>不代替 unbind，也不计算所有并发工作</td>
+</tr>
+<tr>
+<td>bindService / unbindService</td>
+<td>建/撤连接</td>
+<td>true 不等于接口就绪；false 后也清 dispatcher</td>
+</tr>
+<tr>
+<td>startForeground / stopForeground</td>
+<td>建/撤前台状态</td>
+<td>stopForeground 不自动 stopSelf</td>
+</tr>
+<tr>
+<td>registerReceiver / unregisterReceiver</td>
+<td>动态监听</td>
+<td>owner 配对，exported/权限见权限文</td>
+</tr>
+<tr>
+<td>sendBroadcast / sendOrderedBroadcast</td>
+<td>事件与结果链</td>
+<td>不作为可靠长任务队列</td>
+</tr>
+<tr>
+<td>goAsync / PendingResult.finish</td>
+<td>转移有限处理收尾</td>
+<td>finally/拒绝/取消均收尾一次</td>
+</tr>
+<tr>
+<td>ContentResolver.query / Cursor.close</td>
+<td>查询与结果退出</td>
+<td>Cursor 可持 stable，及时 close</td>
+</tr>
+<tr>
+<td>acquireContentProviderClient / acquireUnstableContentProviderClient
+/ close</td>
+<td>显式接口 owner</td>
+<td>依赖类型不同，旧 Client 不原地恢复</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2" id="示例一连接-owner-与释放"><span
+class="header-section-number">5.2</span> 示例一：连接 owner 与释放</h2>
+<p>Kotlin，省略 import；传明确组件 Intent，主线程 open/close，可在
+Activity onStart/onStop 配对。对应 S1/S8/S10。binding died
+不无条件循环重绑，由需求方另行决定。</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BoundSession<span class="op">(</span><span class="kw">private</span> <span class="kw">val</span> <span class="va">context</span><span class="op">:</span> <span class="dt">Context</span><span class="op">,</span> <span class="kw">private</span> <span class="kw">val</span> <span class="va">intent</span><span class="op">:</span> <span class="dt">Intent</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">var</span> <span class="va">registered</span> <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> <span class="va">remote</span><span class="op">:</span> IBinder<span class="op">?</span> <span class="op">=</span> <span class="kw">null</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="kw">set</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">val</span> <span class="va">connection</span> <span class="op">=</span> <span class="kw">object</span> <span class="op">:</span> <span class="dt">ServiceConnection</span> <span class="op">{</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onServiceConnected</span><span class="op">(</span><span class="va">n</span><span class="op">:</span> <span class="dt">ComponentName</span><span class="op">,</span> <span class="va">b</span><span class="op">:</span> <span class="dt">IBinder</span><span class="op">)</span> <span class="op">{</span> remote <span class="op">=</span> b <span class="op">}</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onServiceDisconnected</span><span class="op">(</span><span class="va">n</span><span class="op">:</span> <span class="dt">ComponentName</span><span class="op">)</span> <span class="op">{</span> remote <span class="op">=</span> <span class="kw">null</span> <span class="op">}</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onBindingDied</span><span class="op">(</span><span class="va">n</span><span class="op">:</span> <span class="dt">ComponentName</span><span class="op">)</span> <span class="op">{</span> close<span class="op">()</span> <span class="op">}</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onNullBinding</span><span class="op">(</span><span class="va">n</span><span class="op">:</span> <span class="dt">ComponentName</span><span class="op">)</span> <span class="op">{</span> close<span class="op">()</span> <span class="op">}</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fun</span> <span class="kw">open</span><span class="op">():</span> <span class="dt">Boolean</span> <span class="op">{</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        check<span class="op">(!</span>registered<span class="op">)</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">ok</span> <span class="op">=</span> context<span class="op">.</span>bindService<span class="op">(</span>intent<span class="op">,</span> connection<span class="op">,</span> Context<span class="op">.</span>BIND_AUTO_CREATE<span class="op">)</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        registered <span class="op">=</span> <span class="kw">true</span> <span class="co">// 返回 false 也释放本次 dispatcher。</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>ok<span class="op">)</span> close<span class="op">()</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        <span class="kw">return</span> ok</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fun</span> <span class="fu">close</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        remote <span class="op">=</span> <span class="kw">null</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>registered<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>            registered <span class="op">=</span> <span class="kw">false</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>            context<span class="op">.</span>unbindService<span class="op">(</span>connection<span class="op">)</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>bindService
+抛出的异常由调用方自己处理，不能当成「已成功注册」。业务接口要等连接回调之后才能用，而且用着用着接口仍可能死亡；正常
+close 之后不必再等一次额外的 disconnected。</p>
+<h2 data-number="5.3" id="示例二goasync-的拒绝与-finally"><span
+class="header-section-number">5.3</span> 示例二：goAsync 的拒绝与
+finally</h2>
+<p>短工作示例，省略 import；有界 executor，复制所需值，不持
+Activity。对应 B6/B7；正确 finish 不把 assume 交付变成等待业务契约。</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> EventReceiver <span class="op">:</span> <span class="dt">BroadcastReceiver</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onReceive</span><span class="op">(</span><span class="va">context</span><span class="op">:</span> <span class="dt">Context</span><span class="op">,</span> <span class="va">intent</span><span class="op">:</span> <span class="dt">Intent</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">pending</span> <span class="op">=</span> goAsync<span class="op">()</span> <span class="op">?:</span> <span class="kw">return</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">action</span> <span class="op">=</span> intent<span class="op">.</span>action</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>            executor<span class="op">.</span>execute <span class="op">{</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                    Log<span class="op">.</span>i<span class="op">(</span><span class="st">&quot;EventReceiver&quot;</span><span class="op">,</span> <span class="st">&quot;short event: </span><span class="ss">$action</span><span class="st">&quot;</span><span class="op">)</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span> <span class="cf">finally</span> <span class="op">{</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>                    pending<span class="op">.</span>finish<span class="op">()</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span>rejected<span class="op">:</span> RejectedExecutionException<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>            pending<span class="op">.</span>finish<span class="op">()</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>            Log<span class="op">.</span>w<span class="op">(</span><span class="st">&quot;EventReceiver&quot;</span><span class="op">,</span> <span class="st">&quot;event queue full&quot;</span><span class="op">,</span> rejected<span class="op">)</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">companion</span> <span class="kw">object</span> <span class="op">{</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="kw">val</span> <span class="va">executor</span> <span class="op">=</span> ThreadPoolExecutor<span class="op">(</span><span class="dv">1</span><span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="dv">0L</span><span class="op">,</span> TimeUnit<span class="op">.</span>MILLISECONDS<span class="op">,</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>            ArrayBlockingQueue<span class="op">&lt;</span>Runnable<span class="op">&gt;(</span><span class="dv">8</span><span class="op">))</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>真正的长工作要把输入保存下来、交给合适的调度器——把线程池换成「无限大的」不等于安全。另外进程直接退出时
+finally 不保证执行，所以业务恢复不能依赖回调里的收尾代码。</p>
+<h2 data-number="5.4" id="三个已核实的真实使用者"><span
+class="header-section-number">5.4</span> 三个已核实的真实使用者</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>调用方</th>
+<th>实际流程</th>
+<th>说明与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JobServiceContext.executeRunnableJob</code></td>
+<td>按作业组件 bindServiceAsUser；onServiceConnected 转 IJobService
+并推进 bound；closeAndCleanupJobLocked 释放 wakelock/unbind/清状态</td>
+<td>真实 bound Service 执行端；作业 reschedule 在 JobScheduler
+自己的账本，不靠 START_STICKY</td>
+</tr>
+<tr>
+<td><code>SettingsProvider.onCreate</code> /
+<code>registerBroadcastReceivers</code></td>
+<td>初始化 HandlerThread/Registry，post 注册 USER_ADDED/REMOVED runtime
+receiver；onReceive 锁内建/撤设置状态</td>
+<td>真实 Provider 内动态监听，不造 manifest 冷启链；发布与 post
+注册不原子，注册线程不决定默认回调线程</td>
+</tr>
+<tr>
+<td><code>Settings.NameValueCache.getStringForUser</code> / 内部
+<code>ContentProviderHolder.getProvider</code></td>
+<td>值缓存未命中获取 Provider，优先 IContentProvider.call，再 query
+fallback；实现到 SettingsProvider.call/query</td>
+<td>高频数据不每次找 AMS、不每次走 Resolver.query；generation
+值缓存、接口缓存、引用缓存不同，不能套 query 的重试到所有读取</td>
+</tr>
+</tbody>
+</table>
+<p>对应文件见文末知识地图。三个例子里第三条是框架自己的门面用法，不推荐普通应用照抄「永久手动持有
+stable client」；JobScheduler 的配额与调度算法也不在本篇范围。</p>
+<h2 data-number="5.5" id="不适用与替代"><span
+class="header-section-number">5.5</span> 不适用与替代</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>需求</th>
+<th>不合适的硬做方式</th>
+<th>替代</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>可延迟、跨死亡批量工作</td>
+<td>sticky/goAsync 当持久队列</td>
+<td>JobScheduler 或适当 WorkManager，输入/进度另持久化；库实现未核</td>
+</tr>
+<tr>
+<td>用户可感知持续即时任务</td>
+<td>随页面绑定/广播托管长任务</td>
+<td>满足资格/类型的 FGS；可调度同步先评估作业</td>
+</tr>
+<tr>
+<td>页面期的小交互</td>
+<td>反复 start/stop 混入持续需求</td>
+<td>生命周期明确的 bind；无跨进程需要用本地仓库</td>
+</tr>
+<tr>
+<td>可靠事务命令</td>
+<td>广播 delivered 当提交确认</td>
+<td>受控 IPC + 操作 ID/幂等/持久确认，Binder 也可能丢回复</td>
+</tr>
+<tr>
+<td>保存 UI 状态</td>
+<td>Service/Provider 替代 saved state</td>
+<td>UI 小状态保存恢复，业务事实放持久仓库</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.6" id="常见坑与只读排障"><span
+class="header-section-number">5.6</span> 常见坑与只读排障</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>对应边界</th>
+<th>应对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>start 成功无 onCreate</td>
+<td>S4/S5 pending/绑定等待，或已有实例只交参数</td>
+<td>分请求、宿主就绪、创建回调，不以 ComponentName 为执行证据</td>
+</tr>
+<tr>
+<td>stop 后服务还活</td>
+<td>auto-create 需求或延迟停止</td>
+<td>分查 startRequested 与连接，不重复 stop 代替 unbind</td>
+</tr>
+<tr>
+<td>bind true 接口为空</td>
+<td>尚未发布、null binding 或死亡</td>
+<td>等回调、处理失效，每条路径有释放 owner</td>
+</tr>
+<tr>
+<td>NOT_STICKY 又启动</td>
+<td>pending、绑定或新请求</td>
+<td>分显式理由消失与所有需求消失</td>
+</tr>
+<tr>
+<td>FGS 拒绝/未前台化</td>
+<td>启动、类型、通知、资源资格不同检查</td>
+<td>按拒绝位置找闸门，权限转权限文</td>
+</tr>
+<tr>
+<td>delivered 早于业务日志</td>
+<td>assume 或额外业务异步</td>
+<td>另设业务完成 ID，不用调度统计宣告完成</td>
+</tr>
+<tr>
+<td>后续广播暂时卡住</td>
+<td>非 assume 在超时前等待 finish／回调排队</td>
+<td>查 active、delivery timeout 与客户端收尾；系统超时不代替
+finally/拒绝/取消时完成一次 finish</td>
+</tr>
+<tr>
+<td>重启监听消失</td>
+<td>runtime 注册属于旧进程</td>
+<td>新进程按 owner 重新注册</td>
+</tr>
+<tr>
+<td>Provider null/发布等待失败</td>
+<td>解析、访问、用户/宿主或安装发布失败</td>
+<td>区分接口未得与业务数据为空</td>
+</tr>
+<tr>
+<td>Provider 死带走 caller</td>
+<td>聚合 stable 依赖</td>
+<td>查连接与客户端类型，恢复场景评估 unstable</td>
+</tr>
+<tr>
+<td>close 后短暂还有连接</td>
+<td>延迟移除/新 acquisition 或真泄漏</td>
+<td>对 owner、引用与时间线，别凭一帧 dump 定性</td>
+</tr>
+</tbody>
+</table>
+<p>只读排查用
+<code>dumpsys activity services</code>、<code>dumpsys activity broadcasts</code>、<code>dumpsys activity providers</code>，按组件/authority、user、宿主
+pid、startId、连接与终态，把现象对成时间线。本篇不执行 kill、force-stop
+或压力实验；做验证时，也记得先区分各类死亡原因再下结论。</p>
+<h1 data-number="6" id="phase-5苏格拉底检验"><span
+class="header-section-number">6</span> Phase 5：苏格拉底检验</h1>
+<p><strong>Q1 [概念澄清/L1]：started、bound、foreground 互斥吗？started
++ bound 的服务 stop 后怎样？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不互斥。stopServiceLocked 只清 started；isServiceNeededLocked
+接着还查 auto-create 连接，只要尚有需求就不销毁。stopForeground
+又只撤前台状态，既不代替 stop、也不代替 unbind。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]：所有 delivered 都证明 onReceive
+已结束吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不成立。走 isAssumedDelivered 的路径（runtime 接收者、非 ordered、无
+resultTo）在调度成功那一刻就终结了；其它路径虽然等 finish，但等到了
+finish 也同样不证明额外的业务异步任务已结束。</p>
+</details>
+<p><strong>Q3 [因果追问/L3]：去掉 ConnectionRecord，只记是否
+started，会怎样？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>账本先塌：S3 存不了客户端与 flags；S8 的 publishServiceLocked
+没法按连接匹配发布；S10 的 removeConnectionLocked
+没法独立撤某一条需求。isServiceNeededLocked 也表达不出「纯 bound 的
+auto-create 理由」，结果要么过早销毁、要么该结束时结束不了。就算把所有
+bind 都改成 start，连接回调与 owner 这两样也补不回来。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]：unstable
+能保证自己不死、数据操作总成功吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不能。同一进程可能还挂着别的 stable
+依赖，自身也受进程管理约束。旧接口失效必须重新获取；解析、访问、发布每一步都可能失败。query
+的有限重试不是对所有 API
+的保证，写操作更要自己判断副作用是否已经完成。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]：Activity relaunch 与 Service 恢复都有
+onCreate，为什么不统一「应用重建」？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>Activity 可以在活进程里按历史/token/saved state 重建；而此时普通
+Service 通常只是收到「现存对象」的配置通知，或者因 owner
+解绑而需求变化。宿主死后的恢复又是另一套：Service 按
+StartItem/连接恢复，Provider 重新发布，runtime receiver
+重新注册。也就是说：它们共用进程原语，但不共用恢复账本。</p>
+</details>
+<h2 data-number="6.1" id="思想实验副作用完成回告未到"><span
+class="header-section-number">6.1</span>
+思想实验：副作用完成，回告未到</h2>
+<p>服务处理操作 X，外部变更已提交但执行回告未到，宿主死亡；返回策略为
+REDELIVER，同宿主 manifest receiver
+也在执行中。两份业务都必须重做吗？</p>
+<details>
+<summary>
+参考推演
+</summary>
+<p>分两份看。Service 侧：合格的 delivered
+输入可能重交，但系统不知道外部提交结果，操作 X
+要靠业务去重或查询持久确认；恢复本身也可能被限制。广播侧：active death
+在 onApplicationCleanupLocked 被标失败，不能套用 Service
+的重交；manifest
+下行发送失败的「有限重入队」又是另一个边界。结论：系统「允许再次交付输入」和业务「允许再次施加副作用」必须分开判断。</p>
+</details>
+<p><strong>Q6 [反向论证/L6]：所有服务 sticky、广播 ordered +
+goAsync、Provider stable 就可靠了吗？</strong></p>
+<details>
+<summary>
+综合思路
+</summary>
+<p>不能。sticky
+只改变一部分账本，恢复仍要看需求、用户与失败情况，内存本身不持久。ordered
+等的是交付终态，不提供必达；goAsync
+漏收尾只会在超时前占位，而系统超时不等于客户端已
+finish，更不会托管所有异步业务。stable
+表达的是依赖关系，可能传播死亡，而不是保护数据。可靠性需要三层同时成立：系统允许建立/恢复、应用正确拥有/释放、业务持久化/幂等——组件选项替代不了后两层。</p>
+</details>
+<h1 data-number="7" id="phase-6知识地图"><span
+class="header-section-number">7</span> Phase 6：知识地图</h1>
+<h2 data-number="7.1" id="一句话总结"><span
+class="header-section-number">7.1</span> 一句话总结</h2>
+<blockquote>
+<p>三类组件共享进程启动原语，但继续运行需求、事件交付、接口依赖各有契约，不存在万能恢复算法。</p>
+</blockquote>
+<h2 data-number="7.2" id="三个核心要点"><span
+class="header-section-number">7.2</span> 三个核心要点</h2>
+<ol type="1">
+<li><strong>对象/需求/前台分开</strong>：stop、unbind、stopForeground
+各撤一类关系。</li>
+<li><strong>交付/回调/业务分开</strong>：Modern runtime
+可提前完成，发布与执行回告也不是业务全部完成。</li>
+<li><strong>恢复/重做副作用分开</strong>：剩余需求与政策决定候选，持久化和幂等由业务负责。</li>
+</ol>
+<h2 data-number="7.3" id="延伸与实践"><span
+class="header-section-number">7.3</span> 延伸与实践</h2>
+<ul>
+<li><a href="study/04_Android_应用启动全流程.html">应用启动</a>与<a
+href="study/07_Android_WMS_Task_管理机制.html">Task 管理</a>：进程
+attach、Provider 初始化顺序、Activity/历史/Task 的重建单位。</li>
+<li><a
+href="android-permission-security-architecture.html">权限架构</a>与<a
+href="android-binder-ipc-concurrency.html">Binder
+并发</a>：接口资格、URI、身份、生命周期命令与业务线程。</li>
+<li><a
+href="android-process-memory-anr-watchdog.html">进程/OOM/ANR</a>：组件依赖撤销后的调度与超时细节；<a
+href="android-boot-system-service-lifecycle.html">系统启动与服务生命周期</a>区分系统服务与应用
+Service。</li>
+<li>动手顺序：先只读记录 start/bind/stop/unbind、广播 finish、Provider
+acquire/close，按符号把账本标注出来；拿到授权测试环境后，再分别验证
+relaunch、回收、force-stop、用户停止——不要把它们统称「杀应用」。</li>
+</ul>
+<h1 data-number="8" id="源码路径参考"><span
+class="header-section-number">8</span> 源码路径参考</h1>
+<p>路径为 AOSP 标准相对路径；同目录文件用完整前缀所在行确定。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>文件</th>
+<th>入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>协调/队列选择</td>
+<td><code>frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java</code></td>
+<td>finishAttachApplicationInner、Injector.getBroadcastQueue</td>
+</tr>
+<tr>
+<td>Service 主链</td>
+<td><code>frameworks/base/services/core/java/com/android/server/am/ActiveServices.java</code></td>
+<td>startServiceLocked、bindServiceLocked、removeConnectionLocked、scheduleServiceRestartLocked、killServicesLocked</td>
+</tr>
+<tr>
+<td>需求/连接</td>
+<td><code>frameworks/base/services/core/java/com/android/server/am/ServiceRecord.java</code>；同目录
+<code>ConnectionRecord.java</code>、<code>IntentBindRecord.java</code>、<code>AppBindRecord.java</code></td>
+<td>canStopIfKilled、hasAutoCreateConnections、绑定图</td>
+</tr>
+<tr>
+<td>广播入口/策略</td>
+<td><code>frameworks/base/services/core/java/com/android/server/am/BroadcastController.java</code>；同目录
+<code>BroadcastSkipPolicy.java</code></td>
+<td>registerReceiverWithFeature、broadcastIntentLocked、shouldSkipMessage</td>
+</tr>
+<tr>
+<td>Modern 调度/状态</td>
+<td><code>frameworks/base/services/core/java/com/android/server/am/BroadcastQueueImpl.java</code>；同目录
+<code>BroadcastProcessQueue.java</code>、<code>BroadcastRecord.java</code>、<code>BroadcastFilter.java</code></td>
+<td>dispatchReceivers、finishReceiverLocked、onApplicationCleanupLocked、isAssumedDelivered</td>
+</tr>
+<tr>
+<td>Provider 主链</td>
+<td><code>frameworks/base/services/core/java/com/android/server/am/ContentProviderHelper.java</code>；同目录
+<code>ContentProviderRecord.java</code>、<code>ContentProviderConnection.java</code>、<code>ProcessProviderRecord.java</code></td>
+<td>getContentProviderImpl、publishContentProviders、removeDyingProviderLocked、双向清理</td>
+</tr>
+<tr>
+<td>客户端对象/路由</td>
+<td><code>frameworks/base/core/java/android/app/ActivityThread.java</code>；同目录
+<code>ContextImpl.java</code>、<code>LoadedApk.java</code>、<code>ConfigurationController.java</code></td>
+<td>handleCreateService、handleReceiver、acquireProvider、completeRemoveProvider、配置通知</td>
+</tr>
+<tr>
+<td>API 契约</td>
+<td><code>frameworks/base/core/java/android/app/Service.java</code>；<code>frameworks/base/core/java/android/content/BroadcastReceiver.java</code>、<code>ContentResolver.java</code>、<code>ContentProviderClient.java</code>、<code>ContentProvider.java</code></td>
+<td>stopSelfResult、goAsync、sendFinished、query、close、attachInfo</td>
+</tr>
+<tr>
+<td>真实作业使用者</td>
+<td><code>frameworks/base/apex/jobscheduler/service/java/com/android/server/job/JobServiceContext.java</code></td>
+<td>executeRunnableJob、onServiceConnected、closeAndCleanupJobLocked</td>
+</tr>
+<tr>
+<td>真实设置调用/监听</td>
+<td><code>frameworks/base/core/java/android/provider/Settings.java</code>；<code>frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java</code></td>
+<td>NameValueCache.getStringForUser、内部
+holder.getProvider；onCreate/registerBroadcastReceivers/call/query</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.1" id="核验范围与未核项"><span
+class="header-section-number">8.1</span> 核验范围与未核项</h2>
+<p>已核：Android 16 的 Service 建立/退出/恢复候选、BroadcastQueueImpl
+默认及交付/死亡/有限 retry、Provider
+获取/发布/引用/双向死亡清理，表中三个真实调用者。</p>
+<p>未核：设备 flags/DeviceConfig 与厂商后台策略、全部 FGS
+类型预算/豁免、实机死亡原因与时序、完整 OOM/ANR 算法、所有 mutation
+重试、WorkManager
+库实现。源码存在分支不代表本次设备必走；未核项不补成确定结论。</p>
+<h2 data-number="8.2" id="变更记录"><span
+class="header-section-number">8.2</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-17</td>
+<td>v1.0</td>
+<td>初稿：三类组件建立/退出/条件恢复，Modern 广播完成边界，配置/Activity
+桥接、三个真实使用者与 Phase 1—6 闭环。</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.1</td>
+<td>可读性改写：阅读边界、从零重建、Service 退出/恢复、Provider
+死亡传播、广播完成边界、Activity
+桥接、示例说明与苏格拉底参考思路等叙述段拆短句、补主语；所有类名/方法名/条件/结论与「未核」限定保持原样</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

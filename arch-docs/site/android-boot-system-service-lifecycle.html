@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android 开机与关键系统服务启动：init、AMS/PMS/IMS/WMS
+与生命周期</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android
+开机与关键系统服务启动：init、AMS/PMS/IMS/WMS 与生命周期</h1>
+      <p class="summary">从 PID 1 的 init、rc 事件、Zygote 一路讲到
+SystemServer，沿 ATMS/AMS、Power、DMS、PMS、IMS/WMS 的创建、发布、回接和
+ready，按实际源码解释顺序与依赖；分清原生进程、Java
+服务对象、用户服务和异步完成，而不只是列一张服务表。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.2</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<div class="callout info">
+<p><strong>源码基线：Android
+16。</strong>定位使用真实类/方法和标准源码相对路径，不依赖行号。AMS =
+ActivityManagerService，ATMS = ActivityTaskManagerService，PMS =
+PackageManagerService，WMS = WindowManagerService，IMS =
+InputManagerService，DMS = DisplayManagerService。电源服务写全名
+PowerManagerService；输入法管理写 IMMS =
+InputMethodManagerService，避免把两个“输入服务”混为一谈。</p>
+<p>讨论所核实现的普通完整设备启动；服务顺序以实际调用点为准，不要把其他版本/ROM
+教材里的顺序直接套进来。未执行实机开机、故障注入或编译测试；recovery、charger、板级挂载、所有
+HAL readiness 与用户类型策略不作统一保证。厂商树/车机 ROM 可以补充
+rc、服务和 SystemUI 时序。</p>
+</div>
+<h1 data-number="1" id="阅读目标与边界"><span
+class="header-section-number">1</span> 阅读目标与边界</h1>
+<p>先读下方两条叙事主线：PID 1
+的init到SystemServer，以及ATMS/AMS/PMS/IMS/WMS的实际装配顺序。后半部分职责表、phase和用户回调用于查阅，不用它们代替执行过程。</p>
+<p>前置阅读：<a
+href="study/04_Android_应用启动全流程.html">应用启动全流程</a>、<a
+href="android-pms-install-ota-app-data.html">PMS 安装与
+OTA</a>。本文解释这些组件在开机中的前置/回接关系，不重写
+Activity、首帧、安装或数据迁移全链。</p>
+<p>不展开
+bootloader/内核、不列全部服务、不提供设备重启操作；Watchdog、权限和显示/用户详链转到专篇。</p>
+<h1 data-number="2" id="主线一pid-1-的-init-怎样把系统拉起来"><span
+class="header-section-number">2</span> 主线一：PID 1 的 init
+怎样把系统拉起来</h1>
+<h2 data-number="2.1"
+id="你说的-initd在-android-标准启动链中是-init"><span
+class="header-section-number">2.1</span> 1. 你说的 initd，在 Android
+标准启动链中是 init</h2>
+<p>Android 的这个监督进程名为 <strong>init</strong>，正常情况下是 PID
+1。它不是 system_server 中的一个 Java 服务，也不是安装应用的
+installd。init 管独立进程，installd 是由 init 启动的原生安装服务，Java
+Installer 是连接 installd 的客户端，PMS 则是 system_server
+内的包管理对象。几个名字相近，但对象、进程和职责都不同。</p>
+<p>本文从内核交给用户态 init 的位置开始，不展开 bootloader
+和内核如何选择入口。正常 ramdisk 路径使用根目录 <code>/init</code> 的
+first-stage 静态程序：<code>system/core/init/first_stage_main.cpp</code>
+的 main 直接进入 FirstStageMain。后面的
+<code>system/core/init/main.cpp</code>
+还有多模式分派，不能把它当成这一路第一阶段程序唯一的入口。</p>
+<h2 data-number="2.2"
+id="firststagemain-先造基础环境不是先读-init.rc"><span
+class="header-section-number">2.2</span> 2. FirstStageMain
+先造基础环境，不是先读 init.rc</h2>
+<p>早期程序还不能假定
+<code>/dev</code>、进程信息和设备节点都已经存在。FirstStageMain 先准备
+<code>/dev</code> 的
+tmpfs、devpts、proc、sysfs、selinuxfs及必要节点，让日志、随机设备、内核信息和后续安全策略加载有可用接口。</p>
+<p>此时挂载 selinuxfs 只是建立起内核接口，<strong>不等于已经加载了
+SELinux policy</strong>。接着 first-stage mount 根据
+fstab/设备树准备块设备和必要逻辑分区，执行带 first-stage
+条件的挂载。system 等早期依赖这时可能已经可访问——不能说“直到 rc 的 fs
+事件才第一次挂载
+system”；但也不能说所有分区、所有用户加密数据都在这一步准备好了。</p>
+<p>定位：<code>FirstStageMain</code>、<code>CreateFirstStageMount</code>、<code>DoCreateDevices</code>、<code>DoFirstStageMount</code>。具体fstab与板级额外动作以产品为准。</p>
+<h2 data-number="2.3"
+id="selinux-setup-与-second-stage-是两次-execpid-仍是-1"><span
+class="header-section-number">2.3</span> 3. SELinux setup 与 second
+stage 是两次 exec，PID 仍是 1</h2>
+<p>第一阶段接下来执行 <code>/system/bin/init selinux_setup</code>。main
+按参数分派进入 SetupSelinux：加载策略、设定 enforcement、恢复 init
+可执行文件标签，并准备下一次 exec 的执行 context，再执行
+<code>/system/bin/init second_stage</code>。</p>
+<p>这里用exec替换同一进程的程序映像，<strong>不是fork三份init</strong>。first
+stage、SELinux setup、second stage是同一PID
+1先后执行的代码阶段。区分这一点，才能解释它为何最后仍作为所有这些独立服务的监督者和子进程回收者。</p>
+<h2 data-number="2.4"
+id="secondstagemain-建属性signalepoll再解析脚本"><span
+class="header-section-number">2.4</span> 4. SecondStageMain
+建属性、signal/epoll，再解析脚本</h2>
+<p>第二阶段先做
+PropertyInit：建立属性区和属性上下文，导入启动属性；补完额外的文件系统和标签基础之后，建立
+epoll 与子进程回收机制，再启动属性服务的工作线程。SIGCHLD
+的屏蔽/处理安排在线程创建之前，这样后来的线程才能继承正确的状态。</p>
+<p>然后 LoadBootScripts 解析通用及各分区的 init
+配置。<strong>解析和执行是两步</strong>：service
+段把程序、uid、socket、class 等声明收进 ServiceList；on
+段把条件和命令收进 ActionManager。读到某个 service
+声明，并不意味着当场就启动它。</p>
+<p>真正调用 start 才会经 Service::Start 启动进程，class_start 才对相应
+class
+执行启动动作。调用返回时通常只是父进程已发起/管理了启动；<code>init.svc.&lt;name&gt;=running</code>
+也不证明该 daemon 里的业务初始化已经结束。</p>
+<h2 data-number="2.5"
+id="early-initinitlate-init-是事件队列不是逐行执行整份-rc"><span
+class="header-section-number">2.5</span> 5. early-init、init、late-init
+是事件队列，不是逐行执行整份 rc</h2>
+<p>最初的事件由 SecondStageMain 排进队列。early-init 启动
+ueventd，随后的 coldboot 等待保证依赖设备节点的动作不会抢跑；init
+事件里已显式 start servicemanager。正常启动接着进入 late-init；charger
+等模式走独立路径。</p>
+<p>servicemanager在自己的进程里取得Binder
+context-manager身份并进入处理循环，登记<code>servicemanager.ready</code>。它是名字目录，不是所有系统能力的ready总开关；后续客户端拿到服务引用后直接调用目标服务，不由它逐次转发。</p>
+<p>late-init排入的普通主线是：early-fs、fs、post-fs、late-fs、post-fs-data，随后load-bpf-programs、bpf-progs-loaded、zygote-start、firmware_mounts_complete、early-boot、boot。trigger只是把下一事件加入队列。某些挂载动作由设备rc/fstab补充，不能据通用脚本猜每个分区的实际挂载点。</p>
+<p>post-fs-data 也不只是 mkdir。它还参与数据/密钥目录、持久属性、APEX
+激活、classpath 派生和 ART
+准备；<strong>这些系统启动准备不等于所有用户的 CE
+已经解锁</strong>。</p>
+<h2 data-number="2.6" id="init-不会运行完脚本就退出"><span
+class="header-section-number">2.6</span> 6. init
+不会运行完脚本就退出</h2>
+<p>PID 1 在启动之后持续做三件事：有条件地推进 action 命令、处理 epoll
+通知、监督/回收独立服务。</p>
+<p>ActionManager::ExecuteOneCommand 每次只推进一条命令。遇到
+wait_for_prop 或等待 rc exec 服务时，普通命令可以暂缓，但事件通知和
+SIGCHLD 仍要处理。退出的子进程经 ReapAnyOutstandingChildren
+等路径回收，Service::Reap 和 HandleProcessActions 按
+disabled、oneshot、restart 规则安排后续动作；ctl.start
+这类控制消息也在同一套事件体系里处理。</p>
+<p>所以init既是启动组织者，也是常驻监管者。普通rc事件、进程是否存活、daemon是否业务ready不能合并成一个状态。</p>
+<h2 data-number="2.7" id="zygote-start-前还有-art-准备门槛"><span
+class="header-section-number">2.7</span> 7. zygote-start 前还有 ART
+准备门槛</h2>
+<p>这份通用脚本在post-fs-data中等待相关odsign准备，到zygote-start又明确等待验证属性：</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode rc"><code class="sourceCode toml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">on</span> <span class="dt">zygote-start</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">wait_for_prop</span> <span class="dt">odsign.verification.done</span> <span class="dt">1</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">start</span> <span class="dt">statsd</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">start</span> <span class="dt">zygote</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">start</span> <span class="dt">zygote_secondary</span></span></code></pre></div>
+<p>这是<code>system/core/rootdir/init.rc</code>原文。它等的是Zygote启动前的准备条件，不是等待Zygote或SystemServer已经ready。</p>
+<p>SurfaceFlinger 是另一个由 init rc 组织的 native
+进程；通用配置把它放进 core/animation 类，相应 class
+启动时会拉起它。它不是 WMS 内部新建出来的“渲染进程”。这些 native 进程与
+Zygote/SystemServer 是并行初始化的，不能只看 start
+命令的顺序去推断业务完成的顺序。后面的 DMS phase100
+会等待真正的默认显示结果，那才是 PMS 相关显示前置的汇合点。</p>
+<h2 data-number="2.8"
+id="init-启动的是-app_process64java-才进入-zygoteinit"><span
+class="header-section-number">2.8</span> 8. init 启动的是
+app_process64，Java 才进入 ZygoteInit</h2>
+<p>以init.zygote64.rc为例，service可执行文件是app_process64，参数包含<code>--zygote --start-system-server --socket-name=zygote</code>。init准备socket和FD继承环境，fork出服务子进程；子侧配置身份/context后exec可执行程序。</p>
+<p>app_main.cpp解析参数，经AndroidRuntime::start启动VM和JNI并调用ZygoteInit.main。这时仍在Zygote进程，不是已经进入system_server。</p>
+<p>普通 zygote64 配置先做 preload 和相关 GC，再初始化 native state、构造
+ZygoteServer 并 listen。init 先前创建/bind 了 socket，Java
+这时取得继承的 FD 并 listen，父 Zygote 稍后才进入 accept
+循环——这三个时点是分开的。</p>
+<h2 data-number="2.9"
+id="forksystemserver-把父监听者和子初始化者分开"><span
+class="header-section-number">2.9</span> 9. forkSystemServer
+把父监听者和子初始化者分开</h2>
+<p>ZygoteInit.forkSystemServer 先构造 system_server
+专用的身份和入口参数，再经 Zygote.forkSystemServer 与 native fork
+创建新子进程。子进程继承预加载好的 VM，完成
+UID/GIDs、capabilities、SELinux 及运行时的专门化；这些身份调整不会波及父
+Zygote。</p>
+<p>子分支关闭/清理继承来的监听能力后，进入
+handleSystemServerProcess；这个方法内部会设置 umask 和进程名，准备
+SYSTEMSERVERCLASSPATH 与 classloader，再继续 zygoteInit 入口。普通的无
+wrapper 路径就继续在 fork 出来的 VM 里执行，不会重新 exec 一套 VM。</p>
+<p>ZygoteInit.main的原文分支清楚表明父与子分离：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>startSystemServer<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                <span class="bu">Runnable</span> r <span class="op">=</span> <span class="fu">forkSystemServer</span><span class="op">(</span>abiList<span class="op">,</span> zygoteSocketName<span class="op">,</span> zygoteServer<span class="op">);</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                <span class="co">// {@code r == null} in the parent (zygote) process, and {@code r != null} in the</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                <span class="co">// child (system_server) process.</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> <span class="op">(</span>r <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>                    r<span class="op">.</span><span class="fu">run</span><span class="op">();</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>            Log<span class="op">.</span><span class="fu">i</span><span class="op">(</span>TAG<span class="op">,</span> <span class="st">&quot;Accepting command socket connections&quot;</span><span class="op">);</span></span></code></pre></div>
+<p>父得到null，继续runSelectLoop接创建请求；子得到Runnable，r.run进入SystemServer。<strong>父Zygote不等子SystemServer全部服务ready后才接请求。</strong></p>
+<h2 data-number="2.10"
+id="systemserver.main-在子进程继承的主线程上执行"><span
+class="header-section-number">2.10</span> 10. SystemServer.main
+在子进程继承的主线程上执行</h2>
+<p>正常入口为handleSystemServerProcess → ZygoteInit.zygoteInit →
+RuntimeInit.commonInit/nativeZygoteInit/applicationInit → findStaticMain
+→ MethodAndArgsCaller.run → SystemServer.main → new
+SystemServer().run。</p>
+<p>它不经过 RuntimeInit.main。nativeZygoteInit 回调
+AppRuntime::onZygoteInit，建立子进程的 Binder
+线程池——之后服务一发布就可能收到 IPC；SystemServer.run
+则在当前主线程准备主 Looper、System Context、SystemServiceManager
+和初始化线程池，开始组织 Java 服务。</p>
+<p>这条链发生在system_server的新PID中，不是init线程、父Zygote监听线程，也不是为每个AMS/PMS/WMS单独fork一个进程。</p>
+<div class="diagram"
+data-caption="PID 1分阶段exec；父Zygote监听与子SystemServer初始化从fork后并行">
+<pre class="mermaid">sequenceDiagram
+    participant I as PID 1 / init
+    participant Z as 主Zygote / app_process
+    participant S as system_server子进程
+    I-&gt;&gt;I: FirstStageMain：基础环境/必要挂载
+    I-&gt;&gt;I: exec selinux_setup&lt;br/&gt;再exec second_stage，PID仍为1
+    I-&gt;&gt;I: 属性/epoll/SIGCHLD、解析rc与action队列
+    I-&gt;&gt;I: on init启动servicemanager&lt;br/&gt;文件系统/ART准备与zygote-start门槛
+    I-&gt;&gt;Z: service启动app_process64&lt;br/&gt;--zygote --start-system-server
+    Z-&gt;&gt;Z: preload/GC/native state&lt;br/&gt;ZygoteServer取得继承socket并listen
+    Z-&gt;&gt;S: fork + 身份/运行时专门化
+    Note over Z,S: 父不等子所有服务完成
+    Z-&gt;&gt;Z: runSelectLoop接受后续创建请求
+    S-&gt;&gt;S: 关闭监听职责、classloader&lt;br/&gt;RuntimeInit与Binder线程池入口
+    S-&gt;&gt;S: SystemServer.main / run&lt;br/&gt;主Looper、Context、SSM
+    Note over I,S: native daemon与Java服务初始化可交错&lt;br/&gt;业务ready必须看具体结果屏障</pre>
+</div>
+<h1 data-number="3" id="主线二amspmsimswms-的实际启动次序与依赖"><span
+class="header-section-number">3</span> 主线二：AMS、PMS、IMS、WMS
+的实际启动次序与依赖</h1>
+<h2 data-number="3.1"
+id="先有-systemserver-的运行基础不是先有四个独立服务进程"><span
+class="header-section-number">3.1</span> 1. 先有 SystemServer
+的运行基础，不是先有四个独立服务进程</h2>
+<p>SystemServer.run 先把主 Looper、系统 Context、SystemServiceManager
+和初始化线程池这些运行基础建好。SSM 的 startService 通常用反射构造一个
+Java 对象，登记之后调用 onStart；它不是给每个对象 fork 一个 Linux
+进程。</p>
+<p>ATMS、AMS、PMS、IMS、WMS 都在 system_server 里，但各自可能有
+ServiceThread、Handler、Binder 回调和 native
+处理线程。主线程上的源码调用顺序只是“组织顺序”，不代表这些工作线程都已完成任务。下面按已核实现保留关键先后，省略不影响这条主线的其他服务。</p>
+<h2 data-number="3.2"
+id="bootstrap先建installer与权限后端再建atms和ams"><span
+class="header-section-number">3.2</span> 2.
+Bootstrap先建Installer与权限后端，再建ATMS和AMS</h2>
+<p>Installer 经 SSM 创建，onStart 去连接 native 的 installd。它是 Java
+客户端，native installd 进程由 init
+管理；连接还不存在时可以先安排重试，具体的远程调用再等连接就绪。不能把
+Installer 的 onStart 返回当成所有安装/数据能力已经完成。</p>
+<p>AccessCheckingService 也在 ATMS/AMS 之前启动，建立 PermissionService
+和 AppOps
+检查的本地实现；但此刻还没有完成全部包、用户和权限状态的加载，也还不是后面的
+PermissionManagerService Binder façade 已全部发布。</p>
+<p>然后 SystemServer 先启动 ATMS 的 Lifecycle。其构造创建
+ActivityTaskManagerService，onStart 发布 activity_task，并建立
+ActivityTaskManagerInternal。这一步先把 Activity/Task
+的管理对象和入口建起来，完整关联随后由 AMS/WMS 补进来。</p>
+<h2 data-number="3.3" id="ams接收的是同一个atms对象不再new另一个"><span
+class="header-section-number">3.3</span> 3.
+AMS接收的是同一个ATMS对象，不再new另一个</h2>
+<p>SystemServer 把刚取出的 ATMS 传给 AMS 的 Lifecycle.startService。AMS
+构造时保存这个对象，并调用它的 initialize，注入
+IntentFirewall、PendingIntentController、ProcessStateController 以及相应
+Looper 等内部设施。随后 SystemServer 继续给 AMS 注入 SSM 和
+Installer，并保存 ATMS 的 global lock。</p>
+<p>原文连续片段：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>        ActivityTaskManagerService atm <span class="op">=</span> mSystemServiceManager<span class="op">.</span><span class="fu">startService</span><span class="op">(</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                ActivityTaskManagerService<span class="op">.</span><span class="fu">Lifecycle</span><span class="op">.</span><span class="fu">class</span><span class="op">).</span><span class="fu">getService</span><span class="op">();</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        mActivityManagerService <span class="op">=</span> ActivityManagerService<span class="op">.</span><span class="fu">Lifecycle</span><span class="op">.</span><span class="fu">startService</span><span class="op">(</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                mSystemServiceManager<span class="op">,</span> atm<span class="op">);</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        mActivityManagerService<span class="op">.</span><span class="fu">setSystemServiceManager</span><span class="op">(</span>mSystemServiceManager<span class="op">);</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        mActivityManagerService<span class="op">.</span><span class="fu">setInstaller</span><span class="op">(</span>installer<span class="op">);</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        mWindowManagerGlobalLock <span class="op">=</span> atm<span class="op">.</span><span class="fu">getGlobalLock</span><span class="op">();</span></span></code></pre></div>
+<p>这不是“AMS 启动完后再独立找一个 ATMS”。后面 WMS 拿到的也是这同一个
+ATMS 和同一把锁，任务与窗口的关系才不会变成两个互不相干的管理世界。</p>
+<p>AMS 构造时会启动自己的服务和进程启动工作线程；Lifecycle.onStart 调用
+AMS.start，发布 BatteryStats、AppOps、ProcessStats 和
+ActivityManagerInternal 等；<strong>正式的 activity Binder
+此刻还没有发布</strong>。不要把 AMS
+对象创建、AMS.start、AMS.setSystemProcess 当成同一个步骤。</p>
+<h2 data-number="3.4" id="为什么power早发布dms之后还要phase100"><span
+class="header-section-number">3.4</span> 4.
+为什么Power早发布，DMS之后还要phase100</h2>
+<p>DataLoader/Incremental 等安装支撑先在 PMS
+之前建立；PowerManagerService 随后早启动，发布 power 和
+PowerManagerInternal。AMS.initPowerManagement 把电源能力接进 AMS/ATMS
+与相关统计；Power 完整的显示电源依赖要等到 phase 500 才补齐。</p>
+<p>Lights 之后启动 DMS。DMS.onStart 把 adapter 注册等工作交给
+DisplayThread，同时发布 display 和
+DisplayManagerInternal。接口发布只意味着“可以发现这个服务了”，还不能证明默认逻辑显示已经存在。</p>
+<p>SystemServer 紧接着推进 phase 100。DMS.onBootPhase 等待默认逻辑显示和
+VirtualDisplayAdapter，失败可以超时抛错。<strong>这个 100
+不是人为排的一个序号，而是 PMS 需要真实的显示指标</strong>：PMS
+构造时会获取默认显示的 metrics，所以必须赶在 PMS.main
+之前等到这个结果。它并不要求 WMS 已创建、所有窗口已 layout 或用户 UI
+已绘制。</p>
+<h2 data-number="3.5" id="pms.main之前内部之后是三个不同层次"><span
+class="header-section-number">3.5</span> 5.
+PMS.main之前、内部、之后是三个不同层次</h2>
+<p>phase 100 返回后，SystemServer 构造并启动
+DomainVerificationService，把同一个对象与 Installer 一起传入
+PMS.main。PMS 由工厂方法直接创建，不走 PMS Lifecycle。</p>
+<p>PMS 内部先建立 PackageManagerInternal、PackageManagerLocal
+等接口，再通过 Injector 懒取得 UserManagerService。这时 new 出来的 UMS
+接收的是正在构造中的同一个 PMS、由 Installer 派生的 UserDataPreparer
+和锁；它读取用户信息、缓存实例并发布 UserManagerInternal。</p>
+<p>然后继续建立ComponentResolver、PermissionManagerService接口和Settings等。PermissionManagerService.create发布permissionmgr/permission_checker，其实际权限实现来自前面AccessCheckingService的本地接口。由此可见：</p>
+<ul>
+<li>权限后端先启动，不等于权限Binder façade在PMS之前独立完成。</li>
+<li>UserManager对象先在PMS构造中存在，不等于SystemServer已经执行后面的UserManagerService.LifeCycle。</li>
+<li>内部接口先提供给构造依赖，不等于对外package
+Binder已完成扫描与注册。</li>
+</ul>
+<p>PMS 构造还会读取/扫描包和用户设置，具体安装/OTA/data 过程见 PMS
+专篇。本章只关注顺序：PMS 构造完成后，在 main 内部发布 package 和
+package_native，然后 main 返回；接着 SystemServer 登记 UMS 的
+LifeCycle，其 onStart 复用已有的 UMS 并发布 user，不再创建第二份
+UMS。</p>
+<h2 data-number="3.6"
+id="pms返回后ams.setsystemprocess才把既有系统进程正式登记"><span
+class="header-section-number">3.6</span> 6.
+PMS返回后，AMS.setSystemProcess才把既有系统进程正式登记</h2>
+<p>SystemServer 此后调用 AMS.setSystemProcess。它发布 activity
+等端点，向 PMS 查询 android 系统包的 ApplicationInfo，补上系统
+Application 的信息，并为当前 system_server PID 建立 persistent
+ProcessRecord、关联 IApplicationThread、加入 PID/LRU/OOM 管理。</p>
+<p><strong>这一步不是 fork system_server</strong>：这个进程早在 Zygote
+分支就产生了，此刻正在执行代码的就是它。这一步是趁包管理可用之后，把现有的系统进程登记进
+AMS 自己的进程台账，补齐包信息和正式的对外入口。</p>
+<p>所以“AMS 在 PMS 前”和“activity 发布在 PMS
+后”两个说法都成立，说的是不同事件。如果只画 AMS→PMS
+两个名字，就会丢掉最重要的初始化依赖。</p>
+<h2 data-number="3.7"
+id="bootstrap尾的sensor异步准备在wms前用phase200汇合"><span
+class="header-section-number">3.7</span> 7.
+Bootstrap尾的Sensor异步准备，在WMS前用phase200汇合</h2>
+<p>SensorService 需要包、AppOps 和权限基础，所以放到 Bootstrap
+尾部才启动。构造时把 native 启动提交给
+SystemServerInitThreadPool，onStart
+发布内部入口；提交的任务这时可能还在后台跑。</p>
+<p>后面的 phase 200 会等待这个 Future，之后 SystemServer
+才创建需要传感器基础的 WMS。这和等默认显示的 phase 100
+一样，都是明确的结果屏障，而不是拿固定 sleep 去猜硬件速度。</p>
+<p>Bootstrap关键阅读索引如下，省略中间其他服务，不表示相邻调用或所有异步任务已完成：</p>
+<pre class="text"><code>Installer → AccessCheckingService
+→ ATMS.Lifecycle：创建ATMS、发布activity_task/internal
+→ AMS.Lifecycle：接入同一ATMS、建立内部设施
+→ PowerManagerService → AMS.initPowerManagement
+→ Lights → DMS.onStart
+→ phase100：等待默认显示和VirtualDisplayAdapter
+→ DomainVerificationService → PMS.main
+  （PMS内部创建/取得UMS、Permission façade及Settings）
+→ UserManagerService.LifeCycle：复用UMS、发布user
+→ AMS.setSystemProcess：发布activity、登记既有system_server
+→ SensorService：提交后台启动</code></pre>
+<h2 data-number="3.8"
+id="ims先通过lifecycle创建和发布尚未执行native-start"><span
+class="header-section-number">3.8</span> 8.
+IMS先通过Lifecycle创建和发布，尚未执行native start</h2>
+<p>进入 startOtherServices 之后，SystemServer 用
+SSM.startService(InputManagerService.Lifecycle.class).getService 取得
+IMS，而不是旧教程里那种直接 new 的外层调用。</p>
+<p>Lifecycle构造中new
+IMS；IMS构造准备Handler、native对象和控制器，发布InputManagerInternal。Lifecycle.onStart发布input
+Binder。它的原文没有调用start：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> InputManagerService mService<span class="op">;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="fu">Lifecycle</span><span class="op">(</span><span class="at">@NonNull</span> <span class="bu">Context</span> context<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>            <span class="kw">super</span><span class="op">(</span>context<span class="op">);</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            mService <span class="op">=</span> <span class="kw">new</span> <span class="fu">InputManagerService</span><span class="op">(</span>context<span class="op">);</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onStart</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            <span class="fu">publishBinderService</span><span class="op">(</span><span class="bu">Context</span><span class="op">.</span><span class="fu">INPUT_SERVICE</span><span class="op">,</span> mService<span class="op">,</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                    <span class="co">/* allowIsolated= */</span> <span class="kw">false</span><span class="op">,</span> DUMP_FLAG_PRIORITY_CRITICAL<span class="op">);</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>接着 SystemServer 发 phase 200 等待 Sensor，然后才调用 WMS.main。此时
+IMS 对象已经可以注入 WMS，但真正会产生硬件输入回调的 native
+输入子系统，还要等后面的显式 IMS.start。</p>
+<h2 data-number="3.9" id="wms拿到ims同一个atms和同一个global-lock"><span
+class="header-section-number">3.9</span> 9.
+WMS拿到IMS、同一个ATMS和同一个global lock</h2>
+<p>WMS.main 在 DisplayThread 上同步执行对象构造，SystemServer
+的调用线程等这个构造返回；它不是去启动一个 WMS 应用进程。参数包括已有的
+IMS、PhoneWindowManager，以及 AMS 持有的同一个 ATMS。</p>
+<p>WMS 构造保存 IMS/ATMS，使用 ATMS 的 global lock，创建
+RootWindowContainer，并提供 WindowManagerInternal、policy
+等内部接口。工厂方法还为 system_server 内的 WindowManagerGlobal 设置 WMS
+引用，最后 SystemServer 发布 window Binder。</p>
+<p>但 WMS 刚存在，不等于 AMS/ATMS 已经全部接上它。下一步
+AMS.setWindowManager 保存 WMS 和内部接口，再调用
+ATMS.setWindowManager，让任务监督、RootWindowContainer、锁任务、生命周期和窗口组织等完成关联。<strong>对象创建和互相回接不是同一个动作。</strong></p>
+<h2 data-number="3.10" id="真正打断imswms依赖环的顺序"><span
+class="header-section-number">3.10</span> 10.
+真正打断IMS/WMS依赖环的顺序</h2>
+<p>接下来严格按已核调用点走：</p>
+<pre class="text"><code>发布window → AMS.setWindowManager(wm)
+→ wm.onInitReady()
+→ IMS.setWindowManagerCallbacks(wm.getInputManagerCallback())
+→ IMS.start()
+→ DMS.windowManagerAndInputReady()</code></pre>
+<p>wm.onInitReady先执行policy初始化，initPolicy在UiThread同步调用PhoneWindowManager等窗口策略init；它要求AMS等实体已建立并关联WMS。<strong>此步骤在IMS.start之前</strong>，不是“先让输入线程跑起来，后补策略”。</p>
+<p>然后把WMS的InputManagerCallback回填IMS，IMS.start才执行mNative.start，JNI/native
+InputManager启动输入处理。构造native对象与启动它是两个事件；input
+Binder也早已发布。</p>
+<p>最后DMS.windowManagerAndInputReady取得WMS/IMS及AM/ATM内部接口，通知逻辑显示映射器窗口管理可用并调度traversal。<strong>DMS这个二阶段回接在IMS.start之后</strong>。</p>
+<p>这就是循环依赖的解决办法：先建立可持有依赖的对象/接口，随后显式注入反向关联，初始化policy，再启动会发回调的子系统；DMS推迟读取这些内部能力。把所有构造函数移到后台线程不能替代这个设计，先后错误也不能用“反正最终会ready”掩盖。</p>
+<h2 data-number="3.11"
+id="imms在另一条职责线上之后才wm.displayready"><span
+class="header-section-number">3.11</span> 11.
+IMMS在另一条职责线上，之后才wm.displayReady</h2>
+<p>输入硬件IMS和输入法IMMS不是一个服务。IMS接设备/事件；IMMS管理输入法用户状态、绑定会话和软件键盘；真正的InputMethodService又属于输入法应用进程，不由SSM直接创建一个键盘App。</p>
+<p>在相应工厂模式/设备配置允许时，SystemServer选择标准InputMethodManagerService.Lifecycle或设备特定类。标准Lifecycle准备输入法工作/I/O线程和管理对象，取得WMS/AMS/PMS/IMS/UMS内部能力；onStart发布input_method及本地接口，并注册IME
+requested listener。</p>
+<p>Accessibility启动段之后调用wm.displayReady，处理显示强制属性、animator/displayReady状态和配置。它不等于onInitReady，也不等于后面的systemReady，更不证明所有窗口已画完。完整frame/Insets/IME业务见窗口专篇。</p>
+<div class="diagram"
+data-caption="核心Java对象按依赖装配：PMS前等显示，WMS回接后才显式启动输入">
+<pre class="mermaid">sequenceDiagram
+    participant S as SystemServer / SSM
+    participant T as ATMS
+    participant A as AMS
+    participant D as DMS
+    participant P as PMS
+    participant I as IMS / InputManagerService
+    participant W as WMS
+    S-&gt;&gt;T: Lifecycle创建/发布activity_task
+    S-&gt;&gt;A: Lifecycle.startService(ssm, 同一个ATMS)
+    A-&gt;&gt;T: initialize并补内部设施
+    S-&gt;&gt;S: Power早发布；AMS.initPowerManagement
+    S-&gt;&gt;D: onStart发布接口 / adapter异步准备
+    S-&gt;&gt;D: phase100等待默认显示结果
+    S-&gt;&gt;P: main：UMS/Permission/Settings与包扫描
+    P--&gt;&gt;S: 发布package/package_native并返回
+    S-&gt;&gt;S: UMS Lifecycle复用对象、发布user
+    S-&gt;&gt;A: setSystemProcess&lt;br/&gt;发布activity、登记既有系统PID
+    S-&gt;&gt;I: Lifecycle创建对象、发布input&lt;br/&gt;尚未native start
+    S-&gt;&gt;S: phase200等待Sensor后台启动
+    S-&gt;&gt;W: main(IMS, policy, 同一个ATMS)&lt;br/&gt;DisplayThread同步构造
+    S-&gt;&gt;A: 发布window后setWindowManager
+    A-&gt;&gt;T: setWindowManager / 任务窗口关联
+    S-&gt;&gt;W: onInitReady：UiThread policy init
+    S-&gt;&gt;I: 回填WMS callbacks，再start native输入
+    S-&gt;&gt;D: windowManagerAndInputReady&lt;br/&gt;后续显示traversal
+    Note over S,W: 此后仍有IMMS、displayReady和systemReady&lt;br/&gt;不是所有对象在这里同时完成</pre>
+</div>
+<h2 data-number="3.12"
+id="systemready也不是一个统一时点直接调用与phase分开"><span
+class="header-section-number">3.12</span> 12.
+systemReady也不是一个统一时点：直接调用与phase分开</h2>
+<p>锁设置先执行自己的systemReady，再发phase480，并按配置做初始用户准备。之后发phase500，SSM对当时服务列表同步派发，Power在此完成自己的显示电源关联等初始化。</p>
+<p>phase500返回后，SystemServer还继续调用wm.systemReady，更新系统Context配置，启动PermissionPolicyService，然后调用PMS.systemReady和DMS.systemReady(safeMode)。PMS内部再推进UMS、安装服务和权限onSystemReady等工作；DMS此时才推进自己的系统ready与后续显示策略。</p>
+<p>所以“已发500”不等于“所有名叫systemReady的方法都已执行完”。WMS的onInitReady、displayReady、systemReady三个方法分别回答策略初始化、显示准备、系统后期策略可用，不应只按名称合并。</p>
+<p>设备特定服务之后发phase520，再进入AMS.systemReady。AMS先preSystemReady、关联ATMS/UserController/AppOps/ProcessList等，设置系统和进程就绪状态，才运行SystemServer传入的goingCallback。</p>
+<h2 data-number="3.13"
+id="ams的goingcallbackhomesystemui与phase1000要分清"><span
+class="header-section-number">3.13</span> 13.
+AMS的goingCallback、Home、SystemUI与phase1000要分清</h2>
+<p>goingCallback里先发phase550。IMS
+Lifecycle此时给自己的Handler发MSG_SYSTEM_READY，Handler稍后systemRunning；标准IMMS则在phase回调直接systemRunning，并可能等待用户输入法初始化。phase返回不代表两者异步工作都已结束。</p>
+<p>callback还处理WebView准备、汽车CarServiceHelper、PMS.waitForAppDataPrepared等；在放行phase600前等待相关WebView结果。<strong>这是应用可运行前的明确依赖汇合，不是“调用AMS.systemReady就立刻启动所有App”。</strong></p>
+<p>callback返回后，AMS.systemReady本身还没返回：它继续用户starting、Direct-Boot-aware
+persistent应用、booting状态及活动恢复。在当前用户为system且非HSUM等条件下才请求Home；车机headless用户准备可以走其他启动/切换路线，不能写成所有系统无条件先启动user0桌面。请求启动Home也不等于Home首帧已可见。</p>
+<p><strong>当前核对的车机实现把SystemUI请求放在整个AMS.systemReady返回之后</strong>，不是goingCallback中间。SystemServer先通知LockSettingsInternal.onThirdPartyAppsStarted，再startSystemUi，随后结束startOtherServices。原文尾部位置如下：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>        <span class="op">},</span> t)<span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">traceBegin</span><span class="op">(</span><span class="st">&quot;LockSettingsThirdPartyAppsStarted&quot;</span><span class="op">);</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        LockSettingsInternal lockSettingsInternal <span class="op">=</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>            LocalServices<span class="op">.</span><span class="fu">getService</span><span class="op">(</span>LockSettingsInternal<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>lockSettingsInternal <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>            lockSettingsInternal<span class="op">.</span><span class="fu">onThirdPartyAppsStarted</span><span class="op">();</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">traceEnd</span><span class="op">();</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">traceBegin</span><span class="op">(</span><span class="st">&quot;StartSystemUI&quot;</span><span class="op">);</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>            <span class="fu">startSystemUi</span><span class="op">(</span>context<span class="op">,</span> windowManagerF<span class="op">);</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">Throwable</span> e<span class="op">)</span> <span class="op">{</span></span></code></pre></div>
+<p>这是原文局部，不是完整可编译方法。startSystemUi从包管理内部接口取SystemUI组件，以system用户发起Service启动，再通知WMS
+policy；不是同步等SystemUI进程/窗口完成。其他版本/ROM可能把这段放到别处，应按startOtherServices实际源码，不套固定的“550→SystemUI→600→Home”。</p>
+<p>run随后进入startApexServices，启动尾部分类中的服务并封闭列表；不是说所有APEX能力只在这时第一次使用。phase1000则来自后续AMS.finishBooting，并非startApexServices的尾调用：boot
+animation未完成时可延后，WMS显示使能通知再继续。成功路径派发1000并收束受管理初始化线程池，再设全局属性和用户完成链；仍不是全部用户已解锁或所有广播/业务异步任务完成。</p>
+<h2 data-number="3.14" id="怎么用这条主线读源码和日志"><span
+class="header-section-number">3.14</span> 14.
+怎么用这条主线读源码和日志</h2>
+<p>先找具体事件，不要只搜索类名：对象new、Lifecycle.onStart、Binder发布、对端set方法、显式start、具体ready/phase、最后消费请求。上面AMS与IMS各有多个事件，正是“表里写一个启动点”会遗漏的关键。</p>
+<p>例如看到window已注册但输入不工作，应继续核wm.onInitReady、callbacks回接和IMS.start，不直接归为硬件；看到PMS卡启动，应先区分phase100默认显示等待、native安装客户端连接和包扫描，不把它们混成“PMS进程慢”。</p>
+<p>记录应带线程与等待对象。DisplayThread上的WMS构造、UiThread上的policy
+init、SystemServer的同步phase与服务自有Handler会交错；主线程顺序、后台任务结束、Binder可调用、屏幕呈现不能用一条无条件时间线替代。下面保留的生命周期表与用户回调用于查契约，前面两条主线才是实际执行过程的入口。</p>
+<h1 data-number="4" id="第一性原理拆解"><span
+class="header-section-number">4</span> 第一性原理拆解</h1>
+<h2 data-number="4.1" id="一句话定义"><span
+class="header-section-number">4.1</span> 一句话定义</h2>
+<blockquote>
+<p>Android
+开机是在必要的文件系统、安全环境和进程基础上逐步建立能力：init
+管独立进程，SystemServer 组织服务对象，boot phase
+宣告特定依赖边界，每用户运行与解锁另走生命周期。</p>
+</blockquote>
+<h2 data-number="4.2" id="痛点与替代代价"><span
+class="header-section-number">4.2</span> 痛点与替代代价</h2>
+<p>开机不是“依次执行几个程序”，也不能把源码中每个 startService
+当作一次进程创建。显示、包管理、电源和 Activity
+管理相互依赖，服务经常先建立对象/接口，再补齐对端或等待结果。</p>
+<p>例如 PMS 启动前需要默认显示的真实结果，但不需要完整 WMS
+已经管理所有窗口；AMS 可以先建立内部服务，等 PMS 返回后才把已有
+system_server 进程登记并发布正式 activity 端点；WMS 构造需要 IMS
+对象，而 IMS 的窗口策略 callback 又要 WMS
+提供，只能通过“先构造、再回接、最后启动输入处理”的次序打断循环。</p>
+<p>如果只让所有组件并行或固定
+sleep，既不能保证结果依赖，也可能制造锁或阶段等待环。相反，把所有异步工作完成后才发布入口又会拖长开机。因此系统使用明确的对象依赖、回接、Future
+和 phase，而不是一个全局 ready 布尔量。</p>
+<h2 data-number="4.3" id="五个基本事实"><span
+class="header-section-number">4.3</span> 五个基本事实</h2>
+<ol type="1">
+<li><strong>进程与对象不同</strong>：一个进程中能有多个对象，对象名不是进程名。</li>
+<li><strong>入口存在不等于工作完成</strong>：登记电话不意味着资料已备齐。</li>
+<li><strong>消费者需要具体结果</strong>：“初始化已提交”不能代替结果已建立。</li>
+<li><strong>设备与用户状态分开</strong>：设备已运行，用户仍可锁定或尚未启动。</li>
+<li><strong>故障有范围</strong>：对象抛异常、daemon
+退出、系统进程死亡不是同一事件。</li>
+</ol>
+<h2 data-number="4.4" id="从零重建"><span
+class="header-section-number">4.4</span> 从零重建</h2>
+<p>先准备必要设备与分区，让后续程序可执行；再建立安全身份与属性基础，不能运行后补安全边界。独立进程需要声明、触发和回收，于是由
+init 监督。紧密协作能力集中到
+system_server，直接接口降低协作成本，但扩大故障影响面。接口发布与依赖补齐拆开，用
+phase、Future 或回调推进具体条件。最后，按 userId
+单独管理用户状态，让设备级对象跨用户复用。</p>
+<div class="callout ok">
+<p><strong>ready
+必须带宾语：哪个接口、哪项依赖、哪个用户、哪个完成条件？</strong>一个事件不能证明它没有覆盖的工作。</p>
+</div>
+<h1 data-number="5" id="费曼讲解场馆开门与个人资料柜"><span
+class="header-section-number">5</span>
+费曼讲解：场馆开门与个人资料柜</h1>
+<h2 data-number="5.1" id="生活类比"><span
+class="header-section-number">5.1</span> 生活类比</h2>
+<p>init 像物业，准备基础设施并启动独立值班团队；servicemanager
+像登记电话的总机；Zygote 像预备好的人员模板，派生出新的 system_server
+团队。SystemServer 安排团队内部岗位，SSM
+保存接收生命周期通知的对象。boot phase
+像“现在可以依赖某类设施”的通知；用户解锁像个人资料柜开放，不是场馆再次开门。</p>
+<div class="callout warn">
+<p><strong>类比局限</strong>：真实系统有并行线程、锁、Binder、地址空间与访问控制。总机不转发每次业务调用；phase
+不自动检查全部工作，服务也不都是独立进程。</p>
+</div>
+<h2 data-number="5.2" id="通俗解释与难点"><span
+class="header-section-number">5.2</span> 通俗解释与难点</h2>
+<p>“屏幕服务登记了”回答有没有入口；“默认显示建立了”回答 PMS
+所需显示基础是否存在；“允许第三方代码运行”是另一层依赖；“用户已解锁”则是目标用户的数据条件。早期接口不是天然不能调用，但必须安全处理当时允许的请求。</p>
+<p>难点有三组：init <code>service</code>、SystemService、应用 Service
+不是同一对象；真正 system_server
+进程先产生，<code>SystemServer.main()</code> 后创建 Java
+组织者；<code>systemReady()</code>、phase、全局属性和每用户广播不是统一协议。后台线程只是改变执行位置，不会自动消除依赖环。</p>
+<h1 data-number="6" id="架构设计"><span
+class="header-section-number">6</span> 架构设计</h1>
+<h2 data-number="6.1" id="组成与职责"><span
+class="header-section-number">6.1</span> 组成与职责</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+<th>真实符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>init first / SELinux / second stage</td>
+<td>基础准备、安全身份、属性和事件循环</td>
+<td><code>FirstStageMain()</code>、<code>SetupSelinux()</code>、<code>SecondStageMain()</code></td>
+</tr>
+<tr>
+<td>rc action 与队列</td>
+<td>匹配条件并执行命令</td>
+<td><code>Action.CheckEvent()</code>、<code>ActionManager.ExecuteOneCommand()</code></td>
+</tr>
+<tr>
+<td>init service</td>
+<td>独立进程启动与回收</td>
+<td><code>Service.Start()</code>、<code>RunService()</code>、<code>Reap()</code></td>
+</tr>
+<tr>
+<td>native servicemanager</td>
+<td>Binder 名字登记、查询与死亡清理</td>
+<td>native
+<code>ServiceManager.addService/getService/binderDied()</code></td>
+</tr>
+<tr>
+<td>Zygote</td>
+<td>创建 system_server 并建立入口</td>
+<td><code>ZygoteInit.forkSystemServer()</code></td>
+</tr>
+<tr>
+<td>SystemServer</td>
+<td>组织设备级服务</td>
+<td><code>SystemServer.main()</code>、<code>run()</code></td>
+</tr>
+<tr>
+<td>SystemServiceManager（SSM）</td>
+<td>创建/登记对象，分发 phase/user</td>
+<td><code>startService()</code>、<code>startBootPhase()</code>、<code>onUser()</code></td>
+</tr>
+<tr>
+<td>SystemService</td>
+<td>system_server 内部生命周期协议</td>
+<td><code>onStart()</code>、<code>onBootPhase()</code>、用户回调</td>
+</tr>
+<tr>
+<td>Java ServiceManager</td>
+<td>框架侧 Binder 发布/查询入口</td>
+<td><code>android.os.ServiceManager.addService/getService()</code></td>
+</tr>
+<tr>
+<td>LocalServices</td>
+<td>同进程类键接口表</td>
+<td><code>LocalServices.addService/getService()</code></td>
+</tr>
+<tr>
+<td>Context / Manager facade</td>
+<td>调用方类型化 API 与封装</td>
+<td><code>ContextImpl.getSystemService()</code>、<code>SystemServiceRegistry.getSystemService()</code></td>
+</tr>
+<tr>
+<td>UserController</td>
+<td>每用户运行、解锁、切换</td>
+<td><code>handleMessage()</code>、<code>finishUserUnlocking()</code>、<code>finishUserUnlocked()</code></td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="进程监督、对象生命周期和调用入口分层；总机不转发每次业务请求">
+<pre class="mermaid">flowchart TB
+    I["init：PID 1"] --&gt;|启动和监督进程| SM["native servicemanager"]
+    I --&gt;|启动进程| Z["zygote"]
+    Z --&gt;|fork| SS["system_server 进程"]
+    SS --&gt; O["SystemServer Java对象"]
+    O --&gt; M["SystemServiceManager"]
+    M --&gt;|onStart / phase / user| S["SystemService对象"]
+    S --&gt;|publishBinderService| SM
+    S --&gt;|publishLocalService| L["LocalServices：同进程表"]
+    C["Context / Manager"] --&gt;|查询端点| SM
+    C --&gt;|业务调用| S
+    S --&gt;|获取直接接口| L</pre>
+</div>
+<p>图中服务是受 SSM 管理的例子，不表示全部服务都继承 SystemService。PMS
+有直接创建、发布和调用 ready 的路径。rc service 是进程声明，Binder
+名字是端点登记，应用 <code>android.app.Service</code>
+是应用组件；三者不能套用 SSM 对象生命周期。</p>
+<h2 data-number="6.2" id="设计取舍"><span
+class="header-section-number">6.2</span> 设计取舍</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>收益</th>
+<th>代价/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>init 监督进程</td>
+<td>各程序自管恢复</td>
+<td>统一触发、回收、restart</td>
+<td>rc 与联动动作影响系统</td>
+</tr>
+<tr>
+<td>多服务同住 system_server</td>
+<td>全部独立进程</td>
+<td>内部直接协作，减少 IPC</td>
+<td>锁、线程和进程故障可跨服务影响</td>
+</tr>
+<tr>
+<td>先发布、分阶段准备</td>
+<td>全部结束才发布</td>
+<td>支持早期消费者</td>
+<td>早期请求必须安全处理</td>
+</tr>
+<tr>
+<td>phase 与用户事件分开</td>
+<td>单一全局 ready</td>
+<td>表达多用户与不同依赖</td>
+<td>服务维护状态组合</td>
+</tr>
+<tr>
+<td>APEX 类别最后启动</td>
+<td>平台后续启动依赖动态模块</td>
+<td>控制独立更新的依赖稳定性</td>
+<td>晚服务不能假定收到历史 phase</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="7" id="实现流程"><span
+class="header-section-number">7</span> 实现流程</h1>
+<h2 data-number="7.1" id="流程一init-zygote-真正-system_server"><span
+class="header-section-number">7.1</span> 流程一：init → Zygote → 真正
+system_server</h2>
+<div class="diagram"
+data-caption="普通完整启动主线；init事件与Java boot phase不是同一组阶段">
+<pre class="mermaid">sequenceDiagram
+    participant I as init
+    participant SM as servicemanager
+    participant Z as Zygote
+    participant SS as system_server
+    participant M as SystemServiceManager
+    I-&gt;&gt;I: FirstStageMain → SetupSelinux&lt;br/&gt;→ SecondStageMain
+    I-&gt;&gt;I: LoadBootScripts；执行rc action
+    I-&gt;&gt;SM: start servicemanager
+    I-&gt;&gt;I: late-init → fs / post-fs-data&lt;br/&gt;→ zygote-start
+    I-&gt;&gt;Z: start zygote；--start-system-server
+    Z-&gt;&gt;SS: Zygote.forkSystemServer
+    SS-&gt;&gt;SS: RuntimeInit入口 → SystemServer.main
+    SS-&gt;&gt;M: bootstrap服务；phase 100
+    SS-&gt;&gt;M: core服务
+    SS-&gt;&gt;M: other；phase 200 / 480 / 500 / 520
+    SS-&gt;&gt;M: AMS.systemReady回调；phase 550 / 600
+    SS-&gt;&gt;M: startApexServices；封闭新增列表
+    Note over SS,M: 后续AMS.finishBooting&lt;br/&gt;派发phase 1000</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>真实调用点</th>
+<th>意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>first_stage_main.cpp的<code>main()</code> →
+<code>FirstStageMain()</code></td>
+<td>普通ramdisk静态入口；基础挂载、必要设备及早期分区，不保证所有用户存储可用</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>FirstStageMain()</code> → <code>SetupSelinux()</code> →
+<code>SecondStageMain()</code></td>
+<td>普通主线以 exec 推进，保持 PID；不是三个常驻 init 进程</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>SecondStageMain()</code>、<code>LoadBootScripts()</code></td>
+<td>建属性/回收机制，解析 rc，排入 early-init、init、late-init 等</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Action.CheckEvent()</code>、<code>ActionManager.ExecuteOneCommand()</code></td>
+<td>匹配条件后执行命令；事件入队不等于业务 ready</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>Service.Start()</code>、<code>RunService()</code></td>
+<td>fork/clone，设置进程属性并执行程序</td>
+</tr>
+<tr>
+<td>6</td>
+<td>servicemanager <code>main()</code></td>
+<td>建立 Binder context manager 与 Looper</td>
+</tr>
+<tr>
+<td>7</td>
+<td>app_process <code>main()</code> →
+<code>ZygoteInit.main()</code></td>
+<td>创建运行时，主 Zygote 处理启动 system_server 参数</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ZygoteInit.forkSystemServer()</code> →
+<code>Zygote.forkSystemServer()</code></td>
+<td>专用参数创建并 native 专门化 system_server</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>handleSystemServerProcess()</code> →
+<code>zygoteInit()</code></td>
+<td>子进程关闭 Zygote 监听 socket，准备类加载与运行时入口</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>RuntimeInit.applicationInit()</code>、<code>findStaticMain()</code>、<code>MethodAndArgsCaller.run()</code></td>
+<td>找到并执行 <code>SystemServer.main()</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>SystemServer.main()</code>、<code>run()</code></td>
+<td>创建 Java 对象，准备主 Looper、System Context、SSM 与 init
+线程池</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>AMS.systemReady()</code>、<code>finishBooting()</code></td>
+<td>第三方代码边界与后续设备开机完成分别推进</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="7.1.1" id="init-阶段action-与-native-进程"><span
+class="header-section-number">7.1.1</span> init 阶段、action 与 native
+进程</h3>
+<p><code>FirstStageMain()</code> 做基础准备和普通启动的早期挂载，exec 带
+<code>selinux_setup</code> 参数的 init；<code>SetupSelinux()</code>
+准备策略和执行上下文，再 exec
+<code>second_stage</code>。<code>SecondStageMain()</code>
+建立属性、signal/epoll 回收和属性服务，并调用
+<code>LoadBootScripts()</code>。默认加载系统和各分区 init
+配置；启动属性和特殊模式可改变选择。</p>
+<p>rc 的 <code>service</code> 声明程序、uid、socket
+等；<code>on ...</code> 声明条件及命令。<code>start</code> 启动一个
+service，<code>class_start</code> 启动类内相应
+service；类不是自动依赖图，start 返回不证明 daemon 完成初始化。</p>
+<p>当前 <code>late-init</code> 排入
+early-fs、fs、post-fs、late-fs、post-fs-data，以及后续
+BPF、zygote-start、early-boot、boot 等。<code>trigger</code>
+是排队，不是“整条启动瞬间完成”。<code>zygote-start</code> 等待
+<code>odsign.verification.done</code>，再启动
+statsd、zygote、zygote_secondary。板级 rc 可增加条件；post-fs-data
+已发生也不代表所有用户 CE 解锁。</p>
+<h3 data-number="7.1.2" id="event-与-property-trigger"><span
+class="header-section-number">7.1.2</span> event 与 property
+trigger</h3>
+<p><code>Action.CheckEvent(EventTrigger)</code>
+比较事件并检查属性条件；<code>CheckEvent(PropertyChange)</code> 要求该
+action 没有 event trigger，再检查属性。故
+<code>on boot &amp;&amp; property:x=y</code> 在 boot 事件时检查
+x；不能认为 boot 之后 x 变为 y 一定重放该 action。纯属性 action
+可由变化触发，second stage 还安排基于当前值的属性检查。</p>
+<p><code>wait_for_prop</code>
+是显式等待；<code>ctl.start/stop/restart</code>
+是进程控制消息，不是普通持久属性的同义词。启动触发、进程存活、业务 ready
+是三个不同问题。</p>
+<h3 data-number="7.1.3" id="servicemanager-与真正-system_server"><span
+class="header-section-number">7.1.3</span> servicemanager 与真正
+system_server</h3>
+<p>native servicemanager 由 init 启动。其 <code>main()</code> 建 Binder
+context manager、manager 对象和
+Looper；<code>servicemanager.ready</code> 是它自身状态，不是业务服务总
+ready。native <code>ServiceManager.addService()</code>
+检查发布资格并登记端点、关注死亡，<code>binderDied()</code>
+删除对应项。客户端发现端点后直接调用，不经总机逐次转发。</p>
+<p><code>init.zygote64.rc</code> 的 app_process 参数包含
+<code>--zygote --start-system-server</code>。Zygote 专用参数指定 system
+UID/GID、名字和入口类；native fork/专门化后，子进程才进入
+<code>SystemServer.main()</code>，执行
+<code>new SystemServer().run()</code>。进程、SystemServer 对象、SSM
+和服务对象不是同一东西。</p>
+<p>安全只点到边界：<code>SpecializeCommon()</code> 使用真实
+system-server 标志，seapp 规则匹配
+<code>system_server_startup</code>，post-fork system-server hooks 后切到
+<code>system_server</code>。名字或 system UID
+不能替代安全身份链，完整规则见<a
+href="android-permission-security-architecture.html">权限与安全架构</a>。</p>
+<h3 data-number="7.1.4" id="四类服务的当前真实顺序"><span
+class="header-section-number">7.1.4</span> 四类服务的当前真实顺序</h3>
+<p><code>SystemServer.run()</code> 原文连续摘录：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>            <span class="fu">startBootstrapServices</span><span class="op">(</span>t<span class="op">);</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>            <span class="fu">startCoreServices</span><span class="op">(</span>t<span class="op">);</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>            <span class="fu">startOtherServices</span><span class="op">(</span>t<span class="op">);</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>            <span class="fu">startApexServices</span><span class="op">(</span>t<span class="op">);</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>类别</th>
+<th>已核角色</th>
+<th>不是</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bootstrap</td>
+<td>Power 早发布，AMS 建电源关联；DMS 经 phase 100 建显示前置，再创建
+PMS；后续启动 SensorService</td>
+<td>所有能力已完全 ready</td>
+</tr>
+<tr>
+<td>core</td>
+<td>电池、使用统计等基础服务，仍有依赖/能力条件</td>
+<td>无依赖并行名单</td>
+</tr>
+<tr>
+<td>other</td>
+<td>WMS 等创建、多个 phase、具体 ready 调用、AMS ready 回调</td>
+<td>只创建对象的名单</td>
+</tr>
+<tr>
+<td>APEX</td>
+<td>元数据声明的服务按类名/可选 jar 启动，最后封闭列表</td>
+<td>全部 APEX 挂载/激活/native 进程都发生于此</td>
+</tr>
+</tbody>
+</table>
+<p><code>startApexServices()</code> 取
+<code>ApexManager.getApexSystemServices()</code>，调用
+<code>startService()</code> 或 <code>startServiceFromJar()</code>，最后
+<code>sealStartedServices()</code>。源码说明最后启动可降低独立模块更新的稳定性问题和平台到模块的后续启动依赖；不意味着其他类别从未使用
+APEX 代码。</p>
+<h2 data-number="7.2" id="boot-phase-的范围"><span
+class="header-section-number">7.2</span> boot phase 的范围</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>常量</th>
+<th>契约与真实使用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>100 PHASE_WAIT_FOR_DEFAULT_DISPLAY</code></td>
+<td>DMS 等默认逻辑显示及 VirtualDisplayAdapter；PMS 创建前推进</td>
+</tr>
+<tr>
+<td><code>200 PHASE_WAIT_FOR_SENSOR_SERVICE</code></td>
+<td>SensorService 等异步 native 启动 Future；WMS 创建前推进</td>
+</tr>
+<tr>
+<td><code>480 PHASE_LOCK_SETTINGS_READY</code></td>
+<td>可获取锁设置，不等于用户解锁</td>
+</tr>
+<tr>
+<td><code>500 PHASE_SYSTEM_SERVICES_READY</code></td>
+<td>核心服务调用边界；Power 在此执行自身 <code>systemReady()</code></td>
+</tr>
+<tr>
+<td><code>520 PHASE_DEVICE_SPECIFIC_SERVICES_READY</code></td>
+<td>设备专属服务调用边界</td>
+</tr>
+<tr>
+<td><code>550 PHASE_ACTIVITY_MANAGER_READY</code></td>
+<td>可以广播 Intent</td>
+</tr>
+<tr>
+<td><code>600 PHASE_THIRD_PARTY_APPS_CAN_START</code></td>
+<td>可启动/绑定第三方代码，应用可调用服务 Binder</td>
+</tr>
+<tr>
+<td><code>1000 PHASE_BOOT_COMPLETED</code></td>
+<td>后续设备级完成边界，不等于全部用户/后台工作完成</td>
+</tr>
+</tbody>
+</table>
+<p>SSM 要求 phase 严格递增，保存当前值并顺序调用当时列表的
+<code>onBootPhase()</code>；不是百分比，也不动态分析依赖。<code>startService()</code>
+只登记和
+<code>onStart()</code>，<strong>无历史补发</strong>。当前正常链中
+550/600 在 other 的 AMS ready 回调内推进，APEX
+类别随后启动，晚服务不能假定收到此前 500/600。</p>
+<p>phase 500 也不是全部 <code>systemReady()</code> 的统一完成证明：Power
+在该回调里调用自身 ready；SystemServer 发出 500 后仍直接调用 PMS 的
+<code>systemReady()</code> 和 DMS 的
+<code>systemReady(safeMode)</code>。必须核真实调用点。</p>
+<h2 data-number="7.3" id="流程二创建-发布-阶段生效-消费"><span
+class="header-section-number">7.3</span> 流程二：创建 → 发布 → 阶段生效
+→ 消费</h2>
+<div class="diagram"
+data-caption="Power早期发布与phase 500初始化分开；Binder和LocalServices两条链">
+<pre class="mermaid">sequenceDiagram
+    participant SS as SystemServer
+    participant M as SystemServiceManager
+    participant P as PowerManagerService
+    participant SM as servicemanager
+    participant L as LocalServices
+    participant D as DisplayManagerService
+    participant C as Context / PowerManager
+    SS-&gt;&gt;M: startService(PowerManagerService.class)
+    M-&gt;&gt;P: Context构造器 → onStart
+    P-&gt;&gt;SM: publishBinderService("power", ...)
+    P-&gt;&gt;L: publishLocalService(PowerManagerInternal, ...)
+    SS-&gt;&gt;D: 后续启动；发布DisplayManagerInternal
+    SS-&gt;&gt;M: startBootPhase(500)
+    M-&gt;&gt;P: onBootPhase(500) → systemReady
+    P-&gt;&gt;L: getLocalService(DisplayManagerInternal)
+    P-&gt;&gt;D: LocalService.initPowerManagement
+    C-&gt;&gt;C: ContextImpl → SystemServiceRegistry
+    C-&gt;&gt;SM: 查找power等端点
+    C-&gt;&gt;P: IPowerManager业务调用</pre>
+</div>
+<p>facade 查询画在 500 后仅展示消费链，不限制所有早期消费者。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>环节</th>
+<th>真实符号</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建</td>
+<td><code>SSM.startService(Class)</code></td>
+<td>检查继承，反射调用 public Context 构造器</td>
+</tr>
+<tr>
+<td>登记/启动</td>
+<td><code>startService(SystemService)</code></td>
+<td>按类名避免重复启动，保存对象并直接 <code>onStart()</code></td>
+</tr>
+<tr>
+<td>Binder 发布</td>
+<td><code>PowerManagerService.onStart()</code>、<code>SystemService.publishBinderService()</code></td>
+<td>经 Java ServiceManager 登记到 native 名字服务</td>
+</tr>
+<tr>
+<td>本地接口</td>
+<td><code>publishLocalService()</code>、<code>LocalServices.addService()</code></td>
+<td>类键到直接对象，不是跨进程目录</td>
+</tr>
+<tr>
+<td>推进/生效</td>
+<td><code>SSM.startBootPhase()</code>、<code>PowerManagerService.onBootPhase()</code>、<code>systemReady()</code></td>
+<td>phase 500 取得后续内部依赖，初始化显示电源协作</td>
+</tr>
+<tr>
+<td>内部消费</td>
+<td><code>DMS.LocalService.initPowerManagement()</code></td>
+<td>提供同进程显示电源入口</td>
+</tr>
+<tr>
+<td>facade</td>
+<td><code>ContextImpl.getSystemService()</code>、Registry 的 Power
+fetcher</td>
+<td>查询 power/thermal Binder，构造 PowerManager</td>
+</tr>
+<tr>
+<td>业务读取</td>
+<td><code>PowerManager.isInteractive()</code></td>
+<td>查询交互状态，不是全部开机完成检测</td>
+</tr>
+</tbody>
+</table>
+<p><code>PowerManagerService.onStart()</code> 原文如下；Watchdog
+注册仅保留真实代码，不展开其算法：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onStart</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>        <span class="fu">publishBinderService</span><span class="op">(</span><span class="bu">Context</span><span class="op">.</span><span class="fu">POWER_SERVICE</span><span class="op">,</span> mBinderService<span class="op">,</span> <span class="co">/* allowIsolated= */</span> <span class="kw">false</span><span class="op">,</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                DUMP_FLAG_PRIORITY_CRITICAL<span class="op">);</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        <span class="fu">publishLocalService</span><span class="op">(</span>PowerManagerInternal<span class="op">.</span><span class="fu">class</span><span class="op">,</span> mLocalService<span class="op">);</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        Watchdog<span class="op">.</span><span class="fu">getInstance</span><span class="op">().</span><span class="fu">addMonitor</span><span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>        Watchdog<span class="op">.</span><span class="fu">getInstance</span><span class="op">().</span><span class="fu">addThread</span><span class="op">(</span>mHandler<span class="op">);</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>SystemServer 明确把 Power 放早：其他服务需要它，native daemon
+可等端点注册，因此必须立即安全处理允许的早期请求，包括权限验证。随后
+<code>AMS.initPowerManagement()</code> 取得 PowerManagerInternal；phase
+500 才补 DisplayManagerInternal
+等依赖并初始化显示电源。不是“发布前全部完成”，也不是“500
+前全部方法禁用”。</p>
+<h3 data-number="7.3.1" id="原文phase-只分发当前列表"><span
+class="header-section-number">7.3.1</span> 原文：phase
+只分发当前列表</h3>
+<p><code>SSM.startBootPhase()</code> 的连续片段（不是完整方法）：</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>            <span class="dt">final</span> <span class="dt">int</span> serviceLen <span class="op">=</span> mServices<span class="op">.</span><span class="fu">size</span><span class="op">();</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> serviceLen<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                <span class="dt">final</span> SystemService service <span class="op">=</span> mServices<span class="op">.</span><span class="fu">get</span><span class="op">(</span>i<span class="op">);</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>                <span class="dt">long</span> time <span class="op">=</span> SystemClock<span class="op">.</span><span class="fu">elapsedRealtime</span><span class="op">();</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>                t<span class="op">.</span><span class="fu">traceBegin</span><span class="op">(</span><span class="st">&quot;OnBootPhase_&quot;</span> <span class="op">+</span> phase <span class="op">+</span> <span class="st">&quot;_&quot;</span> <span class="op">+</span> service<span class="op">.</span><span class="fu">getClass</span><span class="op">().</span><span class="fu">getName</span><span class="op">());</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>                <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>                    service<span class="op">.</span><span class="fu">onBootPhase</span><span class="op">(</span>mCurrentPhase<span class="op">);</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>机制</th>
+<th>回答的问题</th>
+<th>不负责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Binder 发布</td>
+<td>允许的调用方能否找到端点</td>
+<td>业务数据、硬件和用户 CE 总完成</td>
+</tr>
+<tr>
+<td>LocalServices</td>
+<td>同进程怎样取得直接接口</td>
+<td>跨进程寻址、业务线程安全</td>
+</tr>
+<tr>
+<td>Context facade</td>
+<td>怎样获得类型化 API</td>
+<td>创建服务、全局 ready 检测</td>
+</tr>
+<tr>
+<td>phase/Future/状态/回调</td>
+<td>某项依赖是否满足</td>
+<td>未覆盖的其他条件</td>
+</tr>
+</tbody>
+</table>
+<p>LocalServices
+只同步保护映射，重复注册同类会报错；返回后方法线程安全归实现，不是热替换容器。Context
+facade 可能有缓存/额外依赖：Power 查询 power 和 thermal；显示底层
+<code>DisplayManagerGlobal.getInstance()</code> 查询
+display。发现权限、调用权限和方法 ready 也分别检查。</p>
+<h3 data-number="7.3.2" id="两个真实反例"><span
+class="header-section-number">7.3.2</span> 两个真实反例</h3>
+<p><strong>PMS 不强制走
+SSM。</strong><code>SystemServer.startBootstrapServices()</code> 调用
+<code>PMS.main()</code>，PMS 创建对象并发布
+<code>IPackageManagerImpl</code> 到 <code>"package"</code>、native
+接口到 <code>"package_native"</code>，另有 PackageManagerInternal
+本地接口；之后 SystemServer 直接调用其
+ready。目录名不是继承或生命周期证据。</p>
+<p><strong>DMS 发布不等于显示已建立。</strong><code>onStart()</code>
+加载配置、给 DisplayThread 提交 adapter
+注册，然后发布接口；<code>onBootPhase(100)</code> 才等默认逻辑显示和
+VirtualDisplayAdapter，超时抛异常。PMS
+前置靠真实结果等待，不靠名字存在。</p>
+<h2 data-number="7.4" id="流程三每用户启动解锁和切换"><span
+class="header-section-number">7.4</span>
+流程三：每用户启动、解锁和切换</h2>
+<div class="diagram"
+data-caption="CE条件驱动unlock链；switching是独立事件，不是固定unlock后继">
+<pre class="mermaid">sequenceDiagram
+    participant U as UserController
+    participant F as FgThread
+    participant M as SystemServiceManager
+    participant S as 支持目标用户的服务
+    participant D as DisplayManagerService
+    U-&gt;&gt;M: USER_START_MSG → onUserStarting
+    M-&gt;&gt;S: onUserStarting(TargetUser)
+    U-&gt;&gt;U: 检查CE已解锁及用户状态
+    U-&gt;&gt;F: onBeforeUnlockUser&lt;br/&gt;推进RUNNING_UNLOCKING
+    F-&gt;&gt;U: USER_UNLOCK_MSG
+    U-&gt;&gt;M: onUserUnlocking(userId)
+    M-&gt;&gt;S: onUserUnlocking(TargetUser)
+    U-&gt;&gt;U: finishUserUnlocked&lt;br/&gt;推进RUNNING_UNLOCKED
+    U-&gt;&gt;M: 后续USER_UNLOCKED_MSG → onUserUnlocked
+    M-&gt;&gt;D: onUserUnlocked → scheduleTopologiesReload
+    Note over U,D: 另一路USER_CURRENT_MSG&lt;br/&gt;→ onUserSwitching(from,to)</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>环节</th>
+<th>真实调用点</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>starting</td>
+<td><code>UserController.handleMessage()</code>、<code>Injector.onUserStarting()</code>、<code>SSM.onUserStarting()</code></td>
+<td>为支持的运行用户准备状态，不表示前台/CE 可用</td>
+</tr>
+<tr>
+<td>unlocking 前置</td>
+<td><code>finishUserUnlocking()</code></td>
+<td>先检查 CE 已解锁、有效用户及当前状态</td>
+</tr>
+<tr>
+<td>数据/状态</td>
+<td><code>FgThread.getHandler()</code>、<code>UserManagerService.onBeforeUnlockUser()</code></td>
+<td>磁盘准备后推进 RUNNING_UNLOCKING</td>
+</tr>
+<tr>
+<td>unlocking 分发</td>
+<td><code>handleMessage()</code> →
+<code>SSM.onUserUnlocking()</code></td>
+<td>CE 已可用，状态还在 unlocking</td>
+</tr>
+<tr>
+<td>unlocked</td>
+<td><code>finishUserUnlocked()</code>、<code>finishUserUnlockedCompleted()</code>；后续消息
+→ <code>SSM.onUserUnlocked()</code></td>
+<td>状态与后续工作推进，不证明自建异步任务结束</td>
+</tr>
+<tr>
+<td>switching</td>
+<td><code>handleMessage()</code> →
+<code>SSM.onUserSwitching()</code></td>
+<td>USER_CURRENT_MSG 表示前台用户变化</td>
+</tr>
+<tr>
+<td>服务落实</td>
+<td><code>DMS.onUserUnlocked/onUserSwitching()</code>、<code>scheduleTopologiesReload()</code></td>
+<td>用户显示策略变化，拓扑重载可继续排 BackgroundThread</td>
+</tr>
+</tbody>
+</table>
+<p>SSM 解锁分发原文：</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">case</span> USER_UNLOCKING<span class="op">:</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>                        service<span class="op">.</span><span class="fu">onUserUnlocking</span><span class="op">(</span>curUser<span class="op">);</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">case</span> USER_UNLOCKED<span class="op">:</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>                        service<span class="op">.</span><span class="fu">onUserUnlocked</span><span class="op">(</span>curUser<span class="op">);</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>                        <span class="cf">break</span><span class="op">;</span></span></code></pre></div>
+<p><code>SystemService.onUserUnlocking()</code> 契约明确：CE
+已可用，分发中为 RUNNING_UNLOCKING，完成后才推进
+RUNNING_UNLOCKED。实现应分清“unlocking 或 unlocked”与“必须已经
+unlocked”。SSM 用 <code>isUserSupported()</code> 筛选；switching 时
+from/to 任一受支持即可通知。starting 不表示前台，switching
+不表示解锁；stopping/stopped 用于每用户清理，不必销毁设备级对象。</p>
+<h3 data-number="7.4.1" id="三种-boot-completed"><span
+class="header-section-number">7.4.1</span> 三种 boot completed</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>事件</th>
+<th>生产位置</th>
+<th>范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PHASE_BOOT_COMPLETED</code></td>
+<td><code>AMS.finishBooting()</code> → SSM phase 1000</td>
+<td>设备级服务通知</td>
+</tr>
+<tr>
+<td><code>sys.boot_completed=1</code></td>
+<td>同一方法后续设置全局属性</td>
+<td>init/property 消费者看到的设备状态</td>
+</tr>
+<tr>
+<td>每用户 locked/boot-completed 广播</td>
+<td>UserController 用户路径</td>
+<td>Direct Boot 与该用户解锁后的相应通知，不代表其他用户</td>
+</tr>
+</tbody>
+</table>
+<p><code>AMS.finishBooting()</code> 检查 boot animation
+完成，不满足时请求稍后继续；派发 phase 1000 后再设置全局属性并进入
+UserController 处理。<code>ACTION_BOOT_COMPLETED</code>
+的相应用户路径还涉及解锁条件，不能由全局属性推导每用户
+CE。广播已送达也不表示接收者后台业务完成。</p>
+<div class="callout danger">
+<p><strong>发现服务 ≠ 业务 ready；设备 boot completed ≠ 所有用户
+unlocked；回调返回 ≠ 自建任务全部完成。</strong></p>
+</div>
+<h2 data-number="7.5" id="生命周期线程与性能"><span
+class="header-section-number">7.5</span> 生命周期、线程与性能</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>操作</th>
+<th>实际线程/寿命</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>init action</td>
+<td>主循环执行命令，属性/进程通知唤醒</td>
+<td>daemon 启动不等于其业务完成</td>
+</tr>
+<tr>
+<td>SystemServer/SSM 启动与 phase</td>
+<td>调用线程直接调用，正常主要在启动主线程；最后进入 Looper.loop</td>
+<td>慢回调阻塞后续，不代表业务都在主线程</td>
+</tr>
+<tr>
+<td>DMS / Power</td>
+<td>DMS 用 DisplayThread；Power 有自有 ServiceThread/Handler，另有
+Binder 线程</td>
+<td>生命周期、异步工作和 IPC 并发分开</td>
+</tr>
+<tr>
+<td>用户回调</td>
+<td>UserController Handler 用 AMS ServiceThread Looper；磁盘准备在
+FgThread</td>
+<td>不是统一 system_server 主线程</td>
+</tr>
+<tr>
+<td>用户并行分发</td>
+<td>非低内存设备的非 system 用户，部分 other 类别 starting
+可进线程池；completed-event 另有池路径</td>
+<td>unlocking/unlocked/switching 不采用同样并行策略</td>
+</tr>
+<tr>
+<td>SystemService 对象</td>
+<td>通常跟随 system_server，SSM 保存引用</td>
+<td>无应用 Service 式通用 onDestroy；用户停止不必销毁对象</td>
+</tr>
+</tbody>
+</table>
+<p>SSM
+的慢调用警告是性能信号，不是统一超时杀对象规则。<code>SensorService</code>
+构造时提交 native 启动到 init 池，onStart 发布本地接口，phase 200 等
+Future；DMS phase 100 等 DisplayThread
+结果。并行启动与消费前汇合可以同时存在。</p>
+<p>SystemServer 提前初始化 ART 入口的注释指出：跨 dex 类链接与 GC
+互斥，PMS 大量分配可触发 GC，时序有性能原因。实际收益需
+trace，不宣称固定耗时或百分比。</p>
+<p><strong>phase 1000 对 init 池确有额外保证</strong>：SSM
+完成该阶段回调后调用
+<code>SystemServerInitThreadPool.shutdown()</code>，关闭并受限等待，未终止可抛错。不能说它完全不等待异步初始化；也不能扩大到全部服务自建
+Handler、Executor、网络和广播任务。DMS
+用户拓扑重载是独立后台队列的真实例子。</p>
+<h2 data-number="7.6" id="异常恢复进程-restart-与对象失败不同"><span
+class="header-section-number">7.6</span> 异常恢复：进程 restart
+与对象失败不同</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>故障单位</th>
+<th>已核行为</th>
+<th>不能推出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>init 非 oneshot 退出</td>
+<td><code>Service.Reap()</code>、<code>HandleProcessActions()</code> 按
+disabled/reset、周期等安排 restart</td>
+<td>全部立即无限重启</td>
+</tr>
+<tr>
+<td>init oneshot 退出</td>
+<td>通常进入 disabled，不自动重启；显式控制另有规则</td>
+<td>永远不能再次启动</td>
+</tr>
+<tr>
+<td>构造/onStart/phase 异常</td>
+<td>SSM 包装或传播；onStart 前可能已登记对象</td>
+<td>自动只重启对象、撤销全部副作用</td>
+</tr>
+<tr>
+<td>用户回调普通 Exception</td>
+<td><code>SSM.onUser()</code> 记录失败并继续分发</td>
+<td>已修复业务一致性；所有 Throwable 都被处理</td>
+</tr>
+<tr>
+<td>业务 Binder 异常</td>
+<td>看 IPC 与实现处理边界</td>
+<td>任意异常必杀 system_server</td>
+</tr>
+<tr>
+<td>system_server 死亡</td>
+<td>Zygote 专用 PID 分支杀 Zygote，init 再建 Zygote/system_server</td>
+<td>等价 app 重建或必然内核冷重启</td>
+</tr>
+<tr>
+<td>普通 app 死亡</td>
+<td>不进入上述 system_server PID 专用联动分支</td>
+<td>组件恢复规则能套到系统对象</td>
+</tr>
+</tbody>
+</table>
+<p>可重启的 init service 在 Reap 后进入 restarting、执行
+onrestart，主循环按周期安排
+Start；周期还有崩溃限速，不能概括成退出后固定等几秒。zygote、servicemanager
+rc 有联动/critical 规则，独立进程死亡也可能扩大影响。</p>
+<p>Zygote JNI <code>SigChldHandler()</code> 比较死亡 PID 与
+<code>gSystemServerPid</code>，匹配则
+<code>kill(getpid(), SIGKILL)</code>，由 init 的 zygote
+策略重建。重复崩溃、critical
+条件和设备动作另有边界；不承诺所有设备只运行时重建，也不推导全部 app
+清理策略。详见<a
+href="android-process-memory-anr-watchdog.html">进程、内存、ANR 与
+Watchdog</a>和<a href="android-ams-components-recovery.html">AMS
+组件与恢复</a>。</p>
+<h1 data-number="8" id="应用与适用场景"><span
+class="header-section-number">8</span> 应用与适用场景</h1>
+<h2 data-number="8.1" id="api-速查"><span
+class="header-section-number">8.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>用途</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SSM.startService()</code></td>
+<td>创建/登记内部对象</td>
+<td>非应用 SDK，不是启动进程</td>
+</tr>
+<tr>
+<td><code>SystemService.onStart()</code></td>
+<td>建入口与早期能力</td>
+<td>安全处理允许的早期请求</td>
+</tr>
+<tr>
+<td><code>publishBinderService()</code></td>
+<td>注册 IPC 端点</td>
+<td>发现、权限和 ready 分开</td>
+</tr>
+<tr>
+<td><code>publishLocalService()</code></td>
+<td>注册内部接口</td>
+<td>不自动线程安全</td>
+</tr>
+<tr>
+<td><code>startBootPhase/onBootPhase()</code></td>
+<td>推进依赖边界</td>
+<td>递增，无历史补发</td>
+</tr>
+<tr>
+<td>用户回调</td>
+<td>每用户状态准备/清理</td>
+<td>不等同设备重启</td>
+</tr>
+<tr>
+<td><code>Context.getSystemService()</code></td>
+<td>获取 facade</td>
+<td>不创建服务、不证明全部完成</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.2" id="sdk-消费示例"><span
+class="header-section-number">8.2</span> SDK 消费示例</h2>
+<p>说明性 Java 片段，持有合法 <code>context</code> 并引入相应 SDK
+类型；不是源码摘录或完整应用，未编译运行：</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>PowerManager power <span class="op">=</span> context<span class="op">.</span><span class="fu">getSystemService</span><span class="op">(</span>PowerManager<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>DisplayManager displays <span class="op">=</span> context<span class="op">.</span><span class="fu">getSystemService</span><span class="op">(</span>DisplayManager<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>Display defaultDisplay <span class="op">=</span> displays <span class="op">==</span> <span class="kw">null</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">?</span> <span class="kw">null</span> <span class="op">:</span> displays<span class="op">.</span><span class="fu">getDisplay</span><span class="op">(</span>Display<span class="op">.</span><span class="fu">DEFAULT_DISPLAY</span><span class="op">);</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="dt">boolean</span> interactive <span class="op">=</span> power <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> power<span class="op">.</span><span class="fu">isInteractive</span><span class="op">();</span></span></code></pre></div>
+<p>只查询当前显示/交互状态。interactive
+不能代替用户解锁或全部后台工作完成；查询也不能代替需要权限的控制操作。</p>
+<h2 data-number="8.3" id="新-systemservice-示例非普通-sdk"><span
+class="header-section-number">8.3</span> 新 SystemService 示例：非普通
+SDK</h2>
+<p><strong>framework/system_server 集成教学示例，不是 AOSP
+原文。</strong>完整类只演示本地发布与阶段分离，未编译运行；不以空 Binder
+冒充业务协议。AIDL、权限、每用户数据与补偿需另设计。</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">content</span><span class="op">.</span><span class="im">Context</span><span class="op">;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">android</span><span class="op">.</span><span class="im">server</span><span class="op">.</span><span class="im">SystemService</span><span class="op">;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> ExampleSystemService <span class="kw">extends</span> SystemService <span class="op">{</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="kw">class</span> <span class="bu">State</span> <span class="op">{</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="kw">volatile</span> <span class="dt">boolean</span> coreReady<span class="op">;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> <span class="bu">State</span> state <span class="op">=</span> <span class="kw">new</span> <span class="bu">State</span><span class="op">();</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">ExampleSystemService</span><span class="op">(</span><span class="bu">Context</span> context<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>context<span class="op">);</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onStart</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>        <span class="fu">publishLocalService</span><span class="op">(</span><span class="bu">State</span><span class="op">.</span><span class="fu">class</span><span class="op">,</span> state<span class="op">);</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onBootPhase</span><span class="op">(</span><span class="dt">int</span> phase<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>phase <span class="op">==</span> PHASE_SYSTEM_SERVICES_READY<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>            state<span class="op">.</span><span class="fu">coreReady</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>须在合适启动位置由 SSM 登记；若 500 后才启动，不会因历史 phase 自动置
+true。字段仅作教学阶段记录，不是全系统
+ready；真实系统应定义稳定接口而非开放可写状态。新增对象也不会自动获得
+SDK facade 或安全策略。</p>
+<h2 data-number="8.4" id="真实场景替代与坑"><span
+class="header-section-number">8.4</span> 真实场景、替代与坑</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>真实调用方</th>
+<th>角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>电源早期依赖</td>
+<td><code>SystemServer.startBootstrapServices()</code>、<code>AMS.initPowerManagement()</code></td>
+<td>先发布再补协作</td>
+</tr>
+<tr>
+<td>PMS 的显示前置</td>
+<td><code>DMS.onBootPhase(100)</code>、<code>SystemServer.startBootstrapServices()</code></td>
+<td>等显示结果才创建 PMS</td>
+</tr>
+<tr>
+<td>显示电源协作</td>
+<td><code>PowerManagerService.systemReady()</code> →
+<code>DMS.LocalService.initPowerManagement()</code></td>
+<td>内部直接接口</td>
+</tr>
+<tr>
+<td>WMS 传感器前置</td>
+<td><code>SensorService.onBootPhase(200)</code>、<code>SystemServer.startOtherServices()</code></td>
+<td>异步启动、消费前汇合</td>
+</tr>
+<tr>
+<td>用户显示配置</td>
+<td><code>DMS.onUserUnlocked/onUserSwitching()</code></td>
+<td>设备对象存续，用户策略变化</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>不适用场景</th>
+<th>原因</th>
+<th>替代</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用业务组件</td>
+<td>生命周期/权限范围不同</td>
+<td>应用 Service、绑定或后台任务机制</td>
+</tr>
+<tr>
+<td>原生 daemon 监督</td>
+<td>SSM 不回收独立进程</td>
+<td>rc service 与真实 readiness 协议</td>
+</tr>
+<tr>
+<td>等具体异步结果</td>
+<td>phase 不知道任意业务任务</td>
+<td>Future、回调、明确状态协议</td>
+</tr>
+<tr>
+<td>每用户 CE</td>
+<td>设备完成不是用户解锁</td>
+<td>目标用户状态和回调</td>
+</tr>
+<tr>
+<td>热插拔/网络/HAL 重连</td>
+<td>不会重播全局 boot phase</td>
+<td>对应状态、死亡通知和重连</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>坑</th>
+<th>源码依据/排查方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>找到 Binder 就认为 ready</td>
+<td>检查发布位置、接口早期契约、权限和结果条件</td>
+</tr>
+<tr>
+<td>按目录推断 PMS 生命周期</td>
+<td>回到 PMS.main 直接创建/发布</td>
+</tr>
+<tr>
+<td>晚服务漏 500</td>
+<td>startService 无补发，检查集成时序</td>
+</tr>
+<tr>
+<td>切换后数据串用户</td>
+<td>检查 userId、from/to 和过期异步结果</td>
+</tr>
+<tr>
+<td>开机挂默认显示</td>
+<td>找显示生产者线程、等待条件和锁，不加固定 sleep</td>
+</tr>
+<tr>
+<td>boot completed 后仍有任务</td>
+<td>区分受管理 init 池与自建队列</td>
+</tr>
+<tr>
+<td>“服务崩溃”导致重建</td>
+<td>确认对象异常、传播边界或整个进程死亡</td>
+</tr>
+</tbody>
+</table>
+<p>排查先建最小链：生产者启动 → 发布 → 消费条件 → 等待线程 →
+故障单位。日志只证明实际记录的边界，不能代替未记录状态。</p>
+<h1 data-number="9" id="苏格拉底提问"><span
+class="header-section-number">9</span> 苏格拉底提问</h1>
+<p><strong>Q1〔L1 概念澄清〕：init service、SystemService、应用 Service
+分别是谁？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>分别是进程声明/监督单位、system_server 生命周期对象和应用组件。由
+init、SSM/实现、AMS/应用端推进，不能共享启动、销毁和 restart 结论。</p>
+</details>
+<p><strong>Q2〔L2 假设探查〕：拿到 PowerManager 是否说明 Power
+全部完成？500 前又是否全部不能调用？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>都不是。onStart 先发布，500 才补依赖；facade 不证明初始化。同时早期
+Power 必须安全处理允许的 Binder 请求，应按具体方法契约判断。</p>
+</details>
+<p><strong>Q3〔L3 因果追问〕：去掉 phase 100 等待，保留 DMS
+发布，为什么不是等价优化？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>DMS.onStart 提交 adapter 注册后发布；onBootPhase(100)
+等默认逻辑显示/VirtualDisplayAdapter；SystemServer 此后才
+PMS.main。删除等待消除了消费者的结果保证。[推断]可能产生时序错误，但具体表现和概率需实验核实。</p>
+</details>
+<p><strong>Q4〔L4 边界测试〕：1000
+后启动另一用户，是否已经解锁？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>没有保证。该用户仍需 starting、CE 检查、unlocking、unlocked。某用户
+BOOT_COMPLETED 也不能证明其他用户或接收者后台业务完成。</p>
+</details>
+<p><strong>Q5〔L5 关联迁移〕：LocalServices 与 Context facade
+都返回对象，为何不是同一种发现/恢复机制？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>前者返回同进程内部接口；后者是可持有 Binder proxy 的 API
+封装。二者不自动启动/恢复服务，注册表同步也不保护业务状态，端点重发现不等于状态补偿。</p>
+</details>
+<h2 data-number="9.1" id="思想实验后台线程的依赖环"><span
+class="header-section-number">9.1</span> 思想实验：后台线程的依赖环</h2>
+<p>甲在 phase 500 post 任务，该任务等乙的 phase
+600；甲又阻塞等任务完成。扩大线程池能解决吗？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>题设中不能。SSM 同步派发 500，甲不返回就不能正常推进
+600。换线程不消除逻辑依赖环；应调整阶段或采用可返回的异步状态，并定义消费者可用条件。</p>
+</details>
+<p><strong>Q6〔L6 反向论证〕：怎样反驳“系统服务都是 init 进程，restart
+就恢复；BOOT_COMPLETED 证明全部完成”？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>Power/DMS 是同进程对象，PMS 直接创建发布，Binder 名字是端点；init
+restart 不是对象重启。SSM 没有统一回滚/重启协议，system_server 死亡触发
+Zygote 专用联动。phase 1000、全局属性、用户广播范围不同；init
+池有等待，但自建队列和稍后用户仍可继续。依据是源码边界，而非泛称系统复杂。</p>
+</details>
+<h1 data-number="10" id="知识地图"><span
+class="header-section-number">10</span> 知识地图</h1>
+<blockquote>
+<p>开机是一系列有范围的能力承诺：进程先建立，对象再组织，接口按条件发布，依赖按
+phase 推进，用户状态另走生命周期。</p>
+</blockquote>
+<p>记住三点：分清进程/对象/端点/内部接口/facade；ready
+带接口、依赖和用户；恢复先确定故障单位和监督者。</p>
+<p>延伸：<a href="study/04_Android_应用启动全流程.html">应用启动</a>、<a
+href="android-pms-install-ota-app-data.html">PMS 与 OTA</a>、<a
+href="android-binder-ipc-concurrency.html">Binder 并发</a>、<a
+href="android-ams-components-recovery.html">AMS 恢复</a>、<a
+href="android-process-memory-anr-watchdog.html">ANR 与 Watchdog</a>、<a
+href="android-permission-security-architecture.html">权限安全</a>、<a
+href="android-window-layout-insets-ime.html">窗口/Insets/IME</a>、<a
+href="android-display-user-occupant-architecture.html">显示/用户/occupant</a>。系列专篇交叉链接用于继续深挖；本文在同一架构文件中更新启动叙事主线。</p>
+<p>实践只选一个服务，做“构造 → 发布 → phase → 用户通知 → 消费者 →
+失败边界”证据表，再比较 Power 与 PMS。本文未核 bootloader、全部服务/HAL
+readiness、板级配置和实机性能，不扩成普遍保证。</p>
+<h1 data-number="11" id="源码路径参考"><span
+class="header-section-number">11</span> 源码路径参考</h1>
+<p>均为标准相对路径，按符号定位，不依赖行号。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>相对路径</th>
+<th>定位内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>system/core/init/first_stage_main.cpp</code>、<code>system/core/init/Android.bp</code></td>
+<td>普通ramdisk first-stage静态入口/构建</td>
+</tr>
+<tr>
+<td><code>system/core/init/main.cpp</code></td>
+<td>selinux_setup/second_stage等模式分派</td>
+</tr>
+<tr>
+<td><code>system/core/init/first_stage_init.cpp</code></td>
+<td>FirstStageMain</td>
+</tr>
+<tr>
+<td><code>system/core/init/selinux.cpp</code></td>
+<td>SetupSelinux</td>
+</tr>
+<tr>
+<td><code>system/core/init/init.cpp</code></td>
+<td>SecondStageMain、LoadBootScripts、HandleProcessActions</td>
+</tr>
+<tr>
+<td><code>system/core/init/action.cpp</code></td>
+<td>Action.CheckEvent</td>
+</tr>
+<tr>
+<td><code>system/core/init/action_manager.cpp</code></td>
+<td>入队与 ExecuteOneCommand</td>
+</tr>
+<tr>
+<td><code>system/core/init/service.cpp</code></td>
+<td>Service.Start/RunService/Reap</td>
+</tr>
+<tr>
+<td><code>system/core/init/property_service.cpp</code></td>
+<td>属性与控制消息</td>
+</tr>
+<tr>
+<td><code>system/core/init/README.md</code></td>
+<td>oneshot、restart 周期语义</td>
+</tr>
+<tr>
+<td><code>system/core/rootdir/init.rc</code></td>
+<td>action 与启动事件</td>
+</tr>
+<tr>
+<td><code>system/core/rootdir/init.zygote64.rc</code></td>
+<td>Zygote 声明与联动</td>
+</tr>
+<tr>
+<td><code>frameworks/native/cmds/servicemanager/main.cpp</code></td>
+<td>Binder context manager</td>
+</tr>
+<tr>
+<td><code>frameworks/native/cmds/servicemanager/ServiceManager.cpp</code></td>
+<td>addService/getService/binderDied</td>
+</tr>
+<tr>
+<td><code>frameworks/native/cmds/servicemanager/servicemanager.rc</code></td>
+<td>init 声明与联动</td>
+</tr>
+<tr>
+<td><code>frameworks/base/cmds/app_process/app_main.cpp</code></td>
+<td>app_process、AppRuntime.onZygoteInit</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/com/android/internal/os/ZygoteInit.java</code></td>
+<td>forkSystemServer 与子进程入口</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/com/android/internal/os/RuntimeInit.java</code></td>
+<td>applicationInit/findStaticMain</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/jni/com_android_internal_os_Zygote.cpp</code></td>
+<td>SpecializeCommon、SigChldHandler</td>
+</tr>
+<tr>
+<td><code>system/sepolicy/private/seapp_contexts</code></td>
+<td>system_server_startup 匹配</td>
+</tr>
+<tr>
+<td><code>system/sepolicy/private/system_server_startup.te</code></td>
+<td>启动 domain 边界</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/java/com/android/server/SystemServer.java</code></td>
+<td>四类启动、phase 和 ready</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/SystemService.java</code></td>
+<td>生命周期契约</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/SystemServiceManager.java</code></td>
+<td>创建、phase/user 分发</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/SystemServerInitThreadPool.java</code></td>
+<td>受管理异步启动与 shutdown</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/com/android/server/LocalServices.java</code></td>
+<td>同进程接口表，不在 services/core</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/app/SystemServiceRegistry.java</code></td>
+<td>facade 构建</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/app/ContextImpl.java</code></td>
+<td>getSystemService</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/os/ServiceManager.java</code></td>
+<td>Java 发布/发现入口</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/power/PowerManagerService.java</code></td>
+<td>双发布与 phase 500</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/display/DisplayManagerService.java</code></td>
+<td>默认显示等待和用户回调</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/pm/PackageManagerService.java</code></td>
+<td>main 直接创建/发布/ready</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/sensors/SensorService.java</code></td>
+<td>phase 200 Future 汇合</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java</code></td>
+<td>Lifecycle/start/setSystemProcess/setWindowManager、systemReady/finishBooting</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java</code></td>
+<td>Lifecycle/start/initialize、getGlobalLock/setWindowManager</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowManagerService.java</code></td>
+<td>main/initPolicy/onInitReady/displayReady/systemReady/onSystemUiStarted</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/input/InputManagerService.java</code></td>
+<td>Lifecycle.onStart、setWindowManagerCallbacks/start/systemRunning</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java</code></td>
+<td>Lifecycle/onStart/systemRunning、IME requested listener</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/pm/UserManagerService.java</code></td>
+<td>PMS Injector创建与LifeCycle发布user</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/pm/Installer.java</code></td>
+<td>Java客户端onStart/connect/checkBeforeRemote，不是native进程</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/permission/java/com/android/server/permission/access/AccessCheckingService.kt</code></td>
+<td>前置权限与AppOps本地后端，不等于PMS内Permission façade</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/am/UserController.java</code></td>
+<td>用户状态与回调调用方</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="12" id="变更记录"><span
+class="header-section-number">12</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>变更</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1.0</td>
+<td>2026-11-17</td>
+<td>建立 Android 16 开机、发布/phase/user 闭环，核对 Power/DMS/PMS
+角色及恢复边界；仅新增本文，未编译、实机测试或发布。</td>
+</tr>
+<tr>
+<td>v1.1</td>
+<td>2026-11-18</td>
+<td>按实际源码增加前置叙事主章：PID1
+init两次exec/rc队列/属性与回收/Zygote父子分支；逐步解释ATMS/AMS、Power/DMS/phase100/PMS及内部UMS/Permission、AMS正式发布、IMS
+Lifecycle/WMS回接和native
+start、IMMS/ready与SystemUI具体位置，补2图和原文片段；修正first-stage入口，保留生命周期表作后置参考。</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

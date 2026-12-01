@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 - RenderThread 一帧：录制、同步、绘制与提交</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">08 - RenderThread
+一帧：录制、同步、绘制与提交</h1>
+      <p class="summary">Android 16 HWUI 一帧的完整链路：UI
+线程把绘图录制进 staging，RenderThread
+同步成正式树后按条件双放行并推进动画与 damage，GL/Vulkan
+把结果提交给客户端 BLAST，FrameInfo 共 24 槽记录全程，统计与 release
+走两条回程，最后覆盖 WMS 同步和性能排障。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.4</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。本篇负责窗口内容生产和提交；下游见<a
+href="../android-rendering-pipeline.html">渲染实现</a>，身份/合成图层见
+<a href="09_Android_Layer_概念.html">09 Layer</a>，圆角和透明清屏见 <a
+href="06_Android_setCornerRadius_圆角实现链路.html">06 圆角</a>。</p>
+<div class="callout info">
+<p><strong>源码基线：Android 16。</strong>
+正文用标准相对路径和符号定位。<code>hwui/</code>指<code>frameworks/base/libs/hwui/</code>，<code>gui/</code>指<code>frameworks/native/libs/gui/</code>。旧版本线程、GL
+renderer和DispSync命名不能直接套到当前Skia/AChoreographer路径。本文是详细机制重建，不宣称逐字恢复旧稿。</p>
+</div>
+<h1 data-number="1" id="一句话定义"><span
+class="header-section-number">1</span> 一句话定义</h1>
+<p>RenderThread是<strong>应用进程内共享的专职HWUI渲染线程</strong>，负责把已经录制并同步的RenderNode正式状态交给Skia/GPU，画到窗口buffer，再经ANativeWindow和客户端BLAST提交。一个进程可以有多个CanvasContext/窗口共享这条线程，并不是每个View或每个Activity新建一个RenderThread。</p>
+<p>它不负责重新运行View的measure/layout/onDraw语义。普通UI线程的<code>View.draw</code>在硬件加速录制阶段写绘图指令；RT的<code>CanvasContext.draw</code>消费已同步指令并发GPU工作。「两边都叫draw」不表示两边重复执行同一个View树。</p>
+<h1 data-number="2" id="为什么需要独立渲染线程"><span
+class="header-section-number">2</span> 为什么需要独立渲染线程</h1>
+<p>一个窗口每帧既要处理输入和布局，又要向图形驱动发命令。让UI线程承担全部工作，会把输入响应绑到驱动、纹理上传、buffer队列和下游显示的抖动上。让RT任意时刻直接读正在修改的View树，又会造成状态竞态。因此需要一个明确交接边界：UI写staging，RT同步到正式态，再尽可能让UI和RT重叠执行。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>不采用当前设计</th>
+<th>直接代价</th>
+<th>当前解决方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI每帧直接做所有GPU提交</td>
+<td>输入/布局容易被驱动和dequeue拖住</td>
+<td>常驻RT承担图形提交，但同步阶段仍可能遇到背压</td>
+</tr>
+<tr>
+<td>RT直接读可变View树</td>
+<td>layout、属性、display list更新竞态</td>
+<td>RenderNode staging/正式态和同步握手</td>
+</tr>
+<tr>
+<td>每帧全量重新录制所有View</td>
+<td>静态内容也重复CPU工作</td>
+<td>display list缓存，dirty节点才重录</td>
+</tr>
+<tr>
+<td>每窗口新建完整GPU线程/context</td>
+<td>线程、context和缓存资源膨胀</td>
+<td>进程RT共享，CanvasContext区分目标</td>
+</tr>
+<tr>
+<td>纯渲染属性动画都依赖UI</td>
+<td>主线程卡顿传导到可独立推进的动画</td>
+<td>RT-only帧复用正式树推进动画</td>
+</tr>
+<tr>
+<td>buffer和几何走不相关队列</td>
+<td>resize/转场出现新状态配旧内容</td>
+<td>BLAST把buffer和相关状态放到事务会合点</td>
+</tr>
+</tbody>
+</table>
+<p><span id="六个事实"></span></p>
+<h2 data-number="2.1" id="七个基本事实"><span
+class="header-section-number">2.1</span> 七个基本事实</h2>
+<ol type="1">
+<li><strong>两段两线程</strong>：硬件加速UI录制通常不直接执行本帧GPU像素绘制；RT消费正式display
+list。软件Canvas/其他生产者不必走这条路径。</li>
+<li><strong>一次握手不等于整帧完成</strong>：<code>syncAndDrawFrame</code>返回握手状态；有条件提前放行，也有延迟放行，都不是默认displaypresent等待。</li>
+<li><strong>staging/正式态是对象状态边界</strong>：UI可修改待同步状态，RT同步之后才能稳定消费；不是两个窗口buffer或两份整屏像素。</li>
+<li><strong>两条帧驱动要仲裁</strong>：UI Choreographer与RT
+AChoreographer都能触发工作，RT-only延后到本帧预算约1/4处，避免无谓抢画。</li>
+<li><strong>damage分两层历史</strong>：树内DamageAccumulator回答本帧变哪，bufferAge历史回答这张复用buffer缺哪些旧变化。</li>
+<li><strong>BLAST是内容到事务的桥</strong>：producer/consumer都在客户端侧，queueBuffer不表示SF已present；BLAST把BufferItem和几何/帧身份打包提交。</li>
+<li><strong>帧有身份与多种时间</strong>：UI输入13槽帧信息，native完整24槽。提交、GPU完成、displaypresent和旧bufferrelease是不同里程碑。</li>
+</ol>
+<h2 data-number="2.2" id="从零重建先隔离状态再隔离等待"><span
+class="header-section-number">2.2</span>
+从零重建：先隔离状态，再隔离等待</h2>
+<p>第一步，View 的语义留在 UI 线程，每个绘制节点缓存自己的 display list
+和属性。第二步，给缓存分 staging/正式两侧，把「RT
+什么时候可以读」变成一次明确的同步操作，而不是让两个线程一起锁住整个
+View 树。第三步，把绘制目标放进 CanvasContext，多个窗口复用进程
+RenderThread 的设备、context 和缓存。</p>
+<p>第四步是设计条件放行：如果 mutable image 能固定（pin）在 GPU
+缓存里，说明 RT 手上的输入足够稳定，就放 UI
+去录下一帧；固定失败时，放行推迟到本次 RT 消费收尾，避免 UI 改输入导致
+RT 读到错误状态。第五步，让 RT 能独立推进不需要 UI
+重录的动画；但它必须和 UI 帧按 vsync
+仲裁，否则同一个脉冲可能重复画两帧。</p>
+<p>第六步，使用客户端 BLAST，把 buffer 和相关几何、frame timeline
+及同步事务合并提交。最后，把统计回程和资源回收分开：知道本帧 GPU
+何时完成，不等于知道屏幕何时 present，也不等于上一张 buffer
+已经可以安全复用。</p>
+<h1 data-number="3" id="费曼讲解编排台印制台与展厅"><span
+class="header-section-number">3</span>
+费曼讲解：编排台、印制台与展厅</h1>
+<p>UI线程像编辑台，把标题、位置、颜色和绘图步骤写成一份待印稿；RenderThread像印制台，拿到已确认稿后发给印刷设备；BLAST像装订员，把照片与这一页的摆放说明合成一包；SF/HWC像展厅，决定这包内容如何与其他窗口一起展出。</p>
+<p>UI提前放行不是「照片已经挂上墙」，而是印制台已经接管这份稿，编辑台可开始下一份。RT-only动画像只改已确认稿的摆放/透明属性，不需要重新采访和编辑文字。bufferAge像拿到一张几轮前用过的底纸，必须补齐这几轮漏掉的改动，而不是只改当前的新段落。</p>
+<div class="callout warn">
+<p><strong>类比局限</strong>：RenderNode正式/staging不是两张整屏照片；GPU执行和buffer队列是异步的，仍可能让同步阶段dequeue阻塞。SF可以丢弃、替换或隐藏已提交内容，回收通知也可能对应从未可见的buffer。WAL/日志类比只能解释先记录后应用，不能把RenderNode同步说成磁盘持久化事务。</p>
+</div>
+<h2 data-number="3.1" id="三个理解难点"><span
+class="header-section-number">3.1</span> 三个理解难点</h2>
+<ul>
+<li><strong>同名draw</strong>：UI录制和RT绘制不是同一次像素工作，要看Canvas类型和调用线程。</li>
+<li><strong>同名fence</strong>：<code>waitOnFences</code>里的future、RenderProxy队列屏障、buffer
+acquire fence、displaypresent fence都不是同一种等待。</li>
+<li><strong>同名完成</strong>：FrameCompleted是HWUI统计定义，FrameCommitCallback是生产提交阶段，displaypresent和bufferrelease还有自己的条件。</li>
+</ul>
+<p><span id="一帧全景"></span></p>
+<p><span id="一帧全景谁在哪个线程进程干什么"></span></p>
+<h1 data-number="4" id="一帧全景十九个组件"><span
+class="header-section-number">4</span> 一帧全景：十九个组件</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>编号</th>
+<th>组件</th>
+<th>已有对象/数据</th>
+<th>关键职责与交接</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Java <code>Choreographer</code></td>
+<td>vsync/frame timeline、五档回调队列</td>
+<td>按input→animation→insets animation→traversal→commit调度UI帧</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ViewRootImpl</code></td>
+<td>View树、窗口Surface/SC、BBQ、pending transaction</td>
+<td>traversal、内容生命周期、同步/完成报告、帧率投票</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ThreadedRenderer</code> / <code>HardwareRenderer</code></td>
+<td>root RenderNode、native proxy、FrameInfo</td>
+<td>录制根display list，设置Surface，发同步绘制请求</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>RenderNode</code> / <code>RecordingCanvas</code></td>
+<td>staging属性/display list与正式侧</td>
+<td>View绘图录制与增量缓存，不是独立SF Layer</td>
+</tr>
+<tr>
+<td>5</td>
+<td>HWUI JNI</td>
+<td>native proxy、Java long数组</td>
+<td>校验并拷贝13个UI帧槽，进入RenderProxy</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>RenderProxy</code></td>
+<td><code>mDrawFrameTask</code>、RT引用</td>
+<td>UI到RT命令桥，同步请求和队列屏障</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>RenderThread</code> / WorkQueue</td>
+<td>进程单例、Looper、GrContext</td>
+<td>串行处理图形工作，维护设备/context和帧callback</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>AChoreographer</code> / <code>TimeLord</code></td>
+<td>native vsync、deadline、interval、vsyncId</td>
+<td>RT帧驱动与单调时间过滤，延后RT-only调度</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>DrawFrameTask</code></td>
+<td>帧输入、layers、callback、signal/result</td>
+<td>postAndWait、同步树、条件双放行、draw或跳帧收尾</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>TreeInfo</code></td>
+<td>traversal mode、damage、动画输出、prepareTextures</td>
+<td>在本次树遍历中传递模式与决策</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>AnimationContext</code> / AnimatorManager</td>
+<td>已同步动画、时间</td>
+<td>推进可独立RT动画，必要时请求UI重绘</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>CanvasContext</code></td>
+<td>RenderNodes、Surface、frameInfo、swap history</td>
+<td>prepareTree、dirty、draw/swap、frame work和统计</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>DamageAccumulator</code> / LayerUpdateQueue</td>
+<td>变换栈、树内dirty、离屏更新</td>
+<td>汇总本次dirty与离屏layer更新</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>SkiaPipeline</code> / <code>SkiaDisplayList</code></td>
+<td>正式绘图命令、mutable images</td>
+<td>pin输入、画离屏/根树、透明清屏</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>SkiaOpenGLPipeline</code> / <code>EglManager</code></td>
+<td>EGLSurface、FBO0、GL SkSurface</td>
+<td>beginFrame、flushAndSubmit、EGL swap/damage</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>SkiaVulkanPipeline</code> / VulkanManager/Surface</td>
+<td>Vk图像、dequeue fence、SkSurface</td>
+<td>显式dequeue、finishFrame、导出sync_fd、queueBuffer</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>ReliableSurface</code> / <code>Surface</code></td>
+<td>ANativeWindow、预取buffer、interceptor/error</td>
+<td>buffer接口门面、reserve、失败兜底和错误上报</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>BLASTBufferQueue</code></td>
+<td>客户端producer/consumer、submitted/pending状态</td>
+<td>BufferItem→setBuffer事务，合并几何/帧身份，统计与release回程</td>
+</tr>
+<tr>
+<td>19</td>
+<td>SF/事务统计与JankTracker</td>
+<td>Layer帧身份、SurfaceStats、FrameInfo ring</td>
+<td>commit/latch/composite下游，回填HWUI指标，决定释放旧buffer</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="十九组件的一帧关系：UI录制、RT消费、BLAST提交与SF回程">
+<pre class="mermaid">flowchart TB
+  subgraph APP[应用进程]
+    subgraph UI[UI线程]
+      CH[Choreographer五档回调] --&gt; VRI[ViewRootImpl traversal]
+      VRI --&gt; TR[ThreadedRenderer / HardwareRenderer]
+      TR --&gt; RN[RenderNode / RecordingCanvas&lt;br/&gt;staging属性与display list]
+      RN --&gt; JNI[JNI校验拷贝13槽]
+      JNI --&gt; RP[RenderProxy]
+    end
+    subgraph RT[共享RenderThread]
+      RP --&gt; DFT[DrawFrameTask&lt;br/&gt;postAndWait / 双放行]
+      DFT --&gt; TI[TreeInfo + AnimationContext]
+      TI --&gt; CC[CanvasContext prepareTree / draw]
+      CC --&gt; DA[DamageAccumulator / swap history]
+      DA --&gt; SK[SkiaPipeline / DisplayList]
+      SK --&gt; GL[GL Pipeline / EGL]
+      SK --&gt; VK[Vulkan Pipeline / Manager / Surface]
+      AC[AChoreographer] --&gt; TL[TimeLord] --&gt; CC
+    end
+    GL --&gt; RS[ReliableSurface / ANativeWindow]
+    VK --&gt; RS
+    RS --&gt; BBQ[BLASTBufferQueue&lt;br/&gt;producer + consumer]
+  end
+  BBQ --&gt;|setBuffer + 状态 + frameTimeline| SF[SurfaceFlinger&lt;br/&gt;commit / latch / composite / present]
+  SF --&gt;|SurfaceStats| MET[CanvasContext / FrameInfo / JankTracker]
+  SF --&gt;|releaseFence与旧buffer身份| BBQ</pre>
+</div>
+<p><span id="流程-1两条驱动入口"></span></p>
+<h1 data-number="5" id="流程-1两条驱动入口与14错峰仲裁"><span
+class="header-section-number">5</span> 流程
+1：两条驱动入口与1/4错峰仲裁</h1>
+<h2 data-number="5.1" id="ui驱动先决定view语义再交图形工作"><span
+class="header-section-number">5.1</span>
+UI驱动：先决定View语义，再交图形工作</h2>
+<p>View 失效或请求布局后，VRI 调 <code>scheduleTraversals</code>
+安排一次 Choreographer traversal，并在消息队列里使用同步屏障来协调本轮
+UI 工作。收到 app-vsync 后，Choreographer 依次跑
+input、animation、insets animation、traversal、commit 五档回调。只有到
+traversal 这一步才进入 measure/layout/draw：ThreadedRenderer 更新 root
+和子 RenderNode 的 staging，然后发出 <code>syncAndDrawFrame</code>。</p>
+<p>注意两点边界。这五档回调是 Java 框架的内部顺序，业务用公开的
+<code>postFrameCallback</code>
+注册回调，并不等于可以任意插进五档里的所有内部接口。同步屏障也不是把
+RenderThread 阻塞到 GPU 完成；它只作用于 UI 消息队列的调度。</p>
+<h2 data-number="5.2" id="rt自驱复用正式树但不偷看ui-staging"><span
+class="header-section-number">5.2</span> RT自驱：复用正式树，但不偷看UI
+staging</h2>
+<p>RT 这边注册 native AChoreographer 回调，拿到
+vsyncId、frameTime、deadline 和 frameInterval，交给 TimeLord
+过滤出有效脉冲。脉冲有效、且当前没有待派发任务时，RenderThread 把
+callback 排在 <strong>frameTime + (deadline - frameTime)/4</strong>
+这个时刻运行。注意这个 1/4 是相对本帧可用 deadline 的预算，不是固定
+4ms，也不保证每帧都精确占用刷新周期的四分之一。</p>
+<p>callback 进入 <code>CanvasContext.doFrame</code> 和
+<code>prepareAndDraw</code>，构造
+<code>TreeInfo(MODE_RT_ONLY)</code>。这个模式不 push staging 的
+properties/display list，而是直接用正式状态继续推进动画。如果动画要求 UI
+重新录制，<code>requiresUiRedraw</code> 这类结果会把工作交回
+UI，而不是在 RT 上执行 View 布局。</p>
+<h2 data-number="5.3" id="四个仲裁点"><span
+class="header-section-number">5.3</span> 四个仲裁点</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>仲裁点</th>
+<th>具体方法/条件</th>
+<th>原因</th>
+<th>不保证什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RT-only错峰</td>
+<td><code>RenderThread.frameCallback</code>按deadline预算1/4延后</td>
+<td>给UI同步新树留一段时间</td>
+<td>UI仍可能晚到，不是deadline保证</td>
+</tr>
+<tr>
+<td>UI开始准备树</td>
+<td><code>CanvasContext.prepareTree</code>先removeFrameCallback</td>
+<td>已有UI帧时避免同Context另画旧正式树</td>
+<td>不取消其他窗口Context的独立工作</td>
+</tr>
+<tr>
+<td>UI帧即将到达</td>
+<td><code>notifyFramePending</code>→<code>pushBackFrameCallback</code></td>
+<td>将已注册RT callback推后/移到pending集合</td>
+<td>UI如果随后不产帧仍需RT重试策略</td>
+</tr>
+<tr>
+<td>同vsync已画</td>
+<td><code>AlreadyDrawn</code>及swap-vsync近似比较</td>
+<td>避免UI迟到后同一脉冲重复画</td>
+<td>不是「只要vsyncId相同所有窗口都丢」</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="两条驱动错峰：同Context UI帧与RT-only帧如何仲裁">
+<pre class="mermaid">flowchart LR
+  VS[app vsync&lt;br/&gt;frameTime / deadline] --&gt; U[Java Choreographer&lt;br/&gt;input / animation / insets / traversal]
+  U --&gt; P[UI录制并post同步请求]
+  VS --&gt; N[native AChoreographer + TimeLord]
+  N --&gt; D[postAt&lt;br/&gt;frameTime + budget/4]
+  P --&gt; C[CanvasContext.prepareTree&lt;br/&gt;取消本Context RT callback]
+  D --&gt; A{UI已同步或同vsync已画?}
+  A --&gt;|是| S[推后 / remove / AlreadyDrawn]
+  A --&gt;|否| R[MODE_RT_ONLY&lt;br/&gt;正式树动画与draw]
+  C --&gt; F[MODE_FULL target同步&lt;br/&gt;当前UI帧draw]</pre>
+</div>
+<p>原文节选说明UI同步一开始取消本Context callback：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> CanvasContext<span class="op">::</span>prepareTree<span class="op">(</span>TreeInfo<span class="op">&amp;</span> info<span class="op">,</span> <span class="dt">int64_t</span><span class="op">*</span> uiFrameInfo<span class="op">,</span> <span class="dt">int64_t</span> syncQueued<span class="op">,</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>                                RenderNode<span class="op">*</span> target<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    mRenderThread<span class="op">.</span>removeFrameCallback<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span></code></pre></div>
+<p>这里只摘了函数开头，省略后续实现，不构造假的闭合代码。另外，别把
+RT-only 模式理解成「永远没有新数据」：TextureView
+等已有的纹理更新、动画时间和其它已同步资源都可以推进；只是它不能凭空消费
+UI 正在写的 staging。</p>
+<p><span id="流程-2录制与握手"></span></p>
+<p><span id="流程-2录制与交接ui-线程-rt-的握手"></span></p>
+<h1 data-number="6" id="流程-2ui录制与syncanddrawframe握手"><span
+class="header-section-number">6</span> 流程
+2：UI录制与syncAndDrawFrame握手</h1>
+<h2 data-number="6.1" id="七步已有view树怎样变成rt可消费的正式树"><span
+class="header-section-number">6.1</span>
+七步：已有View树怎样变成RT可消费的正式树</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>入口</th>
+<th>对象/字段变化</th>
+<th>排序理由与未保证事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>VRI <code>performDraw</code> / renderer draw</td>
+<td>已有View树进入硬件加速录制</td>
+<td>measure/layout语义应先完成，不保证GPU已工作</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>View.updateDisplayListIfDirty</code> / RenderNode
+recording</td>
+<td>dirty节点重录RecordingCanvas命令，缓存未变节点</td>
+<td>录制的是staging，不是新整屏buffer</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ThreadedRenderer.updateRootDisplayList</code></td>
+<td>根节点组织content/backdrop/overlay等引用</td>
+<td>根list与子list可以分别缓存</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>HardwareRenderer.syncAndDrawFrame</code> / JNI</td>
+<td>校验并拷贝13个UI FrameInfo槽进native任务</td>
+<td>UI来源槽含WorkloadTarget；不是完整24槽全由Java提供</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>RenderProxy.syncAndDrawFrame</code>→<code>DrawFrameTask.drawFrame</code></td>
+<td>重置SyncResult，记录SyncQueued，queue post后signal wait</td>
+<td>UI等待本次RT握手，可能等RT队列和同步准备</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>DrawFrameTask.syncFrameState</code> /
+<code>CanvasContext.prepareTree</code></td>
+<td>makeCurrent、TextureView更新、staging推正式、damage/动画和buffer准备</td>
+<td>reserveNext等可能产生同步背压，早放行不意味着从不等dequeue</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>DrawFrameTask.run</code></td>
+<td>拷出所有后续状态，按prepareTextures决定放行位置，再draw或跳帧收尾</td>
+<td>RT消费完成与GPU/显示完成仍分开</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="6.1.1" id="staging正式态和rendernode缓存"><span
+class="header-section-number">6.1.1</span>
+staging、正式态和RenderNode缓存</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>状态</th>
+<th>写/读者</th>
+<th>什么时刻改变</th>
+<th>和buffer关系</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>staging properties</td>
+<td>UI写；同步时RT取</td>
+<td>View属性改变后，MODE_FULL push</td>
+<td>CPU绘制状态，不是像素</td>
+</tr>
+<tr>
+<td>staging display list</td>
+<td>UI录制；同步时RT取</td>
+<td>dirty重录完成后，MODE_FULL push</td>
+<td>绘图命令和资源引用</td>
+</tr>
+<tr>
+<td>正式properties/display list</td>
+<td>RT消费/动画</td>
+<td>同步交接后、正式动画推进</td>
+<td>用来绘制当前目标buffer</td>
+</tr>
+<tr>
+<td>窗口buffer</td>
+<td>GPU写，SF/HWC读</td>
+<td>dequeue→draw→queue→release</td>
+<td>通常循环复用多张，和staging数目无固定对应</td>
+</tr>
+</tbody>
+</table>
+<p><code>RenderNode.prepareTreeImpl</code> 只在 MODE_FULL 下推 staging
+属性和 display list；动画可以继续对正式侧推进。CanvasContext 准备多个
+root 时，只有 primary target 用 MODE_FULL，其他 root 可以用
+RT_ONLY。所以不能把整个进程的所有 RenderNode 都说成「每次 UI
+握手就全量重新同步」。</p>
+<h2 data-number="6.2" id="jni原文13槽校验和拷贝"><span
+class="header-section-number">6.2</span> JNI原文：13槽校验和拷贝</h2>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">static</span> <span class="dt">int</span> android_view_ThreadedRenderer_syncAndDrawFrame<span class="op">(</span>JNIEnv<span class="op">*</span> env<span class="op">,</span> jobject clazz<span class="op">,</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                                                          jlong proxyPtr<span class="op">,</span> jlongArray frameInfo<span class="op">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                                                          jint frameInfoSize<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    LOG_ALWAYS_FATAL_IF<span class="op">(</span>frameInfoSize <span class="op">!=</span> UI_THREAD_FRAME_INFO_SIZE<span class="op">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;Mismatched size expectations, given </span><span class="sc">%d</span><span class="st"> expected </span><span class="sc">%zu</span><span class="st">&quot;</span><span class="op">,</span> frameInfoSize<span class="op">,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                        UI_THREAD_FRAME_INFO_SIZE<span class="op">);</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    RenderProxy<span class="op">*</span> proxy <span class="op">=</span> <span class="kw">reinterpret_cast</span><span class="op">&lt;</span>RenderProxy<span class="op">*&gt;(</span>proxyPtr<span class="op">);</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    env<span class="op">-&gt;</span>GetLongArrayRegion<span class="op">(</span>frameInfo<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> frameInfoSize<span class="op">,</span> proxy<span class="op">-&gt;</span>frameInfo<span class="op">());</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> proxy<span class="op">-&gt;</span>syncAndDrawFrame<span class="op">();</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Java数组长度是13，不是24；native后续再填同步、提交和完成槽。把旧版本的字段数量照抄到JNI层，会破坏这个明确校验。</p>
+<h2 data-number="6.3"
+id="drawframetask双放行先复制状态才允许ui复用任务"><span
+class="header-section-number">6.3</span>
+DrawFrameTask双放行：先复制状态，才允许UI复用任务</h2>
+<p><code>run</code> 先用 MODE_FULL 做同步，得到
+<code>canDrawThisFrame</code> 和 <code>canUnblockUiThread</code>
+两个结论。随后它把 context、callback
+等后续要用的东西移动到局部变量，并注明 this
+之后不再安全访问。原因在于：一旦提前放行，UI
+可能立刻发起下一次请求并复用这个 DrawFrameTask，RT
+后续就不能再假定任务字段还是本帧的数据。</p>
+<p><code>syncFrameState</code> 返回的 <code>info.prepareTextures</code>
+不是「整个 GPU 纹理上传已完成」。它在 MODE_FULL 下起初为
+true；SkiaDisplayList 会尝试把 mutable images 固定（pin）在 GPU
+缓存里，固定失败就把它置为 false 并 unpin
+已固定的图像，表示这一帧不能采用同样的提前放行条件。</p>
+<p>原文节选：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>info<span class="op">.</span>prepareTextures <span class="op">&amp;&amp;</span> <span class="op">!</span>info<span class="op">.</span>canvasContext<span class="op">.</span>pinImages<span class="op">(</span>mMutableImages<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">// In the event that pinning failed we prevent future pinImage calls for the</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// remainder of this tree traversal and also unpin any currently pinned images</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// to free up GPU resources.</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    info<span class="op">.</span>prepareTextures <span class="op">=</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    info<span class="op">.</span>canvasContext<span class="op">.</span>unpinImages<span class="op">();</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>下面是<strong>控制流伪代码</strong>，不当作源码原文：</p>
+<pre class="text"><code>run(frame):
+  info = TreeInfo(MODE_FULL)
+  early = syncFrameState(info)          // 返回prepareTextures
+  canDraw = !info.skippedFrameReason
+  copy_or_move_all_followup_state()
+  if early: unblockUiThread()
+  enqueue_frame_callback_work_if_any()
+  if canDraw: context.draw()
+  else: flush_uploads(); context.waitOnFences()
+  invoke_frameCompleteCallback_if_any()
+  if !early: unblockUiThread()
+  if hardwareBufferTarget: flush_and_invoke_render_callback()</code></pre>
+<p>延迟放行的原文位置：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>CC_UNLIKELY<span class="op">(</span>frameCompleteCallback<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>invoke<span class="op">(</span>frameCompleteCallback<span class="op">);</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>canUnblockUiThread<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    unblockUiThread<span class="op">();</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="diagram"
+data-caption="录制与握手：成功pin先放行，失败则RT收尾后放行">
+<pre class="mermaid">sequenceDiagram
+  participant U as UI线程
+  participant Q as RT WorkQueue
+  participant D as DrawFrameTask.run
+  participant C as CanvasContext
+  U-&gt;&gt;U: RecordingCanvas写staging
+  U-&gt;&gt;Q: syncAndDrawFrame&lt;br/&gt;拷13槽 + post(run)
+  U-&gt;&gt;U: signal.wait
+  Q-&gt;&gt;D: 执行
+  D-&gt;&gt;C: makeCurrent / TextureView / prepareTree
+  C-&gt;&gt;C: staging→正式树&lt;br/&gt;damage / animation / reserveNext
+  D-&gt;&gt;D: 拷出context与callback
+  alt prepareTextures=true
+    D--&gt;&gt;U: 提前unblock
+    Note over U,D: UI可录下一帧，RT不再访问可复用任务字段
+  else prepareTextures=false
+    Note over U,D: UI仍等本次RT消费收尾
+  end
+  alt 可画
+    D-&gt;&gt;C: draw / wait frame work / swap
+  else 跳帧
+    D-&gt;&gt;C: flushAndSubmit / wait frame work
+  end
+  D-&gt;&gt;D: frameCompleteCallback
+  opt 未提前放行
+    D--&gt;&gt;U: 延迟unblock
+  end
+  Note over U,C: 不保证GPU完成或displaypresent</pre>
+</div>
+<h2 data-number="6.4" id="syncresult与跳帧不是一个绘制成功布尔值"><span
+class="header-section-number">6.4</span>
+SyncResult与跳帧不是一个「绘制成功」布尔值</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>结果/原因</th>
+<th>含义</th>
+<th>上游通常要做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OK</td>
+<td>本次同步没有需特别上报的条件</td>
+<td>不代表present成功</td>
+</tr>
+<tr>
+<td>UIRedrawRequired</td>
+<td>动画/内容还需要UI重录</td>
+<td>安排新的invalidate/绘制</td>
+</tr>
+<tr>
+<td>LostSurfaceRewardIfFound</td>
+<td>没有可用输出目标</td>
+<td>重新检查窗口/Surface生命周期</td>
+</tr>
+<tr>
+<td>ContextIsStopped</td>
+<td>context停止等导致不可画</td>
+<td>不把它当GPU慢</td>
+</tr>
+<tr>
+<td>FrameDropped及skipped原因</td>
+<td>本次未按预期生产/绘制</td>
+<td>区分AlreadyDrawn、NoBuffer、NothingToDraw、停止或无目标</td>
+</tr>
+</tbody>
+</table>
+<p>即使跳帧，前面也可能已经上传或删除过纹理，所以 DFT
+不能什么都不做：它要 flush 已积累的 GPU 工作，并等本帧的 framework work
+结束，避免和下一帧重叠。frame callback、commit callback、complete
+callback 各在不同位置执行，光看调用名称不能当显示承诺。</p>
+<div class="callout danger">
+<p><strong>提前放行有两层边界</strong>：它不是在等
+GPU/present，但同步准备本身仍可能排在 RT 队列后面，包含
+makeCurrent、处理纹理或 reserveNext/dequeue 这些动作。所以看到 UI 卡在
+syncAndDrawFrame，不能直接下结论说「在等整帧
+GPU」，也不能说「完全没有下游背压」。应该去看
+SyncQueued→SyncStart、prepareTree 和 dequeue 的具体耗时。</p>
+</div>
+<p><span id="流程-3绘制与提交"></span></p>
+<p><span id="流程-3canvascontext.draw脏区-pipeline-swap"></span></p>
+<h1 data-number="7" id="流程-3canvascontext.draw九步"><span
+class="header-section-number">7</span> 流程
+3：CanvasContext.draw九步</h1>
+<h2 data-number="7.1" id="从dirty到swap的连续叙事"><span
+class="header-section-number">7.1</span> 从dirty到swap的连续叙事</h2>
+<p>CanvasContext 手里持有正式 RenderNodes、输出 Surface 和 swap
+history。draw 先从 DamageAccumulator 取出本帧
+dirty，判断这帧有没有必要生产。确实要画时，先拿到本次的 back
+buffer，再按尺寸、newSurface 和 bufferAge 把实际要重画的范围扩大。接下来
+Skia 消费正式树，GPU 工作 flush/submit 出去；本帧的 framework
+异步任务必须在 swap 前会合，帧身份也要在提交前写进 NativeWindow。</p>
+<p>swap 返回时，CPU 能知道的只是提交/错误处理阶段结束了。CanvasContext
+记录 dequeue/queue 耗时和 swap history，通知生产
+callback；统计要算完成，可能还得等 SurfaceStats。displaypresent
+的时间另从时间戳路径补读，旧 buffer 的 release 则走资源回程。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法/数据</th>
+<th>实際改动与顺序原因</th>
+<th>还没保证什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>DamageAccumulator.finish</code></td>
+<td>将树内本帧dirty投影/合并到窗口坐标</td>
+<td>没处理旧buffer缺失的历史</td>
+</tr>
+<tr>
+<td>2</td>
+<td>draw启用/空帧检查</td>
+<td>DrawingOff或NothingToDraw时flush、wait工作、通知未产buffer</td>
+<td>不进入swap也不能遗留callback等待</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>getFrame</code></td>
+<td>GL beginFrame或VK dequeueNextBuffer；可能消费已reserve buffer</td>
+<td>获得buffer不表示它已是最新内容</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>computeDirtyRect</code></td>
+<td>新surface/尺寸/age0全画；age&gt;1补历史；分离windowDirty/dirty</td>
+<td>实际dirty更大不等于屏幕damage也必须同样大</td>
+</tr>
+<tr>
+<td>5</td>
+<td>pipeline draw</td>
+<td>离屏layer更新、root节点/backdrop/content/overlay、flush提交</td>
+<td>GPU仍异步执行</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>waitOnFences</code></td>
+<td>等CommonPool frame-work futures，确保本帧回调/事务工作结束</td>
+<td>不是displaypresent或一般GPU fence</td>
+</tr>
+<tr>
+<td>7</td>
+<td>native frame timeline</td>
+<td>写frameNumber、vsyncId、inputEventId、start等</td>
+<td>给下游关联身份，不等于帧必可见</td>
+</tr>
+<tr>
+<td>8</td>
+<td>pipeline swapBuffers</td>
+<td>EGL或VK queue，处理ReliableSurface错误，更新history/耗时</td>
+<td>queue提交不保证SF接受/present</td>
+</tr>
+<tr>
+<td>9</td>
+<td>callback/metrics/hints</td>
+<td>didProduceBuffer、stats ring、完成回填和ADPF报告</td>
+<td>present/release还有独立回程</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="7.2"
+id="damageaccumulator与bufferage不能合并成一个概念"><span
+class="header-section-number">7.2</span>
+DamageAccumulator与bufferAge不能合并成一个概念</h2>
+<p>DamageAccumulator沿RenderNode变换栈把树内变化投影成窗口dirty。节点位置改变时，旧位置和新位置都可能损坏；重复遍历同节点可能保守扩大dirty。它回答的是「相对于上一个窗口画面，本帧哪里变了」。</p>
+<p>buffer队列给RT的则可能不是上帧那张buffer。bufferAge表示它的内容距当前提交历史有多老；即使本帧只改右上角，拿到三轮前的buffer还必须把中间两轮左侧和底部的改动补上。这个补损使用
+<code>CanvasContext.mSwapHistory</code> 保存的历史 damage，而不是重新把
+View 全树标 dirty。<code>bufferAge</code>
+给出需要补哪些历史帧，<code>mSwapHistory</code>
+提供那些帧对应的区域，两者配合而不替代当前树内的 DamageAccumulator。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>条件</th>
+<th>computeDirtyRect动作</th>
+<th>windowDirty与dirty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>viewport尺寸变化</td>
+<td>不信历史，整帧重画</td>
+<td>全窗口</td>
+</tr>
+<tr>
+<td>新Surface或age0</td>
+<td>无有效历史，整帧重画</td>
+<td>全窗口</td>
+</tr>
+<tr>
+<td>age1</td>
+<td>当前buffer就是上一提交内容</td>
+<td>当前dirty无需历史并集</td>
+</tr>
+<tr>
+<td>age&gt;1且历史充足</td>
+<td>合并age-1次历史damage</td>
+<td>windowDirty仍可只表示本帧屏幕变化；dirty更大</td>
+</tr>
+<tr>
+<td>age超过历史容量</td>
+<td>无法证明缺失内容，整帧重画</td>
+<td>实际重画全屏；当前屏幕damage可另保留</td>
+</tr>
+<tr>
+<td>dirty和窗口无交集/空值等保守路径</td>
+<td>视分支恢复整帧范围或跳空帧</td>
+<td>不能用空dirty简单代表「不用做任何工作」</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="7.2.1" id="一个具体bufferage例子"><span
+class="header-section-number">7.2.1</span> 一个具体bufferAge例子</h3>
+<table>
+<thead>
+<tr>
+<th>提交帧</th>
+<th>屏幕新变化</th>
+<th>当时windowDirty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F100</td>
+<td>左栏标题变化</td>
+<td>A</td>
+</tr>
+<tr>
+<td>F101</td>
+<td>中部图标变化</td>
+<td>B</td>
+</tr>
+<tr>
+<td>F102</td>
+<td>底部进度变化</td>
+<td>C</td>
+</tr>
+<tr>
+<td>F103</td>
+<td>右上时间变化</td>
+<td>D</td>
+</tr>
+</tbody>
+</table>
+<p>F103拿到一张内容停在F100后的buffer，假设age=3，则不能只画D，还要补B、C。实际dirty为D∪C∪B；屏幕相对F102真正的新变化仍是D。把历史补损范围直接当显示损坏会放大下游工作，反过来只用D画这张旧buffer会出现旧内容回闪。</p>
+<p>这里age是图形接口报告的缓存年龄，不是frameNumber简单相减；Surface重建、跳帧、swap错误都会影响历史有效性，不能只用UI调用计数自行推年龄。</p>
+<h2 data-number="7.3"
+id="glfbo0是当前窗口back-buffer不是屏幕帧缓冲"><span
+class="header-section-number">7.3</span> GL：FBO0是当前窗口back
+buffer，不是屏幕帧缓冲</h2>
+<p><code>SkiaOpenGLPipeline.getFrame</code> 通过
+<code>EglManager.beginFrame</code> 拿到 frame。draw 为窗口目标构造 FBO0
+的 Skia backend render target，格式按目标 color type 选择。这个 FBO0
+代表当前 EGLSurface 提供的 back buffer，不是 CPU 直接写显示设备的前台
+buffer。离屏 HardwareBuffer、录制 SKP 这类目标走例外分支。</p>
+<p>Skia 画完离屏 layer 和 root 树之后执行
+<code>FlushAndSubmit</code>。swap 调
+<code>EglManager.swapBuffers</code>，最终到
+<code>eglSwapBuffersWithDamageKHR</code>；窗口的 queueBuffer 由 EGL
+下面的 NativeWindow 通路完成。注意两点边界：HWUI 的 GL pipeline
+不会直接调 Vulkan 的 present 接口，也不能把 flush 解释成 GPU
+已经执行完。</p>
+<p>原文节选：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>EGLint rects<span class="op">[</span><span class="dv">4</span><span class="op">];</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>frame<span class="op">.</span>map<span class="op">(</span>screenDirty<span class="op">,</span> rects<span class="op">);</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>eglSwapBuffersWithDamageKHR<span class="op">(</span>mEglDisplay<span class="op">,</span> frame<span class="op">.</span>mSurface<span class="op">,</span> rects<span class="op">,</span> screenDirty<span class="op">.</span>isEmpty<span class="op">()</span> <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> <span class="dv">1</span><span class="op">);</span></span></code></pre></div>
+<p><code>Properties.waitForGpuCompletion</code>调试属性可在swap前增加完成等待，这属于显式调试例外，不是默认每帧glFinish语义。</p>
+<h2 data-number="7.4"
+id="vulkan显式dequeuegpu-semaphore导出fd显式queue"><span
+class="header-section-number">7.4</span> Vulkan：显式dequeue、GPU
+semaphore导出fd、显式queue</h2>
+<p><code>SkiaVulkanPipeline.getFrame</code> 调
+VulkanManager.dequeueNextBuffer；VulkanSurface 取得 ANativeWindowBuffer
+和 dequeue fence，再把它包装成可用的 Vk/Skia 目标。finishFrame 提交 GPU
+工作并导出 sync_fd。swap 把这个 fd 交给
+VulkanSurface.presentCurrentBuffer，这个函数实际调的是
+NativeWindow.queueBuffer。</p>
+<p>原文节选：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>VulkanSurface<span class="op">::</span>NativeBufferInfo<span class="op">&amp;</span> currentBuffer <span class="op">=</span> <span class="op">*</span>mCurrentBufferInfo<span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">// queueBuffer always closes fence, even on error</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> queuedFd <span class="op">=</span> <span class="op">(</span>semaphoreFd <span class="op">!=</span> <span class="op">-</span><span class="dv">1</span><span class="op">)</span> <span class="op">?</span> semaphoreFd <span class="op">:</span> currentBuffer<span class="op">.</span>dequeue_fence<span class="op">.</span>release<span class="op">();</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> err <span class="op">=</span> mNativeWindow<span class="op">-&gt;</span>queueBuffer<span class="op">(</span>mNativeWindow<span class="op">.</span>get<span class="op">(),</span> currentBuffer<span class="op">.</span>buffer<span class="op">.</span>get<span class="op">(),</span> queuedFd<span class="op">);</span></span></code></pre></div>
+<p>变量在 DrawResult 里叫 <code>presentFence</code>，但这只是
+HWUI/Vulkan 路径的局部命名：交给 queueBuffer 之后，它是<strong>这个
+buffer 的生产完成/acquire fence</strong>，SF/HWC
+读取前等它，不是显示端的 displaypresent
+fence。不能凭这个变量名就画成「RT 直接等 HWC
+present」的图；这条窗口路径也不能写成 <code>vkQueuePresentKHR</code>
+直接上屏。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>GL/Vulkan差异</th>
+<th>GL窗口</th>
+<th>Vulkan窗口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>buffer获取入口</td>
+<td>EglManager.beginFrame，EGL通路</td>
+<td>VulkanManager.dequeueNextBuffer/NativeWindow</td>
+</tr>
+<tr>
+<td>可用性同步</td>
+<td>EGL/NativeWindow管理相应buffer同步</td>
+<td>dequeue fd导入/等待，GPU工作导出sync_fd</td>
+</tr>
+<tr>
+<td>Skia提交</td>
+<td>FlushAndSubmit</td>
+<td>finishFrame flush/submit/semaphore</td>
+</tr>
+<tr>
+<td>queue入口</td>
+<td>EGL swap下面</td>
+<td>VulkanSurface显式queueBuffer</td>
+</tr>
+<tr>
+<td>下游</td>
+<td>客户端BBQ→Transaction→SF</td>
+<td>相同客户端BBQ→Transaction→SF</td>
+</tr>
+<tr>
+<td>不成立的简化</td>
+<td>FBO0不是最终显示前台</td>
+<td>名为presentFence不是displaypresent fence</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="7.5"
+id="framework-future-wait哪一类工作必须先结束"><span
+class="header-section-number">7.5</span> framework future
+wait：哪一类工作必须先结束</h2>
+<p>CanvasContext 通过 <code>enqueueFrameWork</code> 把函数送到
+CommonPool，把返回的 future 存进 mFrameFences。名字虽然叫 fence，但
+<code>waitOnFences</code> 实际调的是 future.get，等的是本帧 framework 的
+CPU 工作完成——例如帧回调和相关 Surface 事务工作，它们需要在 swap
+前会合。</p>
+<p>原文：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> CanvasContext<span class="op">::</span>waitOnFences<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>mFrameFences<span class="op">.</span>size<span class="op">())</span> <span class="op">{</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        ATRACE_CALL<span class="op">();</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span><span class="op">&amp;</span> fence <span class="op">:</span> mFrameFences<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>            fence<span class="op">.</span>get<span class="op">();</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        mFrameFences<span class="op">.</span>clear<span class="op">();</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>如果函数自身阻塞很久，RT
+draw后也会卡在这里；排障要找工作池任务，而不是按名字去找GPU
+fence。跳帧分支同样wait，防止下一帧覆盖本帧状态或callback还没结束。</p>
+<p><span id="流程-4回程与回收"></span></p>
+<p><span id="流程-4提交与回程buffer-sf-release"></span></p>
+<h1 data-number="8" id="流程-4blast提交与统计release双回程"><span
+class="header-section-number">8</span> 流程
+4：BLAST提交与统计、release双回程</h1>
+<h2 data-number="8.1"
+id="客户端buffer队列不是surfaceflinger里的旧消费队列"><span
+class="header-section-number">8.1</span>
+客户端buffer队列不是SurfaceFlinger里的旧消费队列</h2>
+<p>GL 或 Vulkan 完成本次 queueBuffer 之后，客户端 BQ 通知 BLAST 有
+BufferItem 可以取了。BLAST 手里已经有目标 SC、requested size、apply
+token、frame timeline 和 pending transaction。它 acquire 这个 item，把
+buffer、acquire
+fence、frameNumber、dataspace、HDR、crop/transform、surface
+damage、desired present time 这些信息整理好，然后调用
+<code>Transaction.setBuffer</code>。</p>
+<p>接下来 BLAST 合并那些按帧等待的 pending transactions。普通提交路径按
+apply token 异步 apply；同步 next transaction
+这类路径，则把这份事务交给同步会合者。还有一点容易误判：调用 queueBuffer
+的线程和 onFrameAvailable
+在正常同步通知路径上可能连续执行，但不能由此把所有
+listener/同步回调永远等同于 RenderThread，更不能把 BLAST 的 consumer
+想象成放在 SF 进程里。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>精确对象/入口</th>
+<th>改字段或创建物</th>
+<th>为什么这个阶段仍不等于present</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>ANativeWindow / BQ producer queueBuffer</td>
+<td>提交buffer和生产完成fd，分配/推进frameNumber</td>
+<td>GPU可能尚未完成，只提供fence</td>
+</tr>
+<tr>
+<td>2</td>
+<td>BBQ <code>onFrameAvailable</code></td>
+<td>更新frame available/同步等待状态</td>
+<td>pending sync或acquired额度可延后消费</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>acquireNextBufferLocked</code></td>
+<td>取BufferItem，放submitted映射，记录release identity</td>
+<td>buffer被客户端consumer持有，不是SF已显示</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Transaction.setBuffer</code></td>
+<td>BufferData携带GraphicBuffer、fence、frame/producer/release回调</td>
+<td>setter只组装状态</td>
+</tr>
+<tr>
+<td>5</td>
+<td>BBQ设置其他元数据</td>
+<td>crop、destination、transform、dataspace、damage、FrameTimeline</td>
+<td>几何和内容必须在同次会合</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>mergePendingTransactions</code></td>
+<td>合并需要本frame生效的状态</td>
+<td>仍可能交syncNextTransaction而非立即apply</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Transaction apply / SF TransactionHandler</td>
+<td>按token排队，ready后进入commit</td>
+<td>acquire/帧屏障/时序条件可延迟或丢弃</td>
+</tr>
+<tr>
+<td>8</td>
+<td>SF commit/latch/composite/present</td>
+<td>请求快照、Layer buffer状态、输出合成和显示</td>
+<td>分阶段执行，有显示/资源回程才知道后续结果</td>
+</tr>
+</tbody>
+</table>
+<p>BBQ的关键原文节选：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>t<span class="op">-&gt;</span>setBuffer<span class="op">(</span>mSurfaceControl<span class="op">,</span> buffer<span class="op">,</span> fence<span class="op">,</span> bufferItem<span class="op">.</span>mFrameNumber<span class="op">,</span> mProducerId<span class="op">,</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>             releaseBufferCallback<span class="op">,</span> dequeueTime<span class="op">);</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>t<span class="op">-&gt;</span>setDataspace<span class="op">(</span>mSurfaceControl<span class="op">,</span> <span class="kw">static_cast</span><span class="op">&lt;</span>ui<span class="op">::</span>Dataspace<span class="op">&gt;(</span>bufferItem<span class="op">.</span>mDataSpace<span class="op">));</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>t<span class="op">-&gt;</span>setHdrMetadata<span class="op">(</span>mSurfaceControl<span class="op">,</span> bufferItem<span class="op">.</span>mHdrMetadata<span class="op">);</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>t<span class="op">-&gt;</span>setSurfaceDamageRegion<span class="op">(</span>mSurfaceControl<span class="op">,</span> bufferItem<span class="op">.</span>mSurfaceDamage<span class="op">);</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>t<span class="op">-&gt;</span>addTransactionCompletedCallback<span class="op">(</span>makeTransactionCallbackThunk<span class="op">(),</span> <span class="kw">nullptr</span><span class="op">);</span></span></code></pre></div>
+<p>「BLAST 取代旧 queueBuffer」这句话容易误导。<strong>producer 依然
+queueBuffer</strong>，变的是 buffer 之后如何被消费、如何送给 SF：客户端
+BBQ 把 buffer 翻译成事务，不再让 SF 直接持有每个窗口的旧式 BQ
+consumer。它把同步和背压的一部分挪到了客户端，但消不掉所有队列等待。</p>
+<h2 data-number="8.2"
+id="两条回程统计告诉发生了什么release告诉何时能复用"><span
+class="header-section-number">8.2</span>
+两条回程：统计告诉发生了什么，release告诉何时能复用</h2>
+<div class="diagram"
+data-caption="BLAST提交与双回程：统计/呈现反馈和旧buffer资源回收">
+<pre class="mermaid">sequenceDiagram
+  participant R as RT / NativeWindow
+  participant B as BLASTBufferQueue
+  participant T as Transaction / SF队列
+  participant L as Layer / SF合成
+  participant H as HWC显示
+  participant M as CanvasContext统计
+  R-&gt;&gt;B: queueBuffer(buffer, acquireFD)
+  B-&gt;&gt;B: acquire BufferItem + submitted identity
+  B-&gt;&gt;T: setBuffer + geometry + frameTimeline
+  T-&gt;&gt;L: ready transaction commit / latch
+  T--&gt;&gt;B: transactionCommitted&lt;br/&gt;同步帧队列可继续，不等上屏
+  L-&gt;&gt;H: client/device合成后present
+  L--&gt;&gt;B: SurfaceControlStats&lt;br/&gt;acquire / latch / GPU / present等
+  B--&gt;&gt;M: stats按frameNumber + SC generation关联
+  M-&gt;&gt;M: FrameCompleted / GpuCompleted&lt;br/&gt;present时间另延迟读取
+  H--&gt;&gt;L: 旧buffer不再消费的release fence
+  L--&gt;&gt;B: release callback(旧buffer身份, fence)
+  B-&gt;&gt;B: releaseBuffer回BQ&lt;br/&gt;必要时暂留EGL release buffer
+  B--&gt;&gt;R: 后续dequeue可取得可复用buffer</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>里程碑</th>
+<th>精确含义</th>
+<th>不能拿来证明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>syncAndDrawFrame返回</td>
+<td>UI/RT本次握手结束</td>
+<td>GPU完成、SF接受、屏幕更新</td>
+</tr>
+<tr>
+<td>frame callback</td>
+<td>RT完成同步，告知本帧frame number/result</td>
+<td>新buffer必已产出或已present</td>
+</tr>
+<tr>
+<td>frame commit callback的didProduceBuffer</td>
+<td>本次swap生产结果通知</td>
+<td>buffer最终一定可见</td>
+</tr>
+<tr>
+<td>transactionCommitted</td>
+<td>SF接受/应用事务的提交阶段回执</td>
+<td>显示present或旧buffer可复用</td>
+</tr>
+<tr>
+<td>transactionCompleted/SurfaceStats</td>
+<td>后续事务/帧统计，可含latch/present/previous release</td>
+<td>每个输入buffer一定被显示；统计字段必须检查有效性</td>
+</tr>
+<tr>
+<td>acquire fence signal</td>
+<td>本buffer生产者工作结束，消费者可安全读</td>
+<td>屏幕已扫描显示</td>
+</tr>
+<tr>
+<td>displaypresent fence/time</td>
+<td>某输出合成帧的呈现里程碑</td>
+<td>所有相关buffer立即可复用</td>
+</tr>
+<tr>
+<td>release callback+fence</td>
+<td>指定旧buffer不再被消费者使用的同步依据</td>
+<td>它曾经显示过；drop也必须release</td>
+</tr>
+<tr>
+<td>future.get / RT队列fence</td>
+<td>framework任务或队列已处理</td>
+<td>GPU或displaypresent</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="8.2.1" id="回调不是同一个时间点的不同名字"><span
+class="header-section-number">8.2.1</span>
+回调不是同一个时间点的不同名字</h3>
+<p>BBQ 的 transactionCommitted 处理 mSyncedFrameNumbers，必要时 flush
+shadow queue，让同步后积压的内容继续走。transactionCallback 按匹配的
+SurfaceControl 取统计：latchTime &gt; 0 才更新相应 frame
+timestamps，同时可以更新 transform hint、corner radii
+这类反馈。releaseBufferCallback 按 ReleaseCallbackId 找到 submitted
+item，最后回到 BufferItemConsumer.releaseBuffer。</p>
+<p>EGL 客户端可能按当前最大 acquired buffer
+额度暂留几个已释放项，用来控制低刷新率下的延迟。所以「收到 release
+回调」和「立即回队列」不是无条件一对一。另外，某些旧 buffer 缺失的
+release 通知还能通过完成统计里的 previousReleaseFence 处理 stale
+项——不能简化成「每个 complete 释放当前 buffer」。</p>
+<h2 data-number="8.3" id="frameinfo完整24槽"><span
+class="header-section-number">8.3</span> FrameInfo完整24槽</h2>
+<p><code>graphics/FrameInfo.java</code>提供UI部分13槽，<code>hwui/FrameInfo.h</code>提供完整24槽。以下索引从0开始；13/24是<strong>数组长度</strong>，不是最后一个索引。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>槽</th>
+<th>名称</th>
+<th>类型/来源</th>
+<th>解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Flags</td>
+<td>元数据位</td>
+<td>首绘/窗口变化、RT动画等路径标记，不是时间</td>
+</tr>
+<tr>
+<td>1</td>
+<td>FrameTimelineVsyncId</td>
+<td>身份</td>
+<td>贯穿UI/RT/BLAST/SF的帧timeline关联</td>
+</tr>
+<tr>
+<td>2</td>
+<td>IntendedVsync</td>
+<td>时间戳</td>
+<td>原本目标vsync，未按UI迟到修正</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Vsync</td>
+<td>时间戳</td>
+<td>用于本轮UI动画等的调整后vsync</td>
+</tr>
+<tr>
+<td>4</td>
+<td>InputEventId</td>
+<td>身份</td>
+<td>触发/关联输入的ID，不是耗时</td>
+</tr>
+<tr>
+<td>5</td>
+<td>HandleInputStart</td>
+<td>时间戳</td>
+<td>UI输入处理开始</td>
+</tr>
+<tr>
+<td>6</td>
+<td>AnimationStart</td>
+<td>时间戳</td>
+<td>UI动画回调阶段开始</td>
+</tr>
+<tr>
+<td>7</td>
+<td>PerformTraversalsStart</td>
+<td>时间戳</td>
+<td>measure/layout/traversal阶段开始</td>
+</tr>
+<tr>
+<td>8</td>
+<td>DrawStart</td>
+<td>时间戳</td>
+<td>UI录制绘制阶段开始</td>
+</tr>
+<tr>
+<td>9</td>
+<td>FrameDeadline</td>
+<td>时间戳</td>
+<td>本帧需要准备完成的deadline</td>
+</tr>
+<tr>
+<td>10</td>
+<td>FrameStartTime</td>
+<td>时间戳</td>
+<td>实际帧工作开始时刻</td>
+</tr>
+<tr>
+<td>11</td>
+<td>FrameInterval</td>
+<td>时长</td>
+<td>当前帧间隔预算，不能恒写16.67ms</td>
+</tr>
+<tr>
+<td>12</td>
+<td>WorkloadTarget</td>
+<td>时长目标</td>
+<td>根据原deadline和intendedvsync的工作目标；UI数组最后一槽</td>
+</tr>
+<tr>
+<td>13</td>
+<td>SyncQueued</td>
+<td>时间戳</td>
+<td>UI将draw task排入RT前后的同步入队标记</td>
+</tr>
+<tr>
+<td>14</td>
+<td>SyncStart</td>
+<td>时间戳</td>
+<td>RT开始同步树状态</td>
+</tr>
+<tr>
+<td>15</td>
+<td>IssueDrawCommandsStart</td>
+<td>时间戳</td>
+<td>RT开始本帧绘制/发指令阶段</td>
+</tr>
+<tr>
+<td>16</td>
+<td>SwapBuffers</td>
+<td>时间戳</td>
+<td>进入swap阶段的统计标记</td>
+</tr>
+<tr>
+<td>17</td>
+<td>FrameCompleted</td>
+<td>时间戳</td>
+<td>HWUI完成定义，按GPU与swap完成合成回填</td>
+</tr>
+<tr>
+<td>18</td>
+<td>DequeueBufferDuration</td>
+<td>时长</td>
+<td>本帧计入的dequeue耗时，可能过滤帧前预取</td>
+</tr>
+<tr>
+<td>19</td>
+<td>QueueBufferDuration</td>
+<td>时长</td>
+<td>NativeWindow最近queue阶段耗时</td>
+</tr>
+<tr>
+<td>20</td>
+<td>GpuCompleted</td>
+<td>时间戳</td>
+<td>GPU统计完成时间，至少不早于command submission</td>
+</tr>
+<tr>
+<td>21</td>
+<td>SwapBuffersCompleted</td>
+<td>时间戳</td>
+<td>CPU swap阶段返回后的标记</td>
+</tr>
+<tr>
+<td>22</td>
+<td>DisplayPresentTime</td>
+<td>时间戳</td>
+<td>延迟从NativeWindow frame timestamps读取的present信息</td>
+</tr>
+<tr>
+<td>23</td>
+<td>CommandSubmissionCompleted</td>
+<td>时间戳</td>
+<td>命令提交结束，GL未知时可用相应fallback</td>
+</tr>
+</tbody>
+</table>
+<p>UI首段包含
+flags和ID，不是13个时间戳；完整24槽也包含duration，不能把每个槽都当绝对时刻相减。Native
+JNI校验的是UI13槽，FrameMetrics内部timing data则与完整24槽对应。</p>
+<h2 data-number="8.4" id="gpu完成与framecompleted两条公式"><span
+class="header-section-number">8.4</span>
+GPU完成与FrameCompleted：两条公式</h2>
+<p>CanvasContext 注册 SurfaceStats listener 时会捕获 SurfaceControl 的
+generation。统计回来后，按 frameNumber 加 generation 去 ring 里找对应的
+FrameInfo；旧 Surface 的回调不能填到新 Surface 同帧号的记录上。</p>
+<p><code>stats.acquireTimeOrFence</code>
+可能已经是生产完成时间，也可能因为 latch 时 fence 还没 signal 而仍是一个
+Fence。统计回调会在必要的时候等这个 acquire fence、读 signal
+time，再更新指标。注意这是<strong>统计回调路径上的等待</strong>，不是 RT
+默认在 draw 末尾同步等所有 GPU。</p>
+<p>原文节选：</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>frameInfo<span class="op">-&gt;</span>set<span class="op">(</span>FrameInfoIndex<span class="op">::</span>FrameCompleted<span class="op">)</span> <span class="op">=</span> <span class="bu">std::</span>max<span class="op">(</span>gpuCompleteTime<span class="op">,</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>        frameInfo<span class="op">-&gt;</span>get<span class="op">(</span>FrameInfoIndex<span class="op">::</span>SwapBuffersCompleted<span class="op">));</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>frameInfo<span class="op">-&gt;</span>set<span class="op">(</span>FrameInfoIndex<span class="op">::</span>GpuCompleted<span class="op">)</span> <span class="op">=</span> <span class="bu">std::</span>max<span class="op">(</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        gpuCompleteTime<span class="op">,</span> frameInfo<span class="op">-&gt;</span>get<span class="op">(</span>FrameInfoIndex<span class="op">::</span>CommandSubmissionCompleted<span class="op">));</span></span></code></pre></div>
+<p>两条公式保证统计完成不早于相关CPU提交阶段。FrameCompleted不是HWC
+displaypresent时间。没有预期SurfaceStats的输出路径会直接markFrameCompleted，并把GpuCompleted填成这个CPU标记；该fallback不能作为真实GPU
+fence测量来解释。</p>
+<p>DisplayPresentTime另外通过<code>reportMetricsWithPresentTime</code>、<code>native_window_get_frame_timestamps</code>延迟读取较早几帧的数据。当前最后一帧可能还没补齐、时间戳可能暂不可用，不能因为ring某项零/负值就断言该帧永不上屏。</p>
+<h2 data-number="8.5" id="framemetrics公开指标与端点"><span
+class="header-section-number">8.5</span> FrameMetrics公开指标与端点</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>指标</th>
+<th>端点/含义</th>
+<th>排障时的解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UNKNOWN_DELAY_DURATION</td>
+<td>IntendedVsync→HandleInputStart</td>
+<td>UI调度/队列延迟，不只输入处理</td>
+</tr>
+<tr>
+<td>INPUT_HANDLING_DURATION</td>
+<td>HandleInputStart→AnimationStart</td>
+<td>输入阶段</td>
+</tr>
+<tr>
+<td>ANIMATION_DURATION</td>
+<td>AnimationStart→PerformTraversalsStart</td>
+<td>UI动画阶段，不是全部RT动画</td>
+</tr>
+<tr>
+<td>LAYOUT_MEASURE_DURATION</td>
+<td>PerformTraversalsStart→DrawStart</td>
+<td>UI布局/测量</td>
+</tr>
+<tr>
+<td>DRAW_DURATION</td>
+<td>DrawStart→SyncQueued</td>
+<td>主要UI录制成本，不是GPU像素时间</td>
+</tr>
+<tr>
+<td>SYNC_DURATION</td>
+<td>SyncStart→IssueDrawCommandsStart</td>
+<td>RT同步准备；不包含完整SyncQueued排队等待</td>
+</tr>
+<tr>
+<td>COMMAND_ISSUE_DURATION</td>
+<td>IssueDrawCommandsStart→SwapBuffers</td>
+<td>RT命令发出阶段，含相应CPU工作</td>
+</tr>
+<tr>
+<td>SWAP_BUFFERS_DURATION</td>
+<td>SwapBuffers→SwapBuffersCompleted</td>
+<td>CPU swap通路；不等于displaypresent延迟</td>
+</tr>
+<tr>
+<td>TOTAL_DURATION</td>
+<td>IntendedVsync→FrameCompleted</td>
+<td>HWUI统计总长，不是任意屏幕端到端输入延迟</td>
+</tr>
+<tr>
+<td>GPU_DURATION</td>
+<td>CommandSubmissionCompleted→GpuCompleted</td>
+<td>统计GPU段；fallback/可用性需注意</td>
+</tr>
+<tr>
+<td>DEADLINE</td>
+<td>IntendedVsync→FrameDeadline</td>
+<td>当前帧预算，不固定60Hz</td>
+</tr>
+<tr>
+<td>FIRST_DRAW_FRAME</td>
+<td>Flags派生布尔值</td>
+<td>首绘应单独分组</td>
+</tr>
+<tr>
+<td>INTENDED_VSYNC_TIMESTAMP / VSYNC_TIMESTAMP</td>
+<td>相应时间戳</td>
+<td>对齐调度与动画时间</td>
+</tr>
+<tr>
+<td>FRAME_TIMELINE_VSYNC_ID</td>
+<td>timeline身份</td>
+<td>当前API/flag支持时用于跨进程关联，不能假定所有版本可取</td>
+</tr>
+</tbody>
+</table>
+<p>各metric是定义端点之间的时间差，不能把所有duration简单相加后要求等于TOTAL：RT排队、异步执行、overlap和端点含义不同。</p>
+<h1 data-number="9" id="与wms和窗口生命周期的八组交互"><span
+class="header-section-number">9</span>
+与WMS和窗口生命周期的八组交互</h1>
+<p>RenderThread只是内容生产的一段，窗口能否切换显示还取决于WMS、BBQ和同步组。下面每组都从已有对象到调用、状态变化和未保证事项连续看。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>交互</th>
+<th>入口/状态</th>
+<th>发生什么及排序原因</th>
+<th>尚未保证</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Surface/BBQ generation</td>
+<td>VRI <code>updateBlastSurfaceIfNeeded</code>、renderer
+setSurfaceControl</td>
+<td>同SC更新队列大小/格式；SC替换则重建BBQ并transferSurface，统计generation改变</td>
+<td>老回调不能填新帧；内容仍需新buffer</td>
+</tr>
+<tr>
+<td>2. resize与frame</td>
+<td>relayout返回新SurfaceSize/transform hint，BBQ update</td>
+<td>目标尺寸先更新；生产者按新尺寸绘制，crop/destination随buffer关联</td>
+<td>WMS收到尺寸不等于app已画完新尺寸</td>
+</tr>
+<tr>
+<td>3. finishDrawing与allDrawn</td>
+<td>VRI <code>reportDrawFinished</code>→WindowSession→WindowState</td>
+<td>draw完成报告携带postdraw事务/seq，WMS判断相关窗口ready/allDrawn</td>
+<td>allDrawn不是GPU/屏幕present fence</td>
+</tr>
+<tr>
+<td>4. 同步组/转场</td>
+<td>BBQ
+syncNextTransaction、SurfaceSyncGroup/BLASTSyncEngine相关会合</td>
+<td>把各窗口buffer和leash/几何状态收集后统一提交</td>
+<td>超时或未产buffer需fallback，事务原子不保证视觉同步无限等待</td>
+</tr>
+<tr>
+<td>5. 帧率投票</td>
+<td>View/VRI preferred rate与category→SC事务</td>
+<td>根据View有效投票汇总到窗口、再给SF选择刷新率</td>
+<td>vote不是强制硬件立即切Hz，也不保证app能按投票速度生产</td>
+</tr>
+<tr>
+<td>6. ADPF hints</td>
+<td>CanvasContext HintSessionWrapper</td>
+<td>用WorkloadTarget设置目标，扣除部分dequeue/idle/syncdelay后报告actual
+work</td>
+<td>电源性能提示不是渲染deadline保证</td>
+</tr>
+<tr>
+<td>7. ReliableSurface</td>
+<td>ANativeWindow interceptor/reserveNext/error</td>
+<td>可预取buffer、截获错误并fallback，CanvasContext处理TIMED_OUT等</td>
+<td>fallback成功不表示屏幕拿到了新内容</td>
+</tr>
+<tr>
+<td>8. SurfaceView/透明几何</td>
+<td>VRI pending draw事务、frame work、rootopaque/clip</td>
+<td>独立Surface位置与宿主帧会合；圆角自画需透明清屏与声明</td>
+<td>普通outline不自动裁独立Surface，见06</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="9.1" id="generation与resize不要仅看对象变量名"><span
+class="header-section-number">9.1</span>
+generation与resize：不要仅看对象变量名</h2>
+<p>VRI 的 mSurface 这个 Java 对象可以一直不变，但
+<code>transferFrom</code> 会换掉它内部的 producer 和 generation。如果
+BBQ 绑定的 SC 没变，VRI 就尽量只 update 大小/格式，避免不必要的 EGL
+资源重建；SC 变了，则 destroy 旧 BBQ、创建新队列、设置同一个 VRI 稳定
+apply token，再 transfer 新 Surface。</p>
+<p>renderer 的 SurfaceControl generation 用来匹配 SurfaceStats；而
+VRI、Surface、CanvasContext
+各有自己的生命周期标记。不能把它们合成一个万能 generation，也不能只按
+window title 和 frameNumber 把旧新日志拼在一起。另外 resize 可能让
+bufferAge 失效、强制全重绘；queue 大小和 destination
+的更新应该核对是同一帧。</p>
+<h2 data-number="9.2" id="alldrawn与同步为什么新窗口先隐藏再会合"><span
+class="header-section-number">9.2</span>
+allDrawn与同步：为什么新窗口先隐藏、再会合</h2>
+<p>WMS 可以先建好 Surface/层级，然后等内容 ready。VRI 画完后报告
+finishDrawing，WMS 据此更新绘制状态、同步序号和 Activity 相关的
+allDrawn。Shell 转场通常还要收集 sync
+transaction，再决定什么时候展示窗口或给 leash
+做动画。这样就不会把没有新内容的窗口裸露出来；但每个阶段只提供自己的
+ready 语义。</p>
+<p>所以「app 首次 draw 调用了」不等于「WMS 已
+allDrawn」，「allDrawn」也不等于「新 buffer 已经
+present」。起始窗撤掉、动画结束、真实内容首帧、释放旧
+buffer，可以发生在不同时刻；具体收尾要看 Transition 主链。</p>
+<h2 data-number="9.3" id="帧率投票与adpf两个反馈控制面"><span
+class="header-section-number">9.3</span>
+帧率投票与ADPF：两个反馈控制面</h2>
+<p>VRI 从 View 树汇总 requested frame rate/category，经 SC 事务告诉 SF
+内容偏好。SF
+还要结合显示支持、其他窗口投票和策略来选刷新率；这个投票不会让业务自动多调一次
+invalidate。尤其视频 24/30fps 内容可以在较高 Hz
+的显示上重复呈现——同一个窗口的 RT 生产率和显示刷新率不是一个数。</p>
+<p>ADPF 是另一回事，它是 CPU/GPU 的性能提示。CanvasContext 把
+WorkloadTarget 送给 HintSessionWrapper，再用实际 duration 减去
+idle/dequeue
+这些等待时间，得出工作量报告。它要区分「真正计算重」和「在等下游」两种情况，还要管理
+WebView/functor 相关线程的提示。不要把提升性能 hint 当成修复 buffer
+队列/同步逻辑错误的手段。</p>
+<h1 data-number="10" id="reliablesurface缓存与超时"><span
+class="header-section-number">10</span> ReliableSurface、缓存与超时</h1>
+<h2 data-number="10.1"
+id="reservenext让dequeue背压可能出现在同步阶段"><span
+class="header-section-number">10.1</span>
+reserveNext让dequeue背压可能出现在同步阶段</h2>
+<p>CanvasContext.prepareTree 在判断本 vsync 是否已画过之后，可以调用
+ReliableSurface.reserveNext 提前 dequeue 一个 buffer。之后 GL/VK 取
+frame 时就能消费这个 reserve 项。所以 <code>DequeueBufferDuration</code>
+和 trace 里 dequeue 出现的位置，不一定在 pipeline draw 的开头。</p>
+<p>当前 setSurface 在 enableTimeout 条件下设置 4000ms 的 dequeue
+超时。这个值是当前实现的错误恢复参数，不是应用能接受的帧预算，更不能写成「RT
+每帧可以等 4 秒」。prepareTree 遇到 TIMED_OUT
+会保留恢复机会；其他不可恢复错误可以放弃 Surface。swap
+后的错误检查也可能安排下一个 callback，并把 history 记成 full
+damage。</p>
+<h2 data-number="10.2" id="fallback并不保证新画面提交"><span
+class="header-section-number">10.2</span>
+fallback并不保证新画面提交</h2>
+<p>ReliableSurface 会拦截 dequeue：底层失败时它可以给一个 fallback
+buffer，让驱动调用路径不至于一遇错误就崩。queue 这个 fallback buffer
+时会被识别并处理 fd，不会把它当正常窗口内容提交，同时记录/传递错误给
+CanvasContext 收尾。于是「pipeline 跑完并返回」和「正常 buffer 到达
+SF」仍然不是同一件事。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>错误/状态</th>
+<th>当前处理方向</th>
+<th>排障证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reserveNext已有reserved项</td>
+<td>避免重复reserve/提示</td>
+<td>是否上一帧没消费/清理</td>
+</tr>
+<tr>
+<td>dequeue底层错误</td>
+<td>interceptor fallback并记录</td>
+<td>原始错误码、fallback是否被识别</td>
+</tr>
+<tr>
+<td>TIMED_OUT</td>
+<td>可保留Surface并重试，补full history</td>
+<td>下游release、acquired数、队列等待</td>
+</tr>
+<tr>
+<td>Surface失效/其他严重错误</td>
+<td>放弃当前Surface并等待重建</td>
+<td>VRI/BBQ/SC生命周期和generation</td>
+</tr>
+<tr>
+<td>empty frame</td>
+<td>flush资源工作并通知未产buffer</td>
+<td>callback为何未等新像素</td>
+</tr>
+<tr>
+<td>context/device lost</td>
+<td>错误处理与fatal路径依具体状态</td>
+<td>不按普通慢帧修复</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="10.3" id="缓存分层不要只说gpu缓存"><span
+class="header-section-number">10.3</span>
+缓存分层：不要只说「GPU缓存」</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>缓存/历史</th>
+<th>保存什么</th>
+<th>命中收益</th>
+<th>失效或压力代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>View/RenderNode display list</td>
+<td>绘图命令和子节点引用</td>
+<td>UI少重录静态内容</td>
+<td>dirty/layout变化需重录</td>
+</tr>
+<tr>
+<td>正式树属性</td>
+<td>RT可消费状态</td>
+<td>RT-only复用并推进属性动画</td>
+<td>需UI语义的新内容不能凭它生成</td>
+</tr>
+<tr>
+<td>mutable image GPU pin/cache</td>
+<td>本帧稳定图像资源</td>
+<td>满足提前UI放行条件</td>
+<td>pin失败延迟放行并释放pin</td>
+</tr>
+<tr>
+<td>Skia纹理/资源</td>
+<td>图像、glyph、shader等</td>
+<td>少上传/编译</td>
+<td>cache压力、设备context变动</td>
+</tr>
+<tr>
+<td>HWUI离屏layer</td>
+<td>RenderNode硬件层内容</td>
+<td>部分动画复用绘制结果</td>
+<td>额外目标与带宽，更新可能扩大dirty</td>
+</tr>
+<tr>
+<td>EGL/VK交换链buffer</td>
+<td>可复用像素存储</td>
+<td>避免每帧分配</td>
+<td>age0/newSurface全画，queue/release背压</td>
+</tr>
+<tr>
+<td>swap history</td>
+<td>历史window damage/时刻</td>
+<td>bufferAge补损</td>
+<td>超出历史则全画</td>
+</tr>
+<tr>
+<td>FrameInfo/metrics ring</td>
+<td>近期帧身份和时间</td>
+<td>异步SurfaceStats匹配</td>
+<td>过期/旧generation回调无法再匹配</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="10.4" id="性能分析要按等待边界切开"><span
+class="header-section-number">10.4</span> 性能分析要按等待边界切开</h2>
+<ul>
+<li><strong>UI慢</strong>：input/animation/layout/draw录制重，先看View树与重录，不先归罪SF。</li>
+<li><strong>RT排队慢</strong>：SyncQueued→SyncStart大，可能同进程另窗口/WebView工作挡住；shared
+RT有价值也有串行竞争。</li>
+<li><strong>同步准备慢</strong>：pin/TextureView/正式树遍历、reserveNext，可能把背压传回UI。</li>
+<li><strong>命令段慢</strong>：离屏layer、shader、复杂路径、frame-work
+future，不能只看GPU。</li>
+<li><strong>swap/dequeue慢</strong>：看acquired额度、release、SF/HWC消费速度和队列同步，不是提高CPU必能解决。</li>
+<li><strong>GPU慢</strong>：看真实fence/SurfaceStats、overdraw和带宽，避免用无statsfallback误测。</li>
+<li><strong>present晚</strong>：看SF
+ready/latch、合成类型、显示timeline，HWUI
+FrameCompleted无法独自解释。</li>
+</ul>
+<p>高刷新率使预算缩小，不能恒用16.67ms判断所有帧。首绘包含资源准备、窗口创建和特殊flags，应该与稳定动画分组；单一平均值还会掩盖resize、surface重建和队列超时。</p>
+<h1 data-number="11" id="api典型用法与适用场景"><span
+class="header-section-number">11</span> API、典型用法与适用场景</h1>
+<h2 data-number="11.1" id="api速查"><span
+class="header-section-number">11.1</span> API速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+<th>使用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>View <code>invalidate</code></td>
+<td>使绘制内容需要更新</td>
+<td>不等于立即queue新buffer</td>
+</tr>
+<tr>
+<td>View <code>requestLayout</code></td>
+<td>请求布局</td>
+<td>不应作为纯动画每帧万能刷新，布局不变也可能无几何事务</td>
+</tr>
+<tr>
+<td><code>Choreographer.postFrameCallback</code></td>
+<td>按app-vsync安排业务帧回调</td>
+<td>内部五档回调顺序不是业务任意调度接口</td>
+</tr>
+<tr>
+<td><code>HardwareRenderer.syncAndDrawFrame</code></td>
+<td>同步帧输入并请求RT绘制</td>
+<td>握手结果不是GPU/present</td>
+</tr>
+<tr>
+<td><code>FrameRenderRequest.syncAndDraw</code></td>
+<td>一次渲染请求包装</td>
+<td>HardwareBuffer/窗口等输出语义不同</td>
+</tr>
+<tr>
+<td><code>FrameRenderRequest.setWaitForPresent</code></td>
+<td>包装层追加renderer fence</td>
+<td>当前RenderProxy
+fence是RT队列空任务屏障，不是真displaypresent保证</td>
+</tr>
+<tr>
+<td><code>Window.addOnFrameMetricsAvailableListener</code></td>
+<td>接收HWUI指标</td>
+<td>callback对象可复用，需要快照；注意dropCount</td>
+</tr>
+<tr>
+<td><code>View.setRequestedFrameRate(float)</code></td>
+<td>内容帧率偏好</td>
+<td>Android16相关flag/API条件；单参数，不是强制实际Hz</td>
+</tr>
+<tr>
+<td><code>Surface.setFrameRate</code></td>
+<td>原生Surface生产者帧率偏好</td>
+<td>与View投票不同层级，不能混签名</td>
+</tr>
+<tr>
+<td><code>RenderNode</code> recording/属性</td>
+<td>录制/设置可由renderer消费内容</td>
+<td>app直接使用时仍须合法渲染目标，不对应独立SF层</td>
+</tr>
+<tr>
+<td><code>HardwareRenderer.fence</code></td>
+<td>等RT队列已排工作处理</td>
+<td>不是通用GPU completion或present fence</td>
+</tr>
+</tbody>
+</table>
+<p>原文证明当前RenderProxy.fence的边界：</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> RenderProxy<span class="op">::</span>fence<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    mRenderThread<span class="op">.</span>queue<span class="op">().</span>runSync<span class="op">([]()</span> <span class="op">{});</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-number="11.2" id="示例一framemetrics监听快照和清理"><span
+class="header-section-number">11.2</span>
+示例一：FrameMetrics监听、快照和清理</h2>
+<p>以下为公共窗口监听示例（生命周期片段，需放在Activity并保留成员）：</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">final</span> HandlerThread metricsThread <span class="op">=</span> <span class="kw">new</span> <span class="fu">HandlerThread</span><span class="op">(</span><span class="st">&quot;FrameMetrics&quot;</span><span class="op">);</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">Window</span><span class="op">.</span><span class="fu">OnFrameMetricsAvailableListener</span> metricsListener<span class="op">;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">startMetrics</span><span class="op">(</span><span class="bu">Window</span> window<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    metricsThread<span class="op">.</span><span class="fu">start</span><span class="op">();</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Handler</span> handler <span class="op">=</span> <span class="kw">new</span> <span class="bu">Handler</span><span class="op">(</span>metricsThread<span class="op">.</span><span class="fu">getLooper</span><span class="op">());</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    metricsListener <span class="op">=</span> <span class="op">(</span>w<span class="op">,</span> metrics<span class="op">,</span> dropped<span class="op">)</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        FrameMetrics snapshot <span class="op">=</span> <span class="kw">new</span> <span class="fu">FrameMetrics</span><span class="op">(</span>metrics<span class="op">);</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> total <span class="op">=</span> snapshot<span class="op">.</span><span class="fu">getMetric</span><span class="op">(</span>FrameMetrics<span class="op">.</span><span class="fu">TOTAL_DURATION</span><span class="op">);</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> draw <span class="op">=</span> snapshot<span class="op">.</span><span class="fu">getMetric</span><span class="op">(</span>FrameMetrics<span class="op">.</span><span class="fu">DRAW_DURATION</span><span class="op">);</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> sync <span class="op">=</span> snapshot<span class="op">.</span><span class="fu">getMetric</span><span class="op">(</span>FrameMetrics<span class="op">.</span><span class="fu">SYNC_DURATION</span><span class="op">);</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> gpu <span class="op">=</span> snapshot<span class="op">.</span><span class="fu">getMetric</span><span class="op">(</span>FrameMetrics<span class="op">.</span><span class="fu">GPU_DURATION</span><span class="op">);</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> deadline <span class="op">=</span> snapshot<span class="op">.</span><span class="fu">getMetric</span><span class="op">(</span>FrameMetrics<span class="op">.</span><span class="fu">DEADLINE</span><span class="op">);</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        Log<span class="op">.</span><span class="fu">d</span><span class="op">(</span><span class="st">&quot;Frames&quot;</span><span class="op">,</span> <span class="st">&quot;total=&quot;</span> <span class="op">+</span> total <span class="op">+</span> <span class="st">&quot; draw=&quot;</span> <span class="op">+</span> draw</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> <span class="st">&quot; sync=&quot;</span> <span class="op">+</span> sync <span class="op">+</span> <span class="st">&quot; gpu=&quot;</span> <span class="op">+</span> gpu</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> <span class="st">&quot; budget=&quot;</span> <span class="op">+</span> deadline <span class="op">+</span> <span class="st">&quot; dropped=&quot;</span> <span class="op">+</span> dropped<span class="op">);</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">};</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    window<span class="op">.</span><span class="fu">addOnFrameMetricsAvailableListener</span><span class="op">(</span>metricsListener<span class="op">,</span> handler<span class="op">);</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>清理片段：</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">stopMetrics</span><span class="op">(</span><span class="bu">Window</span> window<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>metricsListener <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        window<span class="op">.</span><span class="fu">removeOnFrameMetricsAvailableListener</span><span class="op">(</span>metricsListener<span class="op">);</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        metricsListener <span class="op">=</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    metricsThread<span class="op">.</span><span class="fu">quitSafely</span><span class="op">();</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>示例线程只创建和启动一次；同一个 HandlerThread 退出后不能再
+start，真实生命周期里要么重新建实例，要么用持续存活的执行器。监听回调里应该快照并快速记录，不要做磁盘大写入或长计算，否则会产生
+dropCount。纳秒值要转成毫秒再展示；-1
+和不可用值不能当真实耗时。FIRST_DRAW_FRAME、resize 和 surface generation
+应该单列出来，再和 FrameTimeline/SF trace 对齐看。</p>
+<h3 data-number="11.2.1" id="一个指标推演而不是伪造实测"><span
+class="header-section-number">11.2.1</span>
+一个指标推演，而不是伪造实测</h3>
+<p>假设某个稳定帧 DrawDuration 很小，但 SyncQueued→SyncStart
+很大——不能说「View 画得慢」，应该去查同进程的 RT 队列竞争。若
+SyncDuration 大且 reserveNext 长，说明同步里混着 buffer 背压。若 CPU
+段短但真实 GPU 完成晚，去查 GPU 负载；若 FrameCompleted 正常而 present
+晚，就转去查 SF/HWC timeline。按这个顺序查，可以避免把所有延迟都归到
+TOTAL_DURATION 的一条柱子上。</p>
+<h2 data-number="11.3" id="示例二view单参数帧率偏好"><span
+class="header-section-number">11.3</span>
+示例二：View单参数帧率偏好</h2>
+<p>下面使用Android16对应API/flag条件下的单参数形式：</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 内容持续按60fps更新时提出偏好；仍要自行安排内容更新。</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>animationView<span class="op">.</span><span class="fu">setRequestedFrameRate</span><span class="op">(</span><span class="fl">60f</span><span class="op">);</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="co">// 内容停止持续更新后撤回显式偏好。</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>animationView<span class="op">.</span><span class="fu">setRequestedFrameRate</span><span class="op">(</span><span class="fl">0f</span><span class="op">);</span></span></code></pre></div>
+<p>不要误写成 View 去调 Surface 的三参数签名。设置这个偏好不会自动启动
+RenderThread 动画，也不保证显示会切到 60Hz；VRI 汇总、SC 事务和 SF
+显示策略都还在后面。低帧率视频、多窗口不同投票和显示能力冲突，需要放在一起联合判断。</p>
+<h2 data-number="11.4" id="适用与替代"><span
+class="header-section-number">11.4</span> 适用与替代</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>当前链路为什么适合</th>
+<th>真实使用者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通硬件加速窗口</td>
+<td>View录制与GPU提交解耦</td>
+<td>VRI/ThreadedRenderer</td>
+</tr>
+<tr>
+<td>已同步属性动画</td>
+<td>RT-only可推进，不必重跑View布局</td>
+<td>CanvasContext.prepareAndDraw/AnimationContext</td>
+</tr>
+<tr>
+<td>SurfaceView同步几何</td>
+<td>独立内容与宿主帧状态会合</td>
+<td>VRI pending draw事务和SV位置监听</td>
+</tr>
+<tr>
+<td>多窗口同进程</td>
+<td>共享设备和RT缓存</td>
+<td>RenderThread单例+多个CanvasContext</td>
+</tr>
+<tr>
+<td>窗口resize/转场</td>
+<td>BLAST同步buffer与几何</td>
+<td>VRI BBQ/WM同步组</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>不适用目标</th>
+<th>原因</th>
+<th>替代路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>媒体解码直接生产Surface</td>
+<td>不需要View display list</td>
+<td>解码器/Surface producer，仍可使用BQ/BLAST下游</td>
+</tr>
+<tr>
+<td>CPU软件Canvas</td>
+<td>本篇HWUI硬件录制/RT不全适用</td>
+<td>软件绘制与对应Surface通路</td>
+</tr>
+<tr>
+<td>任意业务逻辑后台化</td>
+<td>RT不执行任意View语义</td>
+<td>Worker/业务线程，UI更新仍回主线程</td>
+</tr>
+<tr>
+<td>证明像素已上屏</td>
+<td>sync返回/RT队列fence不提供此保证</td>
+<td>使用有效display/frame timestamps与SF/HWC fence</td>
+</tr>
+<tr>
+<td>每个View独立合成</td>
+<td>RenderNode不是SF Layer</td>
+<td>确有独立表面需要时用SurfaceView/SC，承担对应成本</td>
+</tr>
+</tbody>
+</table>
+<p><span id="常见坑"></span></p>
+<h1 data-number="12" id="常见坑与排查"><span
+class="header-section-number">12</span> 常见坑与排查</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>可能误判</th>
+<th>正确核对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>找不到issueDrawCommand/DispSync</td>
+<td>当前源码缺功能</td>
+<td>A16使用Skia
+RenderNodeDrawable、RenderThread/AChoreographer/TimeLord</td>
+</tr>
+<tr>
+<td>UI空闲但掉帧</td>
+<td>UI没任务就不该jank</td>
+<td>RT队列、GPU、dequeue、frame work与SFpresent</td>
+</tr>
+<tr>
+<td>UI卡syncAndDrawFrame</td>
+<td>一定在等整帧GPU</td>
+<td>排队/prepareTree/pin/TextureView/reserveNext及双放行条件</td>
+</tr>
+<tr>
+<td>修改View后RT-only没显示</td>
+<td>RT应实时读View</td>
+<td>staging只有FULL同步，安排UI绘制</td>
+</tr>
+<tr>
+<td>改alpha动画顺畅但改文本卡</td>
+<td>所有动画同样可RT</td>
+<td>文本需要UI重录，属性动画可复用正式内容</td>
+</tr>
+<tr>
+<td>回闪旧区域</td>
+<td>display list没更新</td>
+<td>核bufferAge历史union与newSurface/尺寸失效</td>
+</tr>
+<tr>
+<td>waitOnFences很长</td>
+<td>一定是GPU fence</td>
+<td>核CommonPool futures内的frame work</td>
+</tr>
+<tr>
+<td>Vulkan变量presentFence存在</td>
+<td>HWUI已获displaypresent</td>
+<td>它是queueBuffer生产完成fd</td>
+</tr>
+<tr>
+<td>FrameCompleted早于真实屏幕更新</td>
+<td>统计错误</td>
+<td>HWUI完成与displaypresent不同定义</td>
+</tr>
+<tr>
+<td>最后几帧GPU/present数据缺失</td>
+<td>帧从未显示</td>
+<td>stats延迟/ring匹配/generation/可用时间戳</td>
+</tr>
+<tr>
+<td>transfer后资源重建</td>
+<td>Java mSurface没变就不该变</td>
+<td>内部producer/generation与BBQ替换</td>
+</tr>
+<tr>
+<td>allDrawn但黑帧</td>
+<td>allDrawn应保证像素present</td>
+<td>查实际buffer、透明/遮挡、同步提交和HWC</td>
+</tr>
+<tr>
+<td>4秒timeout出现</td>
+<td>帧预算有4秒</td>
+<td>这是错误恢复上限，查release/背压而非UI动画时长</td>
+</tr>
+<tr>
+<td>设置帧率没切Hz</td>
+<td>View API失败</td>
+<td>VRI投票、SF策略、其他窗口和硬件支持</td>
+</tr>
+<tr>
+<td>callback didProduceBuffer=true但没看到</td>
+<td>callback是present通知</td>
+<td>查drop/replace/hidden和acquire/present</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="12.1" id="最小排障顺序"><span
+class="header-section-number">12.1</span> 最小排障顺序</h2>
+<p>按同一条 frame timeline 身份排：先看 UI 阶段；再看 RT
+入队/执行、正式树同步和 buffer 获取；再看 Skia 绘制、future、swap；再看
+BBQ apply 和 SF ready/latch；最后看 present/release。遇到 SC
+重建或跨窗口，加上 generation
+校验。不要把不同帧、不同窗口、不同统计定义拼成一条假的「耗时链」。</p>
+<h1 data-number="13" id="苏格拉底提问"><span
+class="header-section-number">13</span> 苏格拉底提问</h1>
+<h2 data-number="13.1" id="基础检验"><span
+class="header-section-number">13.1</span> 基础检验</h2>
+<p><strong>Q1
+[L1]：View.draw与CanvasContext.draw各在哪、改了什么？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>硬件加速窗口中，View.draw在UI录制RecordingCanvas命令，更新staging
+display
+list；CanvasContext.draw在RT消费正式RenderNode，经Skia和GL/VK向buffer发GPU工作。二者不是两次相同像素绘制，软件Canvas等例外应另分通路。</p>
+</details>
+<p><strong>Q2
+[L2]：syncAndDrawFrame返回，至少GPU和SF有一个完成了吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不成立。prepareTextures真时同步后就放UI，RT可能尚未draw；假时等RT本次消费收尾也不等displaypresent。同步阶段可包含dequeue等待，但那不是完成承诺。GPU提交fd、SF回执、present/release分别提供各阶段信息。</p>
+</details>
+<h2 data-number="13.2" id="进阶追问"><span
+class="header-section-number">13.2</span> 进阶追问</h2>
+<p><strong>Q3
+[L3]：删除提前放行，或者让RT直接读staging，会分别怎样？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>删提前放行会降低UI和RT重叠，图形驱动/下游抖动更容易影响输入预算。直接读staging则破坏交接，UI改display
+list或mutable输入时RT可能读到混合状态。当前先push正式态、pin稳定输入、复制后续任务字段，再允许UI复用，是安全和并发兼顾，不是纯性能hack。</p>
+</details>
+<p><strong>Q4
+[L4]：画完了却没上屏，可以列哪些不矛盾的情况？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>buffer被更晚帧替换/丢弃；窗口hidden/alpha0/完全遮挡；acquire
+fence没完成；事务ready/同步会合延迟；fallback没有真正提交正常buffer。甚至收到release也不证明曾可见，因为从未显示的buffer也必须回收。按身份和阶段取证才能区分。</p>
+</details>
+<p><strong>Q5 [L5]：staging像WAL吗，BLAST只是另一份包装吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>staging像先记录变更再交给执行者，可以帮助理解录制/同步，但没有磁盘持久、事务恢复和数据库隔离级别等WAL语义。BLAST不只是拷贝包装，它把buffer、几何、frame
+timeline和同步会合放到同一事务边界，并把BQ消费/背压局部化。两者分别解决线程输入一致性和跨生产者状态一致性，不能互替。</p>
+</details>
+<h2 data-number="13.3" id="思想实验分屏里一边ui卡死另一边还会动吗"><span
+class="header-section-number">13.3</span>
+思想实验：分屏里一边UI卡死，另一边还会动吗</h2>
+<p>考虑两个分屏窗口。先分「同进程两个CanvasContext」与「不同进程两个RT」。同进程时，已同步且可RT独立推进的动画可能继续，但该进程UI需要新文本/布局的窗口不会自动更新；共享RT队列还可能让重图形工作影响另一个Context。不同进程时，UI与RT队列互相独立，但仍共享GPU、SF和显示资源，不能保证完全无干扰。</p>
+<details>
+<summary>
+参考推演
+</summary>
+<p>列出依赖：窗口A是否需要UI重录？其动画是否RT-only？窗口B的RT是否同一进程？是否同一显示同步组？GPU和release背压是否共享？如果A只是UI逻辑死循环、正式树纯属性动画已提交，B不同进程仍可正常生产；如果共享RT正阻塞dequeue/future，两个Context也会被影响。SF仍能持续present旧buffer，不表示app产生新帧。这个实验说明线程解耦是局部，不是整个图形系统独立。</p>
+</details>
+<p><strong>Q6 [L6]：有人说「直接让UI
+queueBuffer，RenderThread和BLAST都能删」。如何反证？</strong></p>
+<details>
+<summary>
+完整推理
+</summary>
+<p>首先必须有地方执行Skia/GPU并保护与UI可变输入的关系，删除RT会把工作和等待移回UI，不能消除。其次queueBuffer只提交内容，不替代窗口几何/转场状态的原子会合；BLAST把两者按frame和token组合，是同步语义的关键。最后即使删包装也仍需acquire/present/release同步、bufferAge补损和统计关联。能做替代设计，但必须重新实现这些职责，而不是因两个对象都「拿buffer」就认定冗余。</p>
+</details>
+<h1 data-number="14" id="知识地图"><span
+class="header-section-number">14</span> 知识地图</h1>
+<blockquote>
+<p>一帧是UI录制staging、RT同步正式态并条件放行、绘制补损和提交、BLAST打包事务、SF合成显示及资源回收的连续协作。</p>
+</blockquote>
+<ol type="1">
+<li><strong>录制、交接、GPU、显示四件事</strong>：两个draw、两个UI放行点、多个完成定义分别解释。</li>
+<li><strong>dirty有当前变化与旧buffer补损</strong>：windowDirty与实际dirty不能混，尺寸/newSurface/age0使历史失效。</li>
+<li><strong>统计和回收双回程</strong>：FrameCompleted/GpuCompleted不等displaypresent；release
+fence决定资源复用，drop也要回收。</li>
+</ol>
+<p>延伸学习：<a href="09_Android_Layer_概念.html">09
+Layer</a>看buffer双落点和多输出；<a
+href="06_Android_setCornerRadius_圆角实现链路.html">06
+圆角</a>看透明clear/outline/自画协商；<a
+href="10_Android_窗口对象映射_ViewRootImpl_WindowState.html">窗口对象映射</a>看VRI/WindowState；<a
+href="../android-transition-end-to-end-guide.html">Transition总入口</a>看同步、finishDrawing与动画收尾。</p>
+<h1 data-number="15" id="源码路径参考"><span
+class="header-section-number">15</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>标准相对路径</th>
+<th>关键符号/用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frameworks/base/core/java/android/view/Choreographer.java</code></td>
+<td>五档回调、FrameTimeline、doFrame</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/ViewRootImpl.java</code></td>
+<td>traversal、BBQ生命周期、reportDrawFinished、帧率投票</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/ThreadedRenderer.java</code></td>
+<td>draw、updateRootDisplayList、Surface/opaque</td>
+</tr>
+<tr>
+<td><code>frameworks/base/graphics/java/android/graphics/HardwareRenderer.java</code></td>
+<td>syncAndDrawFrame、FrameRenderRequest、fence</td>
+</tr>
+<tr>
+<td><code>frameworks/base/graphics/java/android/graphics/FrameInfo.java</code></td>
+<td>UI13槽</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/FrameMetrics.java</code></td>
+<td>公开metric端点与完整timing data</td>
+</tr>
+<tr>
+<td><code>frameworks/base/graphics/java/android/graphics/RenderNode.java</code></td>
+<td>recording与属性入口</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp</code></td>
+<td>JNI13槽校验/拷贝</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/RenderProxy.cpp</code></td>
+<td>syncAndDrawFrame、RT队列fence</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/RenderThread.cpp</code></td>
+<td>frameCallback、postAt、callback仲裁、threadLoop</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/TimeLord.cpp</code></td>
+<td>vsync时间过滤/帧预算</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/DrawFrameTask.cpp</code></td>
+<td>drawFrame、postAndWait、run、syncFrameState、双放行</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/TreeInfo.cpp</code></td>
+<td>MODE_FULL/RT_ONLY的prepareTextures初值</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/RenderNode.cpp</code></td>
+<td>prepareTreeImpl、staging push与正式树动画</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/pipeline/skia/SkiaDisplayList.cpp</code></td>
+<td>mutable image pin失败</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/CanvasContext.cpp</code></td>
+<td>prepareTree、draw、computeDirtyRect、frame
+futures、SurfaceStats、ADPF</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/DamageAccumulator.cpp</code></td>
+<td>树内变换和dirty合并</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/pipeline/skia/SkiaPipeline.cpp</code></td>
+<td>离屏layer/root绘制与nonopaque clear</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/pipeline/skia/SkiaOpenGLPipeline.cpp</code></td>
+<td>FBO0、GL draw/flush/swap</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/EglManager.cpp</code></td>
+<td>beginFrame、EGL swap with damage</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/pipeline/skia/SkiaVulkanPipeline.cpp</code></td>
+<td>VK frame/draw/swap</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/VulkanManager.cpp</code></td>
+<td>dequeueNextBuffer、finishFrame、sync_fd</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/VulkanSurface.cpp</code></td>
+<td>NativeWindow dequeue/presentCurrentBuffer/queue</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/renderthread/ReliableSurface.cpp</code></td>
+<td>reserveNext、interceptor、fallback/error</td>
+</tr>
+<tr>
+<td><code>frameworks/base/libs/hwui/FrameInfo.h</code></td>
+<td>完整24槽和时间标记</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/Surface.cpp</code></td>
+<td>producer队列、frame timestamp</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/BLASTBufferQueue.cpp</code></td>
+<td>acquire/merge/apply、commit/complete/release双回程</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/SurfaceComposerClient.cpp</code></td>
+<td>Transaction setBuffer、frame timeline、apply</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/SurfaceFlinger.cpp</code></td>
+<td>commit/latch/composition与统计</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowState.java</code></td>
+<td>finishDrawing、sync seq、draw state</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="15.1" id="变更记录"><span
+class="header-section-number">15.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-13</td>
+<td>v1.1</td>
+<td>对照Android16修订</td>
+</tr>
+<tr>
+<td>2026-11-23</td>
+<td>v1.2</td>
+<td>文字整理版</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td>v1.3</td>
+<td>恢复十九组件、两驱动/仲裁、七步握手和九步draw、BLAST双回程、24槽与指标公式、八组WMS交互、API/例子/性能/问答；明确future/GPU/present边界</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

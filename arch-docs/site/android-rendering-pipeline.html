@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android 渲染实现：三级 buffer、窗口管理分工、SurfaceFlinger 与
+VSYNC</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android 渲染实现：三级
+buffer、窗口管理分工、SurfaceFlinger 与 VSYNC</h1>
+      <p class="summary">基于 AOSP Android 17
+源码，自底向上拆开一帧的一生：buffer
+在几个进程之间怎么流转、「三级」里的「三」由谁算出来、VSYNC 怎么把应用和
+SF 两条流水线对齐、WMS / Shell / SystemUI 各管哪一段、SurfaceFlinger
+一帧内部做了什么</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.4</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇为 Android 17 的渲染全景延伸；总入口以 Android 16 普通 Transition
+为主线，具体 API 与实现需区分版本。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 17。</p>
+<p><strong>路径缩写</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>缩写</th>
+<th>实际路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>view/</code></td>
+<td><code>frameworks/base/core/java/android/view/</code></td>
+</tr>
+<tr>
+<td><code>window/</code></td>
+<td><code>frameworks/base/core/java/android/window/</code></td>
+</tr>
+<tr>
+<td><code>wm/</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/</code></td>
+</tr>
+<tr>
+<td><code>shell/</code></td>
+<td><code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/</code></td>
+</tr>
+<tr>
+<td><code>hwui/</code></td>
+<td><code>frameworks/base/libs/hwui/</code></td>
+</tr>
+<tr>
+<td><code>gui/</code></td>
+<td><code>frameworks/native/libs/gui/</code></td>
+</tr>
+<tr>
+<td><code>sf/</code></td>
+<td><code>frameworks/native/services/surfaceflinger/</code></td>
+</tr>
+<tr>
+<td><code>sched/</code></td>
+<td><code>frameworks/native/services/surfaceflinger/Scheduler/</code></td>
+</tr>
+<tr>
+<td><code>ce/</code></td>
+<td><code>frameworks/native/services/surfaceflinger/CompositionEngine/src/</code></td>
+</tr>
+</tbody>
+</table>
+<p>文中 <code>文件:行号</code> 均对应这份源码。少数行号来自
+<code>grep</code>
+定位、函数体未逐行核对的，统一列在文末「未验证项」。</p>
+</div>
+<h1 data-number="1" id="背景与目标"><span
+class="header-section-number">1</span> 背景与目标</h1>
+<p>一个「界面卡了」的问题，可能卡在五个完全不同的地方：应用主线程来不及画、RenderThread
+等不到空 buffer、SurfaceFlinger 合成超时、HWC 把图层退回 GPU
+合成、或者窗口动画和应用出帧没对齐。想判断是哪一个，必须先清楚这条链路上<strong>谁持有什么、谁在等谁</strong>。</p>
+<p>本文回答四个问题：</p>
+<ol type="1">
+<li>一帧的 buffer 在几个进程之间怎么流转，<strong>「三级
+buffer」里的「三」是哪来的</strong>；</li>
+<li>VSYNC 从硬件中断到 <code>Choreographer#doFrame</code>
+经过了什么，<strong>应用和 SF 的两条流水线怎么错开</strong>；</li>
+<li>SurfaceFlinger 一帧内部的阶段划分、HWC 与 GPU 合成怎么选、fence
+怎么回传；</li>
+<li>WMS、SystemUI、WMShell、SurfaceFlinger
+<strong>各自管哪一段</strong>，边界切在哪个 IPC 接口上。</li>
+</ol>
+<p>非目标：HWUI 内部的 RenderNode/DisplayList 录制与 Skia
+绘制细节、输入分发、Vulkan 驱动细节。</p>
+<h1 data-number="2" id="系统上下文"><span
+class="header-section-number">2</span> 系统上下文</h1>
+<p>四个进程、一条数据流（buffer）和一条控制流（SurfaceControl.Transaction）。</p>
+<div class="diagram" data-caption="参与渲染的进程与模块">
+<pre class="mermaid">flowchart LR
+  subgraph APP["应用进程"]
+    UI["UI 线程&lt;br/&gt;Choreographer / ViewRootImpl"]
+    RT["RenderThread&lt;br/&gt;HWUI + Skia"]
+    BBQ["BLASTBufferQueue&lt;br/&gt;producer + consumer 都在本进程"]
+    UI --&gt; RT --&gt; BBQ
+  end
+  subgraph SS["system_server"]
+    WMS["WindowManagerService&lt;br/&gt;WindowContainer 容器树"]
+  end
+  subgraph SYSUI["SystemUI 进程"]
+    SHELL["WMShell&lt;br/&gt;Transitions / 分屏 / PIP"]
+    SUIW["SystemUI 自己的窗口&lt;br/&gt;shade / nav bar"]
+  end
+  subgraph SFP["surfaceflinger 进程"]
+    TH["TransactionHandler&lt;br/&gt;事务队列 + 就绪判定"]
+    FE["新前端&lt;br/&gt;LayerLifecycleManager / SnapshotBuilder"]
+    CE["CompositionEngine"]
+    TH --&gt; FE --&gt; CE
+  end
+  HWC["HWC / 显示控制器"]
+
+  BBQ --&gt;|"setBuffer 事务"| TH
+  WMS --&gt;|"层级 / 几何事务"| TH
+  SHELL --&gt;|"动画事务"| TH
+  SUIW --&gt;|"自己的 buffer"| TH
+  CE --&gt; HWC
+  HWC --&gt;|"硬件 VSYNC"| SFP
+  SFP --&gt;|"EventThread VSYNC"| UI
+  SFP --&gt;|"release fence"| BBQ</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>角色</th>
+<th>进程</th>
+<th>职责</th>
+<th>绝不做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HWUI / RenderThread</td>
+<td>应用</td>
+<td>产生像素，<code>queueBuffer</code> 出帧</td>
+<td>不知道自己在屏幕哪里</td>
+</tr>
+<tr>
+<td>BLASTBufferQueue</td>
+<td>应用</td>
+<td>buffer 池与节流；把 buffer 包成事务发给 SF</td>
+<td>不参与合成</td>
+</tr>
+<tr>
+<td>WMS</td>
+<td>system_server</td>
+<td>维护与窗口层级同构的 <strong>SurfaceControl 容器树</strong>，发层级
+/ 几何 / 可见性命令</td>
+<td>不画像素、不跑窗口动画</td>
+</tr>
+<tr>
+<td>WMShell</td>
+<td>SystemUI</td>
+<td>拿 leash 跑窗口过渡 / 分屏 / PIP 动画，直接向 SF 提事务</td>
+<td>不改层级结构（只能动 WMS 给的 leash）</td>
+</tr>
+<tr>
+<td>SurfaceFlinger</td>
+<td>surfaceflinger</td>
+<td>事务排序与就绪、快照、latch buffer、合成、present、回报 fence</td>
+<td>不认识「窗口」「Activity」</td>
+</tr>
+<tr>
+<td>HWC</td>
+<td>驱动</td>
+<td>硬件图层合成、产生 VSYNC 与 present fence</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>一句话分工</strong>：应用管像素，WMS 管树和序，Shell
+管动效，SF 管合成与时序，HWC 管上屏和节拍。</p>
+<h1 data-number="3" id="buffer-管线与三级-buffer"><span
+class="header-section-number">3</span> buffer 管线与「三级 buffer」</h1>
+<h2 data-number="3.1" id="现代路径bufferqueue-两端都在应用进程"><span
+class="header-section-number">3.1</span> 现代路径：BufferQueue
+两端都在应用进程</h2>
+<p>Android 17 的窗口渲染全部走 BLAST（<code>setBLASTLayer</code>）：</p>
+<ul>
+<li><code>ViewRootImpl.updateBlastSurfaceIfNeeded()</code>（<code>view/ViewRootImpl.java:3065-3092</code>）为每个窗口
+<code>new BLASTBufferQueue(mTag, true)</code>，用
+<code>update(mSurfaceControl, w, h, format)</code> 把它绑到窗口的
+SurfaceControl 上，再
+<code>mSurface.transferFrom(createSurfaceWithHandle())</code> 把
+producer 端交给 HWUI。</li>
+<li>native 侧
+<code>BLASTBufferQueue::createBufferQueue()</code>（<code>gui/BLASTBufferQueue.cpp:1352-1375</code>）在<strong>应用进程内部</strong>建一条
+BufferQueue，两端都不出这个进程：producer 被
+<code>android.view.Surface</code> 包成
+<code>ANativeWindow</code>（<code>gui/Surface.cpp:124-137</code>）交给
+RenderThread 去画；consumer 是
+<code>BLASTBufferItemConsumer</code>，<strong>同样留在应用进程</strong>。</li>
+<li>SF 不再是 BufferQueue 的消费端。buffer 只通过
+<code>Transaction::setBuffer</code> 进入
+SF（<code>gui/BLASTBufferQueue.cpp:667-668</code>）。SF 侧
+<code>BufferLayer</code> / <code>acquireBuffer</code> /
+<code>updateTexImage</code> 这些老接口在 17 已经不存在，latch 入口只剩
+<code>Layer::latchBufferImpl</code>（<code>sf/Layer.cpp:1506</code>）。</li>
+</ul>
+<p>这件事很关键：<strong>「生产者等
+buffer」这个阻塞现在发生在应用进程内部</strong>，不跨进程；而「SF
+还握着几个 buffer」要靠 release 通道回传。</p>
+<h2 data-number="3.2" id="slot-与状态机"><span
+class="header-section-number">3.2</span> slot 与状态机</h2>
+<p>slot 池上限
+<code>NUM_BUFFER_SLOTS = 64</code>（<code>frameworks/native/libs/ui/include/ui/BufferQueueDefs.h:25</code>）。每个
+slot 的状态不是枚举，而是三个计数 + 一个 shared
+标志（<code>frameworks/native/include/gui/BufferSlot.h:44-52</code>
+的原文表）：</p>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>mDequeueCount</th>
+<th>mQueueCount</th>
+<th>mAcquireCount</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FREE</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>在池子里，谁都没拿</td>
+</tr>
+<tr>
+<td>DEQUEUED</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>生产者正在往里画</td>
+</tr>
+<tr>
+<td>QUEUED</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>画完排队，等消费者取</td>
+</tr>
+<tr>
+<td>ACQUIRED</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>消费者（BBQ→SF）持有</td>
+</tr>
+<tr>
+<td>SHARED</td>
+<td>any</td>
+<td>any</td>
+<td>any</td>
+<td>共享 buffer 模式</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="一个 slot 的生命周期与状态转移代码位置">
+<pre class="mermaid">stateDiagram-v2
+    [*] --&gt; FREE
+    FREE --&gt; DEQUEUED: "dequeueBuffer&lt;br/&gt;BufferQueueProducer.cpp:591"
+    DEQUEUED --&gt; QUEUED: "queueBuffer&lt;br/&gt;BufferQueueProducer.cpp:1083"
+    DEQUEUED --&gt; FREE: "cancelBuffer&lt;br/&gt;BufferQueueProducer.cpp:1329"
+    QUEUED --&gt; ACQUIRED: "acquireBuffer&lt;br/&gt;BufferQueueConsumer.cpp:298-301"
+    QUEUED --&gt; FREE: "新帧替换旧帧 freeQueued&lt;br/&gt;BufferQueueProducer.cpp:1161-1172"
+    ACQUIRED --&gt; FREE: "releaseBuffer&lt;br/&gt;BufferQueueConsumer.cpp:562"</pre>
+</div>
+<p>buffer 回池后唤醒阻塞的
+dequeue：<code>BufferQueueCore::notifyBufferReleased()</code>（<code>gui/BufferQueueCore.cpp:392-394</code>）；BLAST
+路径把这层通知换成了 eventfd 中断（见下文）。</p>
+<p><strong>Android 17 变化</strong>：64
+不再是硬上限。<code>getTotalSlotCountLocked()</code>（<code>gui/BufferQueueCore.cpp:234-236</code>）现在返回
+<code>mAllowExtendedSlotCount ? mMaxBufferCount : 64</code>，扩展的入口是
+<code>extendSlotCountLocked()</code>（<code>:270-286</code>）。而且默认就是开着的：<code>ConsumerBase</code>
+构造时对所有消费者调
+<code>allowUnlimitedSlots(true)</code>（<code>gui/ConsumerBase.cpp:116-119</code>）；<code>Surface</code>
+构造时再把 producer 的 slot
+配置镜像到本地（<code>gui/Surface.cpp:173-189</code>）。</p>
+<h2 data-number="3.3" id="三是算出来的不是写死的"><span
+class="header-section-number">3.3</span>
+「三」是算出来的，不是写死的</h2>
+<p>总 buffer 数公式在 <code>gui/BufferQueueCore.cpp:260-267</code>：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// BufferQueueCore::getMaxBufferCountLocked()</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> maxBufferCount <span class="op">=</span> mMaxAcquiredBufferCount <span class="op">+</span> mMaxDequeuedBufferCount <span class="op">+</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">((</span>mAsyncMode <span class="op">||</span> mDequeueBufferCannotBlock<span class="op">)</span> <span class="op">?</span> <span class="dv">1</span> <span class="op">:</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>maxBufferCount <span class="op">=</span> <span class="bu">std::</span>min<span class="op">(</span>mMaxBufferCount<span class="op">,</span> maxBufferCount<span class="op">);</span></span></code></pre></div>
+<p>即 <strong>生产者能同时持有的（dequeued）+
+消费者能同时持有的（acquired）</strong>，两端各自设定：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>数</th>
+<th>谁设</th>
+<th>典型值</th>
+<th>代码位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mMaxAcquiredBufferCount</code></td>
+<td><strong>SurfaceFlinger 算、BBQ 查询</strong></td>
+<td>2（60/90/120Hz 常见）</td>
+<td><code>gui/BLASTBufferQueue.cpp:207-208</code></td>
+</tr>
+<tr>
+<td><code>mMaxDequeuedBufferCount</code></td>
+<td><strong>HWUI</strong> 按 <code>min_undequeued + 2</code> 设</td>
+<td>2</td>
+<td><code>hwui/renderthread/CanvasContext.cpp:213-214</code></td>
+</tr>
+<tr>
+<td>async / cannotBlock 的 +1</td>
+<td>BufferQueue 自身策略</td>
+<td>0（窗口路径阻塞型）</td>
+<td><code>gui/BufferQueueCore.cpp:238-245</code></td>
+</tr>
+</tbody>
+</table>
+<p>SF
+侧的计算是整篇文档里最值得记住的一段（<code>sf/SurfaceFlinger.cpp:9312-9320</code>）：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> SurfaceFlinger<span class="op">::</span>calculateMaxAcquiredBufferCount<span class="op">(</span>Fps refreshRate<span class="op">,</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                                                    <span class="bu">std::</span>chrono::nanoseconds presentLatency<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int64_t</span> pipelineDepth <span class="op">=</span> presentLatency<span class="op">.</span>count<span class="op">()</span> <span class="op">/</span> refreshRate<span class="op">.</span>getPeriodNsecs<span class="op">();</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>presentLatency<span class="op">.</span>count<span class="op">()</span> <span class="op">%</span> refreshRate<span class="op">.</span>getPeriodNsecs<span class="op">())</span> <span class="op">{</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        pipelineDepth<span class="op">++;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">const</span> <span class="dt">int64_t</span> maxAcquiredBuffers <span class="op">=</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>            <span class="bu">std::</span>min<span class="op">(</span>pipelineDepth <span class="op">-</span> <span class="dv">1</span><span class="op">,</span> maxAcquiredBuffersOpt<span class="op">.</span>value_or<span class="op">(</span>pipelineDepth <span class="op">-</span> <span class="dv">1</span><span class="op">));</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">std::</span>max<span class="op">(</span>minAcquiredBuffers<span class="op">,</span> maxAcquiredBuffers<span class="op">);</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>而 <code>presentLatency</code> 正是 VSYNC 那一节的两个 workDuration
+之和（<code>sf/SurfaceFlinger.cpp:9354-9358</code>）：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> SurfaceFlinger<span class="op">::</span>getMaxAcquiredBufferCountForRefreshRate<span class="op">(</span>Fps refreshRate<span class="op">)</span> <span class="at">const</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">const</span> <span class="kw">auto</span> vsyncConfig <span class="op">=</span> mScheduler<span class="op">-&gt;</span>getVsyncConfigsForRefreshRate<span class="op">(</span>refreshRate<span class="op">).</span>late<span class="op">;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">const</span> <span class="kw">auto</span> presentLatency <span class="op">=</span> vsyncConfig<span class="op">.</span>appWorkDuration <span class="op">+</span> vsyncConfig<span class="op">.</span>sfWorkDuration<span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> calculateMaxAcquiredBufferCount<span class="op">(</span>refreshRate<span class="op">,</span> presentLatency<span class="op">);</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="callout ok">
+<p><strong>结论</strong>：buffer 的级数 = ⌈（应用预算 + SF 预算）/ VSYNC
+周期⌉ 这个「流水线深度」减一，再加上生产者侧的 dequeued 上限。</p>
+<p>默认偏移、60Hz
+下实测（<code>dumpsys SurfaceFlinger --vsync</code>，见下节「实测对照」）：<code>appWorkDuration = 16.67ms</code>（一个周期）、<code>sfWorkDuration = 15.67ms</code>（周期
+− 1ms）⇒ <code>presentLatency = 32.34ms</code> ⇒
+<code>pipelineDepth = ⌈32.34/16.67⌉ = 2</code> ⇒
+<code>maxAcquired = pipelineDepth − 1 = 1</code>。 生产者侧 HWUI 设
+<code>min_undequeued(=1) + 2 = 3</code> 个 buffer，换算成
+<code>maxDequeued = 2</code>。<strong>1 个 acquired + 2 个 dequeued =
+3</strong>，这就是「三级 buffer」；BBQ 的 extra-acquire
+豁免允许瞬时再多握一个（<code>gui/BufferQueueConsumer.cpp:104-115</code>）。
+预算变大（early 偏移、厂商改
+<code>debug.sf.*.duration</code>）或刷新率升高到两个周期装不下这段时延时，深度升到
+3，就变成四级。 <strong>源码里没有任何常量叫 3。</strong></p>
+</div>
+<p>其他与数量相关的细节：</p>
+<ul>
+<li>BBQ 默认
+<code>mProducer-&gt;setMaxDequeuedBufferCount(2)</code>（<code>gui/BLASTBufferQueue.cpp:223</code>，注释说「安全默认值，多数生产者会覆盖」），HWUI
+随后按 <code>min_undequeued_buffers + 2</code>
+覆盖（<code>hwui/renderthread/CanvasContext.cpp:202-215</code>，<code>setupPipelineSurface</code>
+在 <code>:332-338</code> 调用）。</li>
+<li>允许多握一个：<code>BLASTBufferQueue::createBufferQueue</code> 调
+<code>setAllowExtraAcquire(true)</code>（<code>gui/BLASTBufferQueue.cpp:1370</code>），<code>acquireBuffer</code>
+的上限检查据此放宽到
+<code>mMaxAcquiredBufferCount + 1</code>（<code>gui/BufferQueueConsumer.cpp:104-115</code>）——让消费者先拿新
+buffer 再还旧 buffer。</li>
+<li>BBQ
+自己还有道软闸：<code>mNumAcquired &gt;= mMaxAcquiredBuffers + 2</code>
+就不再 acquire（<code>gui/BLASTBufferQueue.cpp:578-581</code>）。</li>
+<li>上限钳制
+<code>MAX_MAX_ACQUIRED_BUFFERS = NUM_BUFFER_SLOTS - 2 = 62</code>（<code>frameworks/native/include/gui/BufferQueueCore.h:75</code>）。</li>
+<li>刷新率切换瞬间会临时多握：<code>numPendingBuffersToHold = max(0, mMaxAcquiredBuffers - mCurrentMaxAcquiredBufferCount)</code>（<code>gui/BLASTBufferQueue.cpp:507-508</code>），防止降帧率时闪烁。</li>
+</ul>
+<h3 data-number="3.3.1"
+id="为什么生产者侧非得是-2cpugpu-不能等-sf"><span
+class="header-section-number">3.3.1</span> 为什么生产者侧非得是
+2：CPU/GPU 不能等 SF</h3>
+<p>把一帧摊到时间轴上看就清楚了。<code>maxDequeued = 2</code>
+的直接效果是<strong>把队列总量从 2 抬到
+3</strong>（<code>maxBufferCount = maxAcquired + maxDequeued</code>），于是「生产者手上一块
++ 队列里一块 + SF 手上一块」能同时存在；生产者不必等 SF 还 buffer
+就能开下一帧。</p>
+<pre><code>       Vsync N                  Vsync N+1                Vsync N+2
+          │                        │                        │
+ app      │                        │                        │
+   CPU ───┤[录第 N 帧指令]          │[录第 N+1 帧指令]        │
+   GPU    └─【Buffer 1】[==== 渲染第 N 帧（慢）====]──&gt; queue │
+          │                        └─【Buffer 2】[== 渲染 N+1 ==]──&gt; queue
+          │                        ▲
+          │          此刻管线里三块都在用：Buffer 1 已 queue（GPU 可能
+          │          还在写，由 fence 代表）、Buffer 2 被 CPU 录制中、
+          │          另一块在 SF 手上。总量 &lt; 3 就必须等 release
+          │                        │                        │
+ SF       │                        │[latch N + 合成]         │[latch N+1 + 合成]
+   acquired                        └─【Buffer 1】被 SF 持有    └─【Buffer 2】被 SF 持有
+          │                        │                        │
+ 屏幕     │                        │                        │ 第 N 帧上屏
+          │                        │                        │
+ 合计     1 块在录(DEQUEUED) + 1 块排队(QUEUED，GPU 可能仍在写) + 1 块在 SF(ACQUIRED) = 3</code></pre>
+<p>三块的角色在任意时刻是轮换的，不存在「第 3 块专门干什么」：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>时刻</th>
+<th>Buffer 1</th>
+<th>Buffer 2</th>
+<th>Buffer 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t0</td>
+<td>app 正在画（DEQUEUED）</td>
+<td>已 queue，等 SF（QUEUED）</td>
+<td>SF 正在合成（ACQUIRED）</td>
+</tr>
+<tr>
+<td>t1（SF present 完，release 回来）</td>
+<td>app 画完，queue 出去（QUEUED）</td>
+<td>SF 合成（ACQUIRED）</td>
+<td>回池（FREE）→ 被 app dequeue</td>
+</tr>
+</tbody>
+</table>
+<p>如果只给 2 块：SF 一旦握住一块，app 就只剩一块，CPU 录完指令要等 GPU
+画完、GPU 画完要等 SF
+还回来——<strong>任意一环抖动直接变成掉帧</strong>。给 3 块，GPU
+的抖动被「多出来的那一块」吸收掉，代价是多一块显存和多一帧延迟。这就是「三级缓存」真正买到的东西：<strong>用延迟换抗抖动</strong>。</p>
+<h3 data-number="3.3.2" id="定格一瞬间三块-buffer-各在谁手里"><span
+class="header-section-number">3.3.2</span> 定格一瞬间：三块 buffer
+各在谁手里</h3>
+<p>把上面那张时间轴在某个瞬间切一刀，三块 buffer 的「归属 / 状态 / 名额
+/ 谁在动它的像素 / 被哪条 VSYNC 驱动」是五件独立的事：</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th>这块内存</th>
+<th>在哪个进程</th>
+<th>slot 状态</th>
+<th>占谁的名额</th>
+<th>此刻谁在操作像素</th>
+<th>时间上听谁的</th>
+<th>代码位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Buffer A</strong><br/>（正在录第 N+2 帧）</td>
+<td>App</td>
+<td><code>DEQUEUED</code></td>
+<td><code>maxDequeued</code></td>
+<td><strong>CPU</strong>：UI 线程 measure/layout/draw 录
+DisplayList，RenderThread 翻译成 GL/VK 指令</td>
+<td><code>VSYNC-app</code>，预算 <code>appWorkDuration</code></td>
+<td><code>gui/BufferQueueProducer.cpp:591</code></td>
+</tr>
+<tr>
+<td><strong>Buffer B</strong><br/>（第 N+1 帧，像素没写完）</td>
+<td>App（已入队，SF 还没取）</td>
+<td><code>QUEUED</code></td>
+<td>总量里的一块（已不占 dequeued）</td>
+<td><strong>GPU</strong> 异步写，进度由 acquire fence 代表</td>
+<td>不听任何 VSYNC：<code>queueBuffer</code> 不等 GPU</td>
+<td>fence 存 slot <code>:1082</code>；Vulkan 显式传 semaphore fd
+<code>hwui/renderthread/VulkanSurface.cpp:518-520</code></td>
+</tr>
+<tr>
+<td><strong>Buffer C</strong><br/>（第 N 帧，正在合成/上屏）</td>
+<td>SF</td>
+<td><code>ACQUIRED</code></td>
+<td><code>maxAcquired</code></td>
+<td><strong>SF 主线程 (CPU)</strong> 写 HWC 命令；<strong>HWC /
+显示控制器</strong>扫出；只有 client composition 才回到 GPU</td>
+<td><code>VSYNC-sf</code>，预算 <code>sfWorkDuration</code></td>
+<td><code>gui/BLASTBufferQueue.cpp:596-599</code>、<code>sf/Layer.cpp:1506</code>、<code>ce/OutputLayer.cpp:1072</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout warn">
+<p><strong>两处容易画错的地方</strong>：</p>
+<ol type="1">
+<li><strong>「GPU 正在渲染的那块还占着 dequeued 名额」只在
+<code>queueBuffer</code> 之前成立。</strong> HWUI 的
+<code>swapBuffers</code> 正常<strong>不等
+GPU</strong>——<code>EglManager::swapBuffers</code>（<code>hwui/renderthread/EglManager.cpp:621-629</code>）只有在调试开关
+<code>Properties::waitForGpuCompletion</code> 打开时才调
+<code>fence()</code> 阻塞等待（<code>:648-651</code>）；默认直接
+<code>eglSwapBuffersWithDamageKHR</code>。<code>queueBuffer</code>
+<strong>必须</strong>带一个 acquire fence，传 NULL
+直接报错（<code>gui/BufferQueueProducer.cpp:988-1003</code>），fence
+存进 slot（<code>:1082</code>）。 ⇒ <strong>slot
+状态跑在像素前面</strong>：QUEUED、甚至 ACQUIRED 的时候，GPU
+可能还在往里写。谁来兜？SF
+的事务就绪过滤（<code>sf/SurfaceFlinger.cpp:5357-5475</code>）和
+<code>Layer::latchBufferImpl</code> 的
+<code>fenceHasSignaled()</code>（<code>sf/Layer.cpp:1518-1523</code>）会把帧推到下一帧；真到了
+HWC，fence
+直接交给硬件去等（<code>ce/OutputLayer.cpp:1072</code>）。</li>
+<li><strong>名额是「总量」，状态在三块之间漂移。</strong>
+<code>maxBufferCount = maxAcquired + maxDequeued (+1 async)</code>（<code>gui/BufferQueueCore.cpp:260-267</code>）是一个总数，没有哪块被钉死在某个状态。<code>maxDequeued</code>
+从 1 抬到 2 的真实效果是<strong>把总量从 2 抬到
+3</strong>，于是「生产者手上一块 + 队列里一块 + SF
+手上一块」能同时存在；若总量只有 2，生产者必须等 SF release
+才能开下一帧——那就是双缓冲。</li>
+</ol>
+</div>
+<p>四个执行者、三次交接、谁在等谁：</p>
+<pre><code>   ┌─ App 进程 ─────────────────────────────────────────┐
+   │ UI 线程 (CPU)      RenderThread (CPU)      GPU     │
+   │  measure/layout  ─&gt; 翻译 GL/VK 指令  ─&gt; 异步画像素  │
+   │  听 VSYNC-app        dequeueBuffer         (不听表) │
+   │                      queueBuffer + fence           │
+   └───────────────────────────┬────────────────────────┘
+                               │ ①出帧：buffer + fence 进 BufferQueue
+                               ▼
+                     BLASTBufferQueue（仍在 App 进程）
+                               │ ②acquire 后包成 setBuffer 事务 → binder
+                               ▼
+   ┌─ SF 进程 ──────────────────────────────────────────┐
+   │ SF 主线程 (CPU)：就绪判定 → latch → 写 HWC 命令      │
+   │ 听 VSYNC-sf                                        │
+   │ GPU 只在 HWC 退层时参与（client composition）        │
+   └───────────────────────────┬────────────────────────┘
+                               │ ③present：HWC / 显示控制器扫出
+                               ▼
+                      屏幕（第 N 帧可见）
+          present fence ──&gt; 回去校准 VSYNC 模型
+          release fence ──&gt; 回去把 slot 变 FREE</code></pre>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>等待关系</th>
+<th>谁在等</th>
+<th>等什么</th>
+<th>机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU 等空 buffer</td>
+<td>RenderThread</td>
+<td>slot 回 FREE</td>
+<td><code>dequeueBuffer</code>
+阻塞（<code>gui/BufferQueueProducer.cpp:438</code>），BLAST 下是可中断
+epoll（<code>gui/BLASTBufferQueue.cpp:1307-1342</code>）</td>
+</tr>
+<tr>
+<td>SF 等 GPU</td>
+<td>SF 主线程</td>
+<td>acquire fence signal</td>
+<td>事务延后（<code>sf/SurfaceFlinger.cpp:5357-5475</code>）、latch
+前再查（<code>sf/Layer.cpp:1518-1523</code>）</td>
+</tr>
+<tr>
+<td>HWC 等 GPU</td>
+<td>显示硬件</td>
+<td>acquire fence signal</td>
+<td>fence 随 buffer 写进
+HWC（<code>ce/OutputLayer.cpp:1072</code>），由硬件等，<strong>不占
+CPU</strong></td>
+</tr>
+<tr>
+<td>App 等 SF 还 buffer</td>
+<td>RenderThread</td>
+<td>release fence + 新名额</td>
+<td><code>BufferReleaseChannel</code>（<code>sf/Layer.cpp:711-739</code>）</td>
+</tr>
+<tr>
+<td>VSYNC 模型等硬件</td>
+<td><code>VSyncPredictor</code></td>
+<td>present fence</td>
+<td><code>sched/VSyncReactor.cpp:55-88</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>串起来看</strong>：CPU 和 GPU 之间靠 <strong>buffer
+块数</strong>解耦（多一块就多一层缓冲），App 和 SF 之间靠 <strong>VSYNC
+偏移 + fence</strong>解耦（偏移决定谁几时开工，fence
+决定像素到底写完没有）。两套解耦机制共用同一个
+<code>presentLatency</code>：它既是 app 的提前唤醒量，也是算 buffer
+级数的输入。<strong>改任何一个，另一个一定跟着动。</strong></p>
+<h2 data-number="3.4" id="三个别混的大小"><span
+class="header-section-number">3.4</span> 三个别混的「大小」</h2>
+<p>「三级缓存」、「BufferQueue 多大」、「一块 buffer
+多大」是三件完全不同的事，混着说必然得出错误结论：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>概念</th>
+<th>是什么</th>
+<th>谁决定</th>
+<th>参考取值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>级数</strong>（triple buffering）</td>
+<td>同一时刻在管线里周转的 buffer <strong>块数</strong></td>
+<td><code>maxDequeued</code>（HWUI）+ <code>maxAcquired</code>（SF
+按流水线深度算）</td>
+<td>2 + 1 = <strong>3</strong></td>
+</tr>
+<tr>
+<td><strong>BufferQueue 容量</strong></td>
+<td>slot <strong>槽位</strong>数组长度，上限而非实际分配量</td>
+<td><code>NUM_BUFFER_SLOTS = 64</code>（<code>libs/ui/include/ui/BufferQueueDefs.h:25</code>），17
+起可经 <code>extendSlotCountLocked</code>
+扩展（<code>gui/BufferQueueCore.cpp:270-286</code>）；实际可用上限是
+<code>getMaxBufferCountLocked()</code>（<code>:260-267</code>）</td>
+<td>槽位 64，实际参与周转 3</td>
+</tr>
+<tr>
+<td><strong>单块 buffer 字节数</strong></td>
+<td>一块 <code>GraphicBuffer</code> 占的显存</td>
+<td>宽高来自 <code>mSurfaceSize</code>、格式来自
+<code>mWindowAttributes.format</code>，经
+<code>BLASTBufferQueue::update</code>
+下发（<code>view/ViewRootImpl.java:3083-3084</code> →
+<code>gui/BLASTBufferQueue.cpp:273/280/313</code>）；gralloc 分配时返回
+<strong>stride</strong></td>
+<td>见下</td>
+</tr>
+</tbody>
+</table>
+<div class="callout info">
+<p><strong>slot ≠ 内存</strong>。64 个 slot 只是数组长度；真正
+<code>createGraphicBuffer</code> 发生在 <code>dequeueBuffer</code>
+里某个 slot 被标成
+<code>BUFFER_NEEDS_REALLOCATION</code>（<code>gui/BufferQueueProducer.cpp:626/672</code>）之后。所以「队列容量
+64」不代表占 64 块显存，稳态下只有 3 块。</p>
+</div>
+<p>单块大小的链路：</p>
+<ul>
+<li>格式：BBQ 默认
+<code>PIXEL_FORMAT_RGBA_8888</code>（<code>gui/BLASTBufferQueue.cpp:232</code>），<code>update()</code>
+发现格式变了才改消费端默认格式（<code>:278-280</code>）。窗口侧「永远 32
+位」是写死的注释（<code>view/ViewRootImpl.java:4005-4007</code>：<em>windows
+are now always 32 bits by default</em>）。</li>
+<li>尺寸：<code>update()</code> 把 <code>mRequestedSize</code>
+写成消费端默认 buffer 尺寸（<code>:313</code>），BufferQueue
+自己的默认值只是
+1×1（<code>gui/BufferQueueCore.cpp:115-116</code>）。</li>
+<li>真实分配：<code>GraphicBuffer::initWithSize</code>（<code>libs/ui/GraphicBuffer.cpp:246</code>）→
+gralloc，<strong>返回的 <code>stride</code> 可能大于
+width</strong>（对齐要求）。所以字节数是
+<code>stride × height × bytesPerPixel</code>，不是
+<code>width × height × 4</code>。</li>
+<li>尺寸或格式一变，老 buffer 在下次 dequeue
+时被判定需要重分配（<code>BUFFER_NEEDS_REALLOCATION</code>）——这就是窗口尺寸动画期间显存会抖、<code>dequeueBuffer</code>
+偶尔变慢的原因。</li>
+</ul>
+<p>算例（实测的模拟器窗口 1408×792、RGBA_8888，假设 stride 对齐后仍为
+1408）：单块 ≈ 1408 × 792 × 4 B ≈ <strong>4.26 MiB</strong>，三块 ≈
+<strong>12.8 MiB</strong>——这是<strong>每个有自己 BBQ 的
+surface</strong>的开销，所以一个 Activity 里多挂几个 SurfaceView
+很快就是几十 MB。（纯算术推导，未读 gralloc 实际 stride。）</p>
+<h2 data-number="3.5" id="一帧出去一帧回来"><span
+class="header-section-number">3.5</span> 一帧出去、一帧回来</h2>
+<div class="diagram"
+data-caption="BLAST 路径下一帧的出帧与 release 回传">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant RT as RenderThread
+  participant P as BufferQueueProducer
+  participant C as BLASTBufferItemConsumer
+  participant BBQ as BLASTBufferQueue
+  participant SF as SurfaceFlinger
+  RT-&gt;&gt;P: dequeueBuffer&lt;br/&gt;BQP.cpp:462
+  Note over P: 无空 slot 时阻塞&lt;br/&gt;BQP.cpp:372-373 / 438
+  RT-&gt;&gt;RT: Skia 绘制 + eglSwapBuffers
+  RT-&gt;&gt;P: queueBuffer&lt;br/&gt;BQP.cpp:976
+  P-&gt;&gt;C: onFrameAvailable&lt;br/&gt;BQP.cpp:1269-1273
+  C-&gt;&gt;BBQ: onFrameAvailable&lt;br/&gt;BBQ.cpp:779-867
+  BBQ-&gt;&gt;C: acquireBuffer&lt;br/&gt;BBQ.cpp:596-599
+  BBQ-&gt;&gt;SF: Transaction.setBuffer + apply&lt;br/&gt;BBQ.cpp:667-668
+  SF-&gt;&gt;SF: 就绪判定 → latch → 合成 → present
+  SF--&gt;&gt;BBQ: writeReleaseFence&lt;br/&gt;Layer.cpp:738-739
+  BBQ-&gt;&gt;C: releaseBuffer&lt;br/&gt;BBQ.cpp:540-549
+  Note over P: slot 回 FREE，dequeue 醒</pre>
+</div>
+<p><strong>Android 17 变化</strong>：老版本
+<code>onFrameAvailable → processNextBufferLocked → acquireNextBufferLocked</code>
+的中间层已删除，现在直连
+<code>acquireNextBufferLocked</code>（<code>gui/BLASTBufferQueue.cpp:864</code>）。</p>
+<p>release 走两条路，新路是
+<strong>BufferReleaseChannel</strong>（<code>gui/BufferReleaseChannel.cpp</code>）：</p>
+<ol type="1">
+<li>BBQ 先用一条独立的 oneWay 事务，把 channel 端点交给 SF：调的是
+<code>setBufferReleaseChannel(mSurfaceControl, mBufferReleaseProducer)</code>（<code>gui/BLASTBufferQueue.cpp:1453-1461</code>；SF
+侧接在 <code>sf/SurfaceFlinger.cpp:6065-6066</code> →
+<code>sf/Layer.cpp:1631-1633</code>）。</li>
+<li>SF 释放 buffer
+时，<code>Layer::callReleaseBufferCallback</code>（<code>sf/Layer.cpp:711-739</code>）把
+release fence <strong>和当前刷新率下的
+<code>currentMaxAcquiredBufferCount</code></strong> 一起写进这条
+channel（<code>:722-723</code>、<code>:738-739</code>）。</li>
+<li>应用侧由 <code>BufferReleaseReader</code>（epoll +
+eventfd，<code>gui/BLASTBufferQueue.cpp:1477-1570</code>）读
+channel，读到后回调
+<code>releaseBufferCallbackLocked</code>（<code>:490-538</code>），更新
+<code>mCurrentMaxAcquiredBufferCount</code>，并把 slot 还回池子。</li>
+</ol>
+<p>连「dequeue 等空 buffer」这件事也被 channel
+化了：<code>BBQBufferQueueProducer::waitForBufferRelease</code>
+覆写（<code>gui/BLASTBufferQueue.cpp:1307-1342</code>）改用
+<code>readBlocking</code>，取代了原来的条件变量；<code>BBQBufferQueueCore::notifyBufferReleased</code>
+则用 eventfd 打断等待（<code>:1243</code>）。这样 buffer 因为非 release
+的原因变 free 时，也能立刻把阻塞中的 dequeue 唤醒。</p>
+<h2 data-number="3.6"
+id="应用被-buffer-饿死阻塞点与-android-17-的积压恢复"><span
+class="header-section-number">3.6</span> 应用被 buffer 饿死：阻塞点与
+Android 17 的积压恢复</h2>
+<p>阻塞点在
+<code>BufferQueueProducer::dequeueBuffer</code>（<code>gui/BufferQueueProducer.cpp:352-446</code>）：</p>
+<ul>
+<li>数量卡点：命中
+<code>mBufferHasBeenQueued &amp;&amp; dequeuedCount &gt;= mMaxDequeuedBufferCount</code>（<code>:372-373</code>）就拿不到新
+slot；</li>
+<li>async / cannotBlock 模式不等，直接返回
+<code>WOULD_BLOCK</code>（<code>:434-437</code>）；</li>
+<li>阻塞型则调 <code>waitForBufferRelease(lock, mDequeueTimeout)</code>
+原地等（<code>:438</code>）。等多久由超时值决定：BBQ 先设
+<code>INT64_MAX</code>（<code>gui/BLASTBufferQueue.cpp:200</code>，理由是适配层就在本进程），HWUI
+再覆盖成 4
+秒（<code>hwui/renderthread/CanvasContext.cpp:241</code>）。</li>
+</ul>
+<p>新帧能否顶掉排队中的旧帧由 <code>mIsDroppable</code>
+决定（<code>gui/BufferQueueProducer.cpp:1108-1116</code>）：async
+模式、或消费者是 SF
+且允许丢，就替换队尾（<code>:1161-1172</code>）。窗口路径不丢帧，所以生产太快只会堵在
+dequeue——这就是 <strong>buffer stuffing（积压）</strong>。</p>
+<div class="callout warn">
+<p>积压的后果是<strong>延迟而不是掉帧</strong>：应用每帧都按时画完，但画的是三帧之后才上屏的内容，用户感觉「跟手性变差」。Android
+17 为此新增了一条反馈回路（设计文档
+<code>gui/BufferStuffing.md</code>）：</p>
+</div>
+<pre><code>RenderThread 阻塞在 dequeueBuffer
+  → BBQBufferQueueProducer::waitForBufferRelease 记录阻塞时长   BBQ.cpp:1307-1342
+  → getWaitForBufferReleaseCallback 回调                      BBQ.cpp:1337-1338 / 1448-1451
+  → ViewRootImpl 注册的 mChoreographer::onWaitForBufferRelease  ViewRootImpl.java:2164-2165
+  → Choreographer.onWaitForBufferRelease（&gt; 半个 frameInterval 才算积压）  Choreographer.java:290-294
+  → updateBufferStuffingState 决定 DELAY_FRAME / OFFSET / NONE  Choreographer.java:989-1072
+  → doFrame 里 DELAY_FRAME 分支直接 return，主动空过一帧        Choreographer.java:1086-1101</code></pre>
+<p>空过一帧让 SF 把积压的 buffer
+消费掉，之后流水线恢复到正常深度。只对<strong>窗口根 BBQ</strong>
+做（media / camera 这类故意多排 buffer 的生产者不参与）。</p>
+<p><strong>基础恢复不受 flag
+控制</strong>：<code>updateBufferStuffingState</code> 的
+<code>else</code>
+分支（<code>view/Choreographer.java:1022-1036</code>）只要检测到积压，就无条件延后一帧。两个
+flag
+只负责调策略：<code>bufferStuffingMultiRecovery</code>（<code>:996</code>）允许同一段动画里反复恢复，<code>bufferStuffingRecoveryThreshold</code>（<code>:1010</code>）给恢复延迟设上限。cp2a
+下这两个 flag 都没有值文件（=
+DISABLED），所以<strong>量产配置里只有「首次检测到积压时延一帧」这一次机会</strong>。</p>
+<p>老的 HWUI 侧跳帧逻辑
+<code>CanvasContext::isSwapChainStuffed()</code>（<code>hwui/renderthread/CanvasContext.cpp:466-503</code>）已经找不到调用点，只剩诊断价值。</p>
+<h2 data-number="3.7" id="surfaceview-为什么是另一条管线"><span
+class="header-section-number">3.7</span> SurfaceView
+为什么是另一条管线</h2>
+<p><code>SurfaceView</code> 自己建一整套层 + BBQ，与窗口根 BBQ
+平行（<code>view/SurfaceView.java:1819-1871</code>）：容器层、BLAST
+层（<code>.setBLASTLayer()</code> <code>:1838</code>）、Background
+层，然后
+<code>new BLASTBufferQueue(name, false /* updateDestinationFrame */)</code>（<code>:1868</code>）。</p>
+<p>差异在于：它不设
+<code>setApplyToken</code>；<code>updateDestinationFrame=false</code>，也就是尺寸由自己管；<strong>不参与
+buffer stuffing 恢复</strong>；buffer 数用 BBQ 默认值，没有 HWUI 的
+<code>setBufferCount</code> 干预。这解释了一个常见现象：视频 / 相机 /
+游戏 SurfaceView 的出帧节奏与宿主窗口 UI 完全独立，两者只在 SF
+合成时才「相遇」。</p>
+<h1 data-number="4" id="vsync一个硬件中断如何变成两条流水线"><span
+class="header-section-number">4</span>
+VSYNC：一个硬件中断如何变成两条流水线</h1>
+<h2 data-number="4.1" id="全链路"><span
+class="header-section-number">4.1</span> 全链路</h2>
+<div class="diagram" data-caption="硬件 VSYNC 到 doFrame">
+<pre class="mermaid">flowchart TB
+  HW["HWC vsync 中断"] --&gt; A["SurfaceFlinger::onComposerHalVsync&lt;br/&gt;SurfaceFlinger.cpp:2535"]
+  A --&gt; B["Scheduler::addResyncSample&lt;br/&gt;→ VsyncSchedule::addResyncSample:155"]
+  B --&gt; C["VSyncReactor::addHwVsyncTimestamp&lt;br/&gt;VSyncReactor.cpp:155-175"]
+  C --&gt; D["VSyncPredictor::addVsyncTimestamp&lt;br/&gt;线性回归 slope/intercept"]
+  PF["present fence 回填&lt;br/&gt;VSyncReactor.cpp:55-88"] --&gt; D
+  D --&gt; E["VSyncDispatchTimerQueue&lt;br/&gt;按 workDuration 提前唤醒"]
+  E --&gt; F["MessageQueue 'sf' 回调&lt;br/&gt;MessageQueue.cpp:59"]
+  E --&gt; G["EventThread 'app' 回调&lt;br/&gt;EventThread.cpp:472"]
+  F --&gt; H["Scheduler::onFrameSignal&lt;br/&gt;commit + composite"]
+  G --&gt; I["BitTube socket → JNI"]
+  I --&gt; J["Choreographer.doFrame&lt;br/&gt;Choreographer.java:1074"]
+  J --&gt; K["ViewRootImpl.performTraversals"]</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>环节</th>
+<th>做什么</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>硬件入口</td>
+<td>HWC 回调带时间戳进来，顺手通知 modulator 刷新率切换完成</td>
+<td><code>sf/SurfaceFlinger.cpp:2535-2557</code></td>
+</tr>
+<tr>
+<td>建模</td>
+<td>用历史时间戳做线性回归，预测下一个 vsync</td>
+<td>回归推导注释 <code>sched/VSyncPredictor.cpp:200-221</code>，计算
+<code>:266-267</code>，写入模型 <code>:279</code>，取值
+<code>:287</code></td>
+</tr>
+<tr>
+<td>校准</td>
+<td>present fence 反过来纠正模型；不被接受就要求更多样本</td>
+<td><code>sched/VSyncReactor.cpp:55-88</code></td>
+</tr>
+<tr>
+<td>分发</td>
+<td>每个客户一个定时器 entry，按
+<code>workDuration + readyDuration</code> 提前唤醒；实测有
+<code>sf</code> / <code>app</code> / <code>appSf</code> 三个 entry</td>
+<td><code>sched/VSyncDispatchTimerQueue.cpp:289/296/334</code></td>
+</tr>
+<tr>
+<td>偏移</td>
+<td>Early / EarlyGpu / Late 三组预算切换</td>
+<td><code>sched/VsyncModulator.cpp:153</code></td>
+</tr>
+<tr>
+<td>到应用</td>
+<td>EventThread 注册自己的
+registration（<code>:321</code>）、<code>schedule</code>（<code>:596</code>）、分发（<code>:769</code>）→
+BitTube → JNI → Choreographer</td>
+<td><code>sched/EventThread.cpp:472/530/769</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4.2" id="预测20-个样本的线性回归"><span
+class="header-section-number">4.2</span> 预测：20 个样本的线性回归</h2>
+<p><code>VsyncSchedule::createTracker</code>（<code>sched/VsyncSchedule.cpp:114-134</code>）：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">size_t</span> historySize <span class="op">=</span> <span class="dv">20</span><span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dt">size_t</span> minSamples <span class="op">=</span> <span class="dv">6</span><span class="op">;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">const</span> <span class="dt">bool</span> isVrr <span class="op">=</span> modePtr<span class="op">-&gt;</span>getVrrConfig<span class="op">().</span>has_value<span class="op">();</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">const</span> <span class="dt">bool</span> hasPresentFences <span class="op">=</span> features<span class="op">.</span>test<span class="op">(</span>Feature<span class="op">::</span>kPresentFences<span class="op">);</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>FlagManager<span class="op">::</span>getInstance<span class="op">().</span>use_last_vsync_predict<span class="op">()</span> <span class="op">&amp;&amp;</span> isVrr <span class="op">&amp;&amp;</span> hasPresentFences<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    historySize <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    minSamples <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li>默认 20 样本 / 最少 6 个才预测，离群点丢弃
+20%（<code>kDiscardOutlierPercent</code>，<code>:130</code>）；绝对下限
+3 个样本（<code>sched/VSyncPredictor.h:131</code>）。</li>
+<li><strong>Android 17 新增</strong>
+<code>use_last_vsync_predict</code>（R/W
+flag，<code>sf/surfaceflinger_flags_new.aconfig</code>）：VRR 且有
+present fence
+的屏改成单样本模式——可变刷新率下历史样本本身没有统一周期，回归反而是噪声。</li>
+<li>分发器的容差：同一次唤醒合并窗口
+<code>kGroupDispatchWithin = 500us</code>，吸附到同一 vsync 的窗口
+<code>kSnapToSameVsyncWithin = 3ms</code>（<code>sched/VsyncSchedule.cpp:140-141</code>）。</li>
+</ul>
+<h2 data-number="4.3"
+id="为什么应用和-sf-要错开workduration-而不是-phase-offset"><span
+class="header-section-number">4.3</span> 为什么应用和 SF
+要错开：workDuration 而不是 phase offset</h2>
+<p>旧模型用「相位偏移」（app 比 vsync 早 X ns
+唤醒），现在用「工作预算」（app 需要 Y ns 才能画完，所以提前 Y
+唤醒）。<code>WorkDuration</code>
+构造（<code>sched/VsyncConfiguration.cpp:354-361</code>）读
+sysprop，<code>-1</code> 表示默认：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>sysprop</th>
+<th>默认</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>debug.sf.late.app.duration</code></td>
+<td>-1 → 一个 vsync 周期</td>
+<td>应用一帧的预算</td>
+</tr>
+<tr>
+<td><code>debug.sf.late.sf.duration</code></td>
+<td>-1 → 周期 - 1ms</td>
+<td>SF 合成一帧的预算</td>
+</tr>
+<tr>
+<td><code>debug.sf.early.*</code> / <code>debug.sf.earlyGl.*</code></td>
+<td>回落到 late</td>
+<td>早唤醒 / GPU 合成时的预算</td>
+</tr>
+<tr>
+<td><code>debug.sf.hwc.min.duration</code></td>
+<td>0</td>
+<td>留给 HWC 的最小时间</td>
+</tr>
+</tbody>
+</table>
+<p><code>validateSysprops()</code>（<code>sched/VsyncConfiguration.cpp:245-263</code>）直接
+<code>LOG_ALWAYS_FATAL_IF</code> 禁掉老的 phase-offset
+sysprop：<strong>老 <code>PhaseOffsets</code>
+类还在，但已不是默认路径</strong>。</p>
+<h3 data-number="4.3.1" id="workduration-到底怎么变成唤醒时刻"><span
+class="header-section-number">4.3.1</span> WorkDuration
+到底怎么变成唤醒时刻</h3>
+<p>这一套只有三个量：<code>workDuration</code>（我需要多久干完）、<code>readyDuration</code>（干完之后还要留多久给下游）、<code>lastVsync</code>（上次对准的
+vsync）。定时器的算法就一行（<code>sched/VSyncDispatchTimerQueue.cpp:93-99</code>，最终钳制在
+<code>:112</code>）：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> nextVsyncTime <span class="op">=</span> tracker<span class="op">.</span>nextAnticipatedVSyncTimeFrom<span class="op">(</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>        <span class="bu">std::</span>max<span class="op">(</span>timing<span class="op">.</span>lastVsync<span class="op">,</span> now <span class="op">+</span> timing<span class="op">.</span>workDuration <span class="op">+</span> timing<span class="op">.</span>readyDuration<span class="op">),</span> <span class="op">...);</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> nextWakeupTime <span class="op">=</span> nextVsyncTime <span class="op">-</span> timing<span class="op">.</span>workDuration <span class="op">-</span> timing<span class="op">.</span>readyDuration<span class="op">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>nextWakeupTime <span class="op">=</span> <span class="bu">std::</span>max<span class="op">(</span>now<span class="op">,</span> nextVsyncTime <span class="op">-</span> timing<span class="op">.</span>workDuration <span class="op">-</span> timing<span class="op">.</span>readyDuration<span class="op">);</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> <span class="at">const</span> nextReadyTime <span class="op">=</span> nextVsyncTime <span class="op">-</span> timing<span class="op">.</span>readyDuration<span class="op">;</span>      <span class="co">// :114</span></span></code></pre></div>
+<p>读法：<strong>先问模型「我最早能赶上哪一个
+vsync」，再往回倒算唤醒时刻。</strong> 两类客户代入不同的值：</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>客户</th>
+<th>workDuration</th>
+<th>readyDuration</th>
+<th>唤醒时刻</th>
+<th>它对准的「vsync」语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sf</code>（MessageQueue）</td>
+<td><code>sfWorkDuration</code></td>
+<td>0（<code>sched/MessageQueue.cpp:140</code>）</td>
+<td>目标 vsync − sf 预算</td>
+<td>这一帧要<strong>上屏</strong>的那个 vsync</td>
+</tr>
+<tr>
+<td><code>app</code>（EventThread）</td>
+<td><code>appWorkDuration</code></td>
+<td><code>sfWorkDuration</code>（<code>sched/Scheduler.cpp:802-805</code>）</td>
+<td>目标 vsync − app 预算 − sf 预算</td>
+<td>这一帧<strong>上屏</strong>的 vsync，而不是「下一个 vsync」</td>
+</tr>
+</tbody>
+</table>
+<p>所以 app 的 <code>readyDuration</code> 就是「交给 SF 之后还要留给 SF
+的时间」。实测
+<code>app: workDuration 16.67ms readyDuration 15.67ms</code>
+正是这个含义：应用在上屏前 32.34ms 被唤醒 —— 正好是
+<code>presentLatency</code>，也正好是算 buffer
+级数用的那个量。<strong>同一个数，一边决定唤醒时刻，一边决定管线深度。</strong></p>
+<p>两条防重复派发的修正（<code>sched/VSyncDispatchTimerQueue.cpp:132-157</code>
+<code>adjustVsyncIfNeeded</code>）：</p>
+<ul>
+<li><code>alreadyDispatchedForVsync</code>：这个 vsync 已经派过了（落在
+<code>mLastDispatchTime ± mMinVsyncDistance</code> 内）→
+顺延到下一个；</li>
+<li><code>nextVsyncTooClose</code>：距上次派发不足一个周期 → 强制推到
+<code>lastDispatchTime + currentPeriod</code>。</li>
+</ul>
+<p>这就是
+<code>mMinVsyncDistance = 3ms</code>（<code>kSnapToSameVsyncWithin</code>）的作用点：<strong>把抖动吸附回同一个
+vsync，而不是让一帧被派两次。</strong></p>
+<h3 data-number="4.3.2"
+id="duration-offset为什么预算超过一个周期要再提前一个-vsync"><span
+class="header-section-number">4.3.2</span> duration →
+offset：为什么预算超过一个周期要「再提前一个 vsync」</h3>
+<p><code>WorkDuration::constructOffsets</code>（<code>sched/VsyncConfiguration.cpp:289-353</code>）每个刷新率算一份并缓存（<code>:55</code>），换算函数在
+<code>:279-286</code>：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">nsecs_t</span> sfDurationToOffset<span class="op">(</span>sfDuration<span class="op">,</span> vsyncDuration<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> vsyncDuration <span class="op">-</span> sfDuration<span class="op">.</span>count<span class="op">()</span> <span class="op">%</span> vsyncDuration<span class="op">;</span>          <span class="co">// :280</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="dt">nsecs_t</span> appDurationToOffset<span class="op">(</span>appDuration<span class="op">,</span> sfDuration<span class="op">,</span> vsyncDuration<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> vsyncDuration <span class="op">-</span> <span class="op">(</span>appDuration <span class="op">+</span> sfDuration<span class="op">).</span>count<span class="op">()</span> <span class="op">%</span> vsyncDuration<span class="op">;</span>   <span class="co">// :285</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>注意两点：</p>
+<ol type="1">
+<li><strong>取模</strong>。预算大于一个周期时，offset
+只保留「周期内的那一截」，剩下的整数倍周期靠「提前若干个 vsync
+唤醒」消化；<code>sfDuration &gt;= vsyncDuration</code> 时
+<code>sfOffset</code> 还要再减一个周期（<code>constructOffsets</code>
+里的三元分支）。这正是流水线变深的机制——<strong>预算越长，唤醒越早，在管线里同时存在的帧越多，需要的
+buffer 越多。</strong></li>
+<li><strong><code>-1</code>
+是「跟着周期缩放」</strong>（<code>:291-297</code>）：<code>sfDuration = 周期 − 1ms</code>、<code>appDuration = 周期</code>。厂商如果把
+sysprop
+写成<strong>绝对纳秒值</strong>，刷新率一升高，预算相对周期就变长 →
+深度自动变深 → buffer 变多。</li>
+</ol>
+<p>三组预算由 <code>VsyncModulator::getNextVsyncConfigType()</code>
+选择（<code>sched/VsyncModulator.cpp:153-164</code>）：</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>mEarlyWakeupRequests<span class="op">.</span>empty<span class="op">()</span> <span class="op">||</span> mTransactionSchedule <span class="op">==</span> Schedule<span class="op">::</span>EarlyEnd <span class="op">||</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    mEarlyTransactionFrames <span class="op">&gt;</span> <span class="dv">0</span> <span class="op">||</span> mRefreshRateChangePending<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> VsyncConfigType<span class="op">::</span>Early<span class="op">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>mEarlyGpuFrames <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> VsyncConfigType<span class="op">::</span>EarlyGpu<span class="op">;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> VsyncConfigType<span class="op">::</span>Late<span class="op">;</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>触发预算切换的点：事务带 early-wakeup
+标志、正在切换刷新率（<code>sf/SurfaceFlinger.cpp:1438</code> /
+<code>:2555</code>）、上一帧用了 GPU
+合成（<code>:3565</code>）。切换之后至少维持 2
+帧（<code>sched/VsyncModulator.h:60-61</code>）。窗口动画启动时 Shell
+会请求 early wakeup，就是为了让 SF
+在同一帧里既处理层级变化、又做合成。</p>
+<p>一条时间线（默认预算、60Hz）：</p>
+<pre><code>         vsync N                vsync N+1              vsync N+2
+            │                      │                      │
+app  ───────┤ 画第 N 帧            │                      │
+            │  (appWorkDuration)   │                      │
+            └──&gt; queueBuffer ──────┤                      │
+                                   │ SF latch + 合成      │
+                                   │  (sfWorkDuration)    │
+                                   └──&gt; HWC present ──────┤ 第 N 帧上屏</code></pre>
+<p>应用在 vsync N 被唤醒画的帧，到 vsync N+2 才上屏；流水线深度 2 ⇒
+<code>maxAcquired = pipelineDepth - 1 = 1</code>。<strong>这就是 buffer
+数和 VSYNC 偏移是同一件事的两面。</strong></p>
+<h3 data-number="4.3.3"
+id="hz-下几级缓存两种结果取决于谁写了-sysprop"><span
+class="header-section-number">4.3.3</span> 120Hz
+下几级缓存：两种结果，取决于谁写了 sysprop</h3>
+<p>算法只有三步：<strong>算预算 → 除周期取上整 → 减一</strong>。</p>
+<pre><code>presentLatency = appWorkDuration + sfWorkDuration        SurfaceFlinger.cpp:9356
+pipelineDepth  = ⌈presentLatency / vsyncPeriod⌉          :9314-9317
+maxAcquired    = clamp(pipelineDepth − 1)                :9318-9320
+总块数         = maxAcquired + maxDequeued(HWUI = 2)</code></pre>
+<p><strong>情形 A：sysprop 用默认 <code>-1</code>（AOSP 原样）</strong>
+—— 预算随周期缩放，120Hz 周期 8.33ms：</p>
+<pre><code>appWorkDuration = 8.33ms（= 1 个周期）
+sfWorkDuration  = 8.33 − 1 = 7.33ms（= 周期 − 1ms）
+presentLatency  = 15.66ms
+pipelineDepth   = ⌈15.66 / 8.33⌉ = 2
+maxAcquired     = 2 − 1 = 1
+总块数          = 1 + 2 = 3        ← 仍然是三级</code></pre>
+<pre><code>   Vsync N      N+1      N+2          （120Hz，每格 8.33ms）
+      │          │         │
+ app  ├─8.33ms──&gt;│         │          app 在上屏前 15.66ms 被唤醒
+ SF   │          ├─7.33ms─&gt;│          SF 在上屏前 7.33ms 被唤醒
+ 屏幕 │          │         │ 第 N 帧上屏
+      └─ 管线里同时存在 2 帧 → 1 块给 SF、2 块给 app ─┘</code></pre>
+<p><strong>情形 B：厂商把预算写成绝对值</strong>（车机上很常见，例如沿用
+60Hz 的
+<code>debug.sf.late.app.duration=16600000</code>、<code>debug.sf.late.sf.duration=15600000</code>）：</p>
+<pre><code>presentLatency = 16.6 + 15.6 = 32.2ms
+pipelineDepth  = ⌈32.2 / 8.33⌉ = 4
+maxAcquired    = 3           （若未被 ro.surface_flinger.max_acquired_buffers 压低）
+总块数         = 3 + 2 = 5   ← 五级，显存 ×5/3，端到端延迟 ~4 个周期</code></pre>
+<div class="callout warn">
+<p><strong>所以「120Hz 要几级」没有唯一答案</strong>：AOSP 默认配置下
+60Hz 和 120Hz 都是 3
+块（因为预算按周期缩放）；一旦预算是绝对时间，刷新率翻倍就等于流水线翻深。排查高刷机型显存/延迟异常，第一件事就是
+<code>dumpsys SurfaceFlinger --vsync</code> 看三个 duration
+是否随刷新率变化。</p>
+</div>
+<p>两个上下界
+sysprop（<code>sf/SurfaceFlinger.cpp:435-436</code>、初始化
+<code>:504-506</code>）：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>sysprop</th>
+<th>变量</th>
+<th>默认</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ro.surface_flinger.min_acquired_buffers</code></td>
+<td><code>minAcquiredBuffers</code></td>
+<td>1</td>
+<td>下界，<code>max()</code> 兜底（<code>:9320</code>）</td>
+</tr>
+<tr>
+<td><code>ro.surface_flinger.max_acquired_buffers</code></td>
+<td><code>maxAcquiredBuffersOpt</code></td>
+<td>无（不限）</td>
+<td>上界，<code>min()</code> 封顶（<code>:9319</code>）——情形 B
+的省显存开关</td>
+</tr>
+</tbody>
+</table>
+<p>另外注意取值时机：BBQ
+初始化时查的是<strong>该屏支持的最高刷新率</strong>对应的值（<code>sf/SurfaceFlinger.cpp:9323-9334</code>），运行时每次
+release
+再按<strong>当前刷新率</strong>回传（<code>:9338-9352</code>）。所以一台
+60/120 双模机，<strong>窗口起手就按 120Hz 的深度分配
+buffer</strong>，降到 60Hz
+只是减少「允许握住」的数量，不会立刻释放显存。</p>
+<h2 data-number="4.4" id="实测对照"><span
+class="header-section-number">4.4</span> 实测对照</h2>
+<p>在一台 Android 16
+车机模拟器（<code>sdk_car_arm64</code>，<code>BP4A.251205.006</code>，60Hz）上
+<code>adb shell dumpsys SurfaceFlinger --vsync</code>
+的真实输出，用来对账上面每一个常量：</p>
+<pre><code>VSyncTracker:
+    mDisplayModePtr={id=0, hwcId=0, resolution=1408x792, vsyncRate=60.00 Hz, ..., vrrConfig=N/A}
+    Refresh Rate Map:
+        For ideal period 16.67ms: period = 16.67ms, intercept = 0
+VsyncDispatch:
+    mTimerSlack: 0.50ms mMinVsyncDistance: 3.00ms
+    Callbacks:
+        sf:    workDuration: 15.67ms readyDuration:  0.00ms
+        app:   workDuration: 16.67ms readyDuration: 15.67ms
+        appSf: workDuration: 16.67ms readyDuration: 15.67ms
+VsyncController:
+    mInternalIgnoreFences=0 mExternalIgnoreFences=1
+    mMoreSamplesNeeded=1 mPeriodConfirmationInProgress=0</code></pre>
+<p>逐条对账：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>实测值</th>
+<th>对应源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mTimerSlack = 0.50ms</code></td>
+<td><code>kGroupDispatchWithin = 500us</code>（<code>sched/VsyncSchedule.cpp:140</code>）</td>
+</tr>
+<tr>
+<td><code>mMinVsyncDistance = 3.00ms</code></td>
+<td><code>kSnapToSameVsyncWithin = 3ms</code>（<code>:141</code>）</td>
+</tr>
+<tr>
+<td><code>sf.workDuration = 15.67ms</code></td>
+<td><code>debug.sf.late.sf.duration = -1</code> → 周期 −
+1ms（<code>sched/VsyncConfiguration.cpp:355</code>）</td>
+</tr>
+<tr>
+<td><code>app.workDuration = 16.67ms</code></td>
+<td><code>debug.sf.late.app.duration = -1</code> →
+一个周期（<code>:356</code>）</td>
+</tr>
+<tr>
+<td><code>app.readyDuration = 15.67ms</code></td>
+<td><code>Scheduler::setVsyncConfig</code> 把
+<code>sfWorkDuration</code> 当作 app 的
+readyDuration（<code>sched/Scheduler.cpp:802-805</code>）</td>
+</tr>
+<tr>
+<td><code>presentLatency = 16.67 + 15.67 = 32.34ms</code> → 深度 2 →
+<code>maxAcquired = 1</code></td>
+<td><code>sf/SurfaceFlinger.cpp:9354-9358</code> +
+<code>:9312-9320</code></td>
+</tr>
+<tr>
+<td><code>mExternalIgnoreFences=1</code></td>
+<td>模拟器设了
+<code>debug.sf.vsync_reactor_ignore_present_fences=true</code>，present
+fence 校准通道被关掉（<code>sched/VSyncReactor.cpp:96-99</code>）</td>
+</tr>
+<tr>
+<td><code>intercept = 0</code> + <code>vrrConfig=N/A</code></td>
+<td>固定刷新率、无抖动，回归退化成理想周期（<code>sched/VSyncPredictor.cpp:266-279</code>）</td>
+</tr>
+</tbody>
+</table>
+<div class="callout warn">
+<p>这台是 <strong>Android 16 车机模拟器</strong>，不是 A17
+目标机：数值用来验证模型，不能当作目标机的基线。模拟器还关掉了 present
+fence 校准，<code>VSyncReactor</code> 一直
+<code>mMoreSamplesNeeded=1</code>，真机上这一项应为 0。</p>
+</div>
+<h2 data-number="4.5" id="发到应用一次-vsync-带-7-条时间线"><span
+class="header-section-number">4.5</span> 发到应用：一次 vsync 带 7
+条时间线</h2>
+<p><code>EventThread::dispatchEvent</code>（<code>sched/EventThread.cpp:769</code>）给每个连接发事件，<code>generateFrameTimeline</code>（<code>:712</code>）一次生成
+7
+条候选时间线（<code>kFrameTimelinesCapacity = 7</code>，<code>gui/include/gui/VsyncEventData.h:32</code>）。生成循环在
+<code>:717-742</code>：<code>multiplier</code> 从
+<code>-kFrameTimelinesCapacity + 1</code>（= −6）起步，每条时间线
+<code>deadline = preferredDeadline + multiplier * frameInterval</code>，<code>multiplier == 0</code>
+的那条就是 <code>preferredFrameTimelineIndex</code>：</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> FrameTimeline <span class="op">{</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int64_t</span> vsyncId<span class="op">;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">nsecs_t</span> deadlineTimestamp<span class="op">;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">nsecs_t</span> expectedPresentationTime<span class="op">;</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>应用于是知道：这一帧的
+ID、deadline、预期上屏时间，以及「如果我来不及、延后一两个 vsync
+会是什么时间」。<code>Choreographer.doFrame</code> 把
+<code>preferredFrameTimeline().vsyncId</code> 写进
+<code>mFrameInfo</code>（<code>view/Choreographer.java:1185</code>），最终通过
+<code>SurfaceControl.Transaction#setFrameTimelineVsync</code>（<code>view/SurfaceControl.java:5664-5670</code>）随事务回到
+SF——SF 用它把「应用这一帧」和「SF 这一帧」在 FrameTimeline / jank
+统计里串起来。</p>
+<h2 data-number="4.6" id="choreographer一帧里的五个阶段"><span
+class="header-section-number">4.6</span>
+Choreographer：一帧里的五个阶段</h2>
+<div class="diagram" data-caption="应用侧一帧的调度">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant V as ViewRootImpl
+  participant CH as Choreographer
+  participant DER as DisplayEventReceiver
+  participant ET as EventThread
+  V-&gt;&gt;CH: postVsyncCallback&lt;br/&gt;CALLBACK_TRAVERSAL
+  CH-&gt;&gt;DER: scheduleVsync&lt;br/&gt;Choreographer.java:1287-1293
+  DER-&gt;&gt;ET: 请求下一次 vsync
+  ET--&gt;&gt;DER: VSYNC + VsyncEventData
+  DER-&gt;&gt;CH: onVsync → sendMessageAtTime&lt;br/&gt;Choreographer.java:1593-1641
+  CH-&gt;&gt;CH: doFrame&lt;br/&gt;Choreographer.java:1074
+  Note over CH: INPUT → ANIMATION → INSETS_ANIMATION&lt;br/&gt;→ TRAVERSAL → COMMIT&lt;br/&gt;Choreographer.java:1201-1211
+  CH-&gt;&gt;V: TraversalCallback.onVsync&lt;br/&gt;ViewRootImpl.java:11447-11449
+  V-&gt;&gt;V: performTraversals：measure / layout / draw</pre>
+</div>
+<ul>
+<li>回调顺序固定（<code>view/Choreographer.java:1201-1211</code>）：输入先于动画、动画先于布局绘制、COMMIT
+收尾。</li>
+<li>抖动检测（<code>:1125-1143</code>）：<code>jitterNanos = startNanos - frameTimeNanos</code>，超过一个
+frameInterval 就算跳帧，跳 ≥ 30
+帧（<code>debug.choreographer.skipwarning</code>）才打那句著名的
+<code>Skipped N frames!</code>。</li>
+<li><code>ViewRootImpl.scheduleTraversals()</code>（<code>view/ViewRootImpl.java:3306-3334</code>）先下
+sync barrier 再 <code>postVsyncCallback</code>，保证 traversal
+不被普通消息插队。</li>
+<li><strong>Android 17 变化</strong>：traversal 用
+<code>postVsyncCallback(CALLBACK_TRAVERSAL, mTraversalCallback)</code>
+替代老的 <code>postCallback(Runnable)</code>，回调能直接拿到
+<code>FrameData</code>（含帧率投票接口）。</li>
+</ul>
+<h2 data-number="4.7" id="帧率投票"><span
+class="header-section-number">4.7</span> 帧率投票</h2>
+<p>应用不再只能在「60 还是 90」里二选一：<code>ViewRootImpl</code>
+可以按内容变化投「类别」票或「具体帧率」票，两个入口是
+<code>votePreferredFrameRateCategory</code>（<code>view/ViewRootImpl.java:14401</code>）和
+<code>votePreferredFrameRate</code>（<code>:14503</code>）；触摸时会提升到
+<code>FRAME_RATE_CATEGORY_HIGH_HINT</code>（<code>:14245-14261</code>）。投票最终经
+<code>setFrameRateCategory</code> / <code>setFrameRate</code>
+落到应用自己的 SurfaceControl
+上（<code>:14278-14279</code>、<code>:14343</code>）。SF 侧由
+<code>RefreshRateSelector</code> 汇总所有层的投票来选模式。</p>
+<p>Android 17 新增
+<code>Surface#setFrameRate(FrameRateParams)</code>（<code>view/Surface.java:1229</code>，flag
+<code>arr_setframerate_api</code>），可以表达「期望区间 +
+源帧率」而不只是一个数，为 ARR（自适应刷新率）面板服务。</p>
+<h1 data-number="5" id="surfaceflinger一帧内部"><span
+class="header-section-number">5</span> SurfaceFlinger：一帧内部</h1>
+<h2 data-number="5.1" id="阶段流水"><span
+class="header-section-number">5.1</span> 阶段流水</h2>
+<div class="diagram" data-caption="SF 一帧的阶段">
+<pre class="mermaid">flowchart TB
+  TX["App / WMS / Shell&lt;br/&gt;Transaction::apply"] --&gt;|binder| ST["setTransactionState&lt;br/&gt;SurfaceFlinger.cpp:5579"]
+  ST --&gt; Q["TransactionHandler::queueTransaction&lt;br/&gt;无锁队列，按 applyToken 分桶"]
+  Q --&gt; FLAG["setTransactionFlags&lt;br/&gt;eTransactionFlushNeeded"]
+  VS["VSYNC 'sf' 回调"] --&gt; OFS["Scheduler::onFrameSignal&lt;br/&gt;Scheduler.cpp:411"]
+  FLAG -.唤醒.-&gt; OFS
+  OFS --&gt; CM["commit&lt;br/&gt;SurfaceFlinger.cpp:2996"]
+  CM --&gt; ULS["updateLayerSnapshots&lt;br/&gt;:2771"]
+  ULS --&gt; F1["flushTransactions&lt;br/&gt;就绪过滤"]
+  F1 --&gt; F2["LayerLifecycleManager&lt;br/&gt;合并 RequestedLayerState"]
+  F2 --&gt; F3["LayerHierarchyBuilder&lt;br/&gt;重建遍历树"]
+  F3 --&gt; F4["LayerSnapshotBuilder&lt;br/&gt;产出扁平快照"]
+  F4 --&gt; L["latchBufferImpl&lt;br/&gt;:2953"]
+  L --&gt; CP["composite&lt;br/&gt;:3330"]
+  CP --&gt; CE["CompositionEngine::present&lt;br/&gt;CompositionEngine.cpp:131"]
+  CE --&gt; OUT["Output::present&lt;br/&gt;Output.cpp:450"]
+  OUT --&gt; HWC["HWC validate / present"]
+  HWC --&gt; POST["onCompositionPresented&lt;br/&gt;:3775"]
+  POST --&gt; CB["回调 + release fence + FrameTimeline"]</pre>
+</div>
+<p><code>Scheduler::onFrameSignal</code>（<code>sched/Scheduler.cpp:411-510</code>）把一帧切成两半，这是
+Android 17 的 <code>ICompositor</code> 契约：</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="at">const</span> <span class="dt">bool</span> mustComposite <span class="op">=</span> compositor<span class="op">.</span>commit<span class="op">(</span>pacesetterPtr<span class="op">-&gt;</span>displayId<span class="op">,</span> targets<span class="op">);</span>  <span class="co">// :470</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>mustComposite<span class="op">)</span> <span class="op">{</span> <span class="op">...</span> <span class="cf">return</span> <span class="op">{};</span> <span class="op">}</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> compositeResults <span class="op">=</span> compositor<span class="op">.</span>composite<span class="op">(</span>pacesetterId<span class="op">,</span> targeters<span class="op">);</span>            <span class="co">// :501</span></span></code></pre></div>
+<p><strong>Android 17 变化</strong>：<code>Scheduler</code> 直接继承
+<code>impl::MessageQueue</code>（<code>sched/Scheduler.h:81</code>），老的
+<code>INVALIDATE</code> / <code>REFRESH</code> 双消息模型消失，只剩单一
+frame 信号 + <code>FrameTargeter</code> 决定本帧目标 vsync
+与期望上屏时间。多屏时选一个 <code>pacesetter</code> 屏驱动整帧。</p>
+<h2 data-number="5.2" id="事务排序与这帧能不能用"><span
+class="header-section-number">5.2</span>
+事务：排序与「这帧能不能用」</h2>
+<p>应用侧
+<code>SurfaceComposerClient::Transaction::apply()</code>（<code>gui/SurfaceComposerClient.cpp:1150-1230</code>）：</p>
+<ul>
+<li>事务按 <code>applyToken</code> 分队列，每个 token 一条 FIFO
+队列（默认每进程 / 每生产者一个
+token，<code>:1205-1207</code>）。<strong>队列之间没有隐式的先后顺序</strong>；要跨进程对齐顺序，只能靠
+barrier（WAIT / SIGNAL token + 过期时间）。</li>
+<li><strong><code>eSynchronous</code> 标志在 17
+已删除</strong>（<code>gui/include/gui/ISurfaceComposer.h:103-106</code>
+只剩 <code>eEarlyWakeupStart</code> / <code>eEarlyWakeupEnd</code> /
+<code>eOneWay</code>）。<code>apply(synchronous=true)</code> 改成注册
+<code>SyncCallback</code> 等
+onTransactionCommitted（<code>:1152-1160</code>、<code>:1225-1228</code>）。</li>
+</ul>
+<p>SF 这边是在 binder
+线程把事务收下来的（<code>sf/SurfaceFlinger.cpp:5579-5771</code>）。收下来先组装成
+<code>QueuedTransactionState</code>，里面带着
+<code>frameTimelineInfo</code>、<code>desiredPresentTime</code>、barrier
+信息和
+<code>applyToken</code>；然后放进无锁队列（<code>:5734</code>），置起
+<code>eTransactionFlushNeeded</code>
+标志（<code>:5753</code>），唤醒主线程去 flush。如果事务带
+early-wakeup，就顺手把刷新率直接切到最高（<code>:5736-5752</code>）。</p>
+<p>主线程 flush
+时逐条过滤（<code>TransactionHandler::flushPendingTransactionQueues</code>，<code>sf/FrontEnd/TransactionHandler.cpp:196-227</code>），<code>TransactionReadiness</code>
+四态（<code>TransactionHandler.h:50-59</code>）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>判定</th>
+<th>条件</th>
+<th>代码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NotReady</code></td>
+<td>acquire fence 未 signal；或该层已有 pending
+buffer（backpressure，防应用无限超前）</td>
+<td><code>sf/SurfaceFlinger.cpp:5357-5475</code></td>
+</tr>
+<tr>
+<td><code>NotReadyUnsignaled</code></td>
+<td>fence 未 signal 但满足 latch-unsignaled
+策略；队列里只剩它时才破例应用</td>
+<td><code>sf/FrontEnd/TransactionHandler.cpp:118-139</code></td>
+</tr>
+<tr>
+<td><code>NotReadyBarrier</code></td>
+<td>barrier 的 SIGNAL 还没来、也没过期</td>
+<td><code>sf/SurfaceFlinger.cpp:5459-5477</code></td>
+</tr>
+<tr>
+<td><code>Ready</code></td>
+<td><code>desiredPresentTime</code> 已到（或过期 1s
+以上强行放过）、vsyncId 有效、不算「来得太早」</td>
+<td><code>sf/SurfaceFlinger.cpp:5317-5355</code></td>
+</tr>
+</tbody>
+</table>
+<div class="callout info">
+<p>backpressure 与 buffer stuffing 是同一枚硬币：SF
+这里拒收超前的帧（保持最多一帧 pending），应用那边就堵在 dequeue，于是
+Choreographer 收到积压信号主动空过一帧。两端合起来才构成闭环限流。</p>
+</div>
+<h2 data-number="5.3" id="新前端请求状态-层级树-快照-三层"><span
+class="header-section-number">5.3</span> 新前端：请求状态 / 层级树 /
+快照 三层</h2>
+<p><code>updateLayerSnapshots</code>（<code>sf/SurfaceFlinger.cpp:2771-2996</code>）的顺序本身就是前端架构：</p>
+<ol type="1">
+<li><code>collectTransactions</code>（<code>:2782</code>）：把无锁队列搬进按
+token 分桶的 pending 队列；</li>
+<li><code>addLayers</code> /
+<code>updateDisplayMirrors</code>（<code>:2804-2805</code>）：本帧新建层、镜像；</li>
+<li><code>flushTransactions</code>（<code>:2807</code>）：就绪过滤，产出可应用事务；</li>
+<li><code>LayerLifecycleManager::applyTransactions</code>（<code>:2824</code>，实现
+<code>sf/FrontEnd/LayerLifecycleManager.cpp:253-367</code>）：增量合并进服务端
+<code>RequestedLayerState</code>——<strong>这是权威状态</strong>；</li>
+<li><code>LayerHierarchyBuilder::update</code>（<code>:2834</code>）：重建遍历树（镜像
+= 同一节点多个父）；</li>
+<li><code>LayerSnapshotBuilder::update</code>（<code>:2883</code>）：<code>tryFastUpdate</code>（只有
+buffer
+变化的快路径，<code>sf/FrontEnd/LayerSnapshotBuilder.cpp:387</code>）或全量
+<code>updateSnapshots</code>（<code>:430</code>，裁剪 + Z
+排序），产出扁平 <code>LayerSnapshot</code> 列表；</li>
+<li><code>commitChanges</code>（<code>:2989</code>）。</li>
+</ol>
+<p>老 <code>Layer</code> 并没有消失。它保留了 buffer latch 与 callback
+两项职责，通过 <code>mLegacyLayers</code> 按 <code>sequence</code>
+和快照配上对（<code>:2827</code>）；合成时
+<code>addLayerSnapshotsToCompositionArgs</code>（<code>:9560</code>）返回
+<code>pair&lt;Layer*, LayerFE*&gt;</code>——<strong>快照喂合成，老 Layer
+执行 latch 和回调</strong>。</p>
+<p><strong>Android 17 新增</strong> flag
+<code>frontend_caching_v0</code>：开启后
+<code>MergeableHierarchyManager</code> 可跨 hierarchy
+复用快照（<code>sf/SurfaceFlinger.cpp:9608</code>、<code>:9623</code>）。</p>
+<h2 data-number="5.4" id="latchbuffer-正式成为当前帧"><span
+class="header-section-number">5.4</span> latch：buffer
+正式「成为当前帧」</h2>
+<p>commit 收尾处逐层
+latch（<code>sf/SurfaceFlinger.cpp:2948-2958</code>）：</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>it<span class="op">-&gt;</span>second<span class="op">-&gt;</span>latchBufferImpl<span class="op">(</span>unused<span class="op">,</span> latchTime<span class="op">,</span> expectedPresentTimeNs<span class="op">,</span> bgColorOnly<span class="op">);</span>  <span class="co">// :2953</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>newDataLatched <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>frontend<span class="op">::</span>LayerSnapshot<span class="op">*</span> snapshot <span class="op">=</span> mLayerSnapshotBuilder<span class="op">.</span>getSnapshot<span class="op">(</span>it<span class="op">-&gt;</span>second<span class="op">-&gt;</span>sequence<span class="op">);</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>gui<span class="op">::</span>GameMode gameMode <span class="op">=</span> <span class="op">(</span>snapshot<span class="op">)</span> <span class="op">?</span> snapshot<span class="op">-&gt;</span>gameMode <span class="op">:</span> gui<span class="op">::</span>GameMode<span class="op">::</span>Unsupported<span class="op">;</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>mLayersWithQueuedFrames<span class="op">.</span>emplace<span class="op">(</span>it<span class="op">-&gt;</span>second<span class="op">,</span> gameMode<span class="op">);</span></span></code></pre></div>
+<p><code>Layer::latchBufferImpl</code>（<code>sf/Layer.cpp:1506-1563</code>）按顺序做四件事：先查
+acquire fence 是否
+signal（<code>:1518-1523</code>，没好就保持上一帧）；然后记录 latch
+时间与 callback handle；再用 <code>gatherBufferInfo</code> 把几何 /
+纹理填进快照；最后重算可见区域。buffer 本身不是 latch 时才进来的——它早在
+<code>Layer::setBuffer</code>（<code>:921-1001</code>）就随事务写进了
+<code>mDrawingState</code>。</p>
+<h2 data-number="5.5" id="hwc-还是-gpu"><span
+class="header-section-number">5.5</span> HWC 还是 GPU</h2>
+<p><code>Output::present</code>（<code>ce/Output.cpp:494-513</code>）的阶段顺序值得整段记住：</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>updateCompositionState<span class="op">();</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>planComposition<span class="op">();</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>writeCompositionState<span class="op">(</span>refreshArgs<span class="op">);</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>setColorTransform<span class="op">(</span>refreshArgs<span class="op">);</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>beginFrame<span class="op">();</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>outputState<span class="op">.</span>usesDeviceComposition<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">status_t</span> status <span class="op">=</span> prepareFrame<span class="op">();</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>status <span class="op">&amp;</span> PRESENT_ERROR<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>outputState<span class="op">.</span>strategyPrediction <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    prepareFrameAsync<span class="op">();</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>devOptRepaintFlash<span class="op">(</span>refreshArgs<span class="op">);</span> <span class="co">// for testing</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>finishFrame<span class="op">(</span><span class="bu">std::</span>move<span class="op">(</span>result<span class="op">));</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>presentFrameAndReleaseLayers<span class="op">();</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>writeCompositionState</code></td>
+<td>每层
+<code>OutputLayer::writeStateToHWC</code>（<code>ce/OutputLayer.cpp:662</code>）把几何、裁剪、blend、composition
+type（<code>:1080</code>）、<code>setBuffer</code> + acquire
+fence（<code>:1072</code>）写进 HWC 命令流</td>
+</tr>
+<tr>
+<td><code>planComposition</code> / <code>renderCachedSets</code></td>
+<td>Planner（layer
+caching）把长期不动的层预渲染成缓存纹理（<code>ce/Output.cpp:910-919</code>、<code>:1801-1805</code>）</td>
+</tr>
+<tr>
+<td><code>prepareFrame</code></td>
+<td><code>Display::chooseCompositionStrategy</code>（<code>ce/Display.cpp:248</code>）→
+<code>HWComposer::getDeviceCompositionChanges</code>（<code>sf/DisplayHardware/HWComposer.cpp:537</code>）：优先
+<code>presentOrValidateDisplay</code>（skip-validate，<code>:584</code>），否则
+<code>validateDisplay</code>（<code>:600</code>）；HWC 退回的层改成
+CLIENT，由 GPU 画进 client
+target（<code>HWComposer::setClientTarget</code>，<code>:525</code>）</td>
+</tr>
+<tr>
+<td><code>prepareFrameAsync</code></td>
+<td><strong>Android 17 新增</strong>：不走设备合成时，把 HWC validate
+丢到 <code>HwcAsyncWorker</code> 后台线程做策略预测，主线程同时开始 GPU
+合成；预测一致就直接送出，不一致才回退（<code>ce/Output.cpp:1225-1309</code>）</td>
+</tr>
+<tr>
+<td><code>finishFrame</code></td>
+<td>GPU 合成路径：<code>composeSurfaces</code> →
+<code>RenderEngine::drawLayers</code>（<code>ce/Output.cpp:1471-1474</code>）→
+<code>SkiaRenderEngine::drawLayersInternal</code>（<code>frameworks/native/libs/renderengine/skia/SkiaRenderEngine.cpp:885</code>）</td>
+</tr>
+<tr>
+<td><code>presentFrameAndReleaseLayers</code></td>
+<td><code>HWComposer::presentAndGetReleaseFences</code>（<code>:658-694</code>）→
+HWC <code>presentDisplay</code>；收 present fence 与每层 release
+fence，经
+<code>LayerFE::setReleaseFence</code>（<code>sf/LayerFE.cpp:438</code>）交付</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Android 17 变化</strong>：<code>RenderEngine::create</code>
+只产出线程化实现（<code>frameworks/native/libs/renderengine/RenderEngine.cpp:65-70</code>），GPU
+合成固定在独立线程。</p>
+<h2 data-number="5.6" id="present-之后fence回调jank"><span
+class="header-section-number">5.6</span> present
+之后：fence、回调、jank</h2>
+<p><code>onCompositionPresented</code>（<code>sf/SurfaceFlinger.cpp:3775-4036</code>，老版本叫
+<code>postComposition</code>）：</p>
+<ol type="1">
+<li>汇总每屏的 GPU done fence / present
+fence（<code>:3788-3829</code>）；</li>
+<li><code>mFrameTimeline-&gt;setSfPresent(...)</code>（<code>:3832</code>）——<strong>在发客户端回调之前</strong>，保证回调里的
+jank 分类数据已就绪；</li>
+<li><code>CompositorTiming</code>
+分发给监听者（<code>:3839-3863</code>）；</li>
+<li>逐层 <code>Layer::onCompositionPresented</code> +
+<code>releasePendingBuffer</code>（<code>sf/Layer.cpp:814-843</code>）把
+release fence 绑进 callback 和 BufferReleaseChannel；</li>
+<li><code>mTransactionCallbackInvoker.sendCallbacks()</code>（<code>:3979-3980</code>）；</li>
+<li><code>mScheduler-&gt;addPresentFence</code>（<code>:3991</code>）——<strong>回到
+VSYNC 那一节的模型校准</strong>。</li>
+</ol>
+<p><code>TransactionCallbackInvoker::sendCallbacks</code>（<code>sf/TransactionCallbackInvoker.cpp:158-290</code>）在
+flag <code>fence_handling</code> 下不在主线程等 merged
+fence，把合并挪到后台线程（<code>:246-289</code>）。另外 commit
+阶段就会发一次「只等提交」的回调（<code>sf/SurfaceFlinger.cpp:3158-3166</code>），对应
+<code>Transaction#addTransactionCommittedCallback</code>。</p>
+<h1 data-number="6" id="窗口管理wms-shell-systemui-怎么分"><span
+class="header-section-number">6</span> 窗口管理：WMS / Shell / SystemUI
+怎么分</h1>
+<h2 data-number="6.1"
+id="层级树每个-windowcontainer-一个容器-surface"><span
+class="header-section-number">6.1</span> 层级树：每个 WindowContainer
+一个容器 surface</h2>
+<div class="diagram" data-caption="WMS 容器树与 SurfaceControl 的对应">
+<pre class="mermaid">flowchart TB
+  RWC["RootWindowContainer&lt;br/&gt;没有 surface"] --&gt; DC["DisplayContent&lt;br/&gt;主 surface + setLayerStack"]
+  DC --&gt; WM1["WindowedMagnification"]
+  DC --&gt; OV["Overlay 层组&lt;br/&gt;Display / Input / A11y"]
+  WM1 --&gt; HDC["HideDisplayCutout → OneHanded&lt;br/&gt;→ FullscreenMagnification"]
+  HDC --&gt; LEAF["DisplayArea.Tokens&lt;br/&gt;Leaf:min:max 按 layer 区间"]
+  LEAF --&gt; TDA["TaskDisplayArea"]
+  TDA --&gt; TASK["Task"]
+  TASK --&gt; AR["ActivityRecord"]
+  AR --&gt; WS["WindowState&lt;br/&gt;容器 surface"]
+  WS --&gt; APPSC["应用自建 buffer SurfaceControl&lt;br/&gt;被 reparent 到这里"]
+  LEAF --&gt; IME["ImeContainer"]</pre>
+</div>
+<ul>
+<li>树形在 <code>wm/DisplayAreaPolicyBuilder.java:124-136</code> 的
+javadoc 里写得最清楚；feature 按 <code>maxWindowLayerCount</code> 展开成
+<code>Leaf:min:max</code>（<code>:526-586</code>、<code>:1035-1038</code>）。</li>
+<li>窗口类型 → layer
+数值：<code>frameworks/base/services/core/policy/WindowManagerPolicy.java:523-633</code>（STATUS_BAR=15、NOTIFICATION_SHADE=17、NAVIGATION_BAR=24、NAVIGATION_BAR_PANEL=25、INPUT_METHOD=13、APPLICATION_OVERLAY=11、POINTER=35…），常量
+<code>APPLICATION_LAYER=2</code>、<code>TYPE_LAYER_MULTIPLIER=10000</code>（<code>view/WindowManagerPolicyConstants.java:192</code>、<code>:220</code>）。</li>
+<li>surface
+的父子关系靠两个递归建立：<code>WindowContainer.makeSurface</code>（<code>wm/WindowContainer.java:2565-2567</code>）向上问父节点；父节点用
+<code>makeChildSurface</code>（<code>:2574-2579</code>）<code>.setParent(mSurfaceControl)</code>
+把孩子挂上。真正挂树的时机是 <code>onParentChanged</code> →
+<code>createSurfaceControl</code>（<code>:686</code>、<code>:700-704</code>）。</li>
+<li>Z 序由 <code>assignLayer</code> /
+<code>assignChildLayers</code>（<code>:2616</code>、<code>:2700-2703</code>）写进
+sync transaction，且受
+<code>mTransitionController.canAssignLayers</code>
+门控——<strong>过渡播放期间禁止改层</strong>。</li>
+<li><code>DisplayContent</code> 的 surface 直接
+<code>setLayerStack</code> 绑到 SF 的 display，并建一组 overlay
+容器层（<code>wm/DisplayContent.java:1686-1697</code>）：Display
+Overlays / Input Overlays / Accessibility Overlays，层号分别
+<code>MAX_VALUE</code>、<code>MAX_VALUE-1</code>、<code>MAX_VALUE-2</code>。</li>
+<li><code>RootWindowContainer</code> <strong>没有</strong>
+surface。</li>
+</ul>
+<h2 data-number="6.2"
+id="android-17-的所有权变更use_client_surface"><span
+class="header-section-number">6.2</span> Android 17
+的所有权变更：use_client_surface</h2>
+<p>老版本：WMS 建窗口 surface，再把句柄拷回应用。Android 17（flag
+<code>use_client_surface</code>，<strong>量产渠道 cp2a 为 ENABLED /
+READ_ONLY</strong>，即编译期固定开启）反过来：</p>
+<pre><code>ViewRootImpl.performTraversals            view/ViewRootImpl.java:4241
+→ relayoutWindow                          :10191
+→ updateSurfaceControl                    :10108-10133
+→ createSurfaceControl                    :10083  （NOT_ADD_TO_ROOT + setBLASTLayer）
+→ binder Session.relayout2                wm/Session.java:301-307
+→ WMS.relayoutWindow                      wm/WindowManagerService.java:2548
+→ WindowState.setClientSurface            wm/WindowState.java:3412-3447
+   mWinAnimator.mSurfaceControl = ...; getPendingTransaction().reparent(surface, mSurfaceControl);  // :3431-3433</code></pre>
+<p>应用自建的 buffer 层带 <code>NOT_ADD_TO_ROOT</code>（不自动挂父），由
+WMS reparent 到 <code>WindowState</code> 的容器 surface
+之下。服务端老路径已判死刑：<code>WindowStateAnimator.createSurfaceLocked()</code>
+在 flag 开启时直接
+<code>Slog.e("No longer create client surfaces on the server side")</code>
+返回
+null（<code>wm/WindowStateAnimator.java:287-291</code>）。<code>WindowSurfaceController.java</code>
+<strong>已从 wm 目录删除</strong>，逻辑并入
+<code>WindowStateAnimator</code>。</p>
+<div class="callout ok">
+<p><strong>像素层归应用，容器层归
+WMS</strong>。这让「谁能改这一层」变得清晰：应用只能往自己的层塞
+buffer，位置 / 层级 / 可见性永远由 WMS 说话。</p>
+</div>
+<h2 data-number="6.3" id="同帧blastsyncengine-surfacesyncgroup"><span
+class="header-section-number">6.3</span> 同帧：BLASTSyncEngine +
+SurfaceSyncGroup</h2>
+<p>窗口变大的同一帧里必须同时生效两件事：WMS 改几何、应用交一张新尺寸的
+buffer。否则就是一帧的黑边或拉伸。</p>
+<ul>
+<li>服务端由
+<code>BLASTSyncEngine</code>（<code>wm/BLASTSyncEngine.java</code>）负责：<code>startSyncSet</code>（<code>:498-509</code>）开一组，<code>addToSyncSet</code>
+把参与者加进来，<code>setReady</code>（<code>:559-560</code>）标记就绪；等所有参与者都
+draw 完，它把各家的层级事务合并成一个，回调
+<code>mListener.onTransactionReady(mSyncId, merged)</code>（<code>:290-292</code>）。</li>
+<li>应用侧由
+<code>SurfaceSyncGroup</code>（<code>window/SurfaceSyncGroup.java</code>）承担。<code>ViewRootImpl</code>
+手里有两个：一个是 WMS 请求的
+<code>mWmsRequestSyncGroup</code>（<code>view/ViewRootImpl.java:5014-5032</code>，完成后经
+<code>finishDrawing</code> 回传
+<code>:5844-5848</code>）；另一个是自己的
+<code>mActiveSurfaceSyncGroup</code>（<code>:1175-1184</code>，在
+<code>performDraw</code> 时用 <code>:4903</code>）。</li>
+</ul>
+<p>两者合起来保证：<strong>层级操作和 buffer 落在 SF 的同一个
+transaction 里原子生效。</strong></p>
+<h2 data-number="6.4" id="shellleash-与-transition"><span
+class="header-section-number">6.4</span> Shell：leash 与 Transition</h2>
+<p>Shell 代码跑在 <strong>SystemUI
+进程</strong>（<code>packages/SystemUI/src/com/android/systemui/wmshell/WMShell.java:89-99</code>），通过
+<code>IWindowOrganizerController</code>（<code>window/IWindowOrganizerController.aidl</code>：<code>applyTransaction:40</code>、<code>applySyncTransaction:51</code>、<code>startNewTransition:60</code>、<code>finishTransition:74</code>、<code>registerTransitionPlayer:92</code>）和
+WMS 对话。</p>
+<p>它能动的只有 WMS 交给它的 <strong>leash</strong>，两种：</p>
+<ol type="1">
+<li><strong>task
+leash</strong>：<code>TaskOrganizerController.prepareLeash</code>（<code>wm/TaskOrganizerController.java:121-123</code>）用
+<code>new SurfaceControl(task.getSurfaceControl(), reason)</code>
+造出来——它只是<strong>同一个层的句柄副本，不是新层</strong>。注册时它随
+<code>TaskAppearedInfo</code> 发回给
+Shell（<code>:537-565</code>），Shell 侧的接入口是
+<code>ShellTaskOrganizer.onTaskAppeared</code>（<code>shell/ShellTaskOrganizer.java:984-991</code>）。</li>
+<li><strong>动画
+leash</strong>：<code>SurfaceAnimator.createAnimationLeash</code>（<code>wm/SurfaceAnimator.java:182-189</code>、<code>:403-407</code>）新建一个容器层，把要做动画的对象
+reparent 进去；从这以后，<code>setLayer</code> 会优先打到 leash
+上（<code>:246-257</code>）。</li>
+</ol>
+<div class="diagram"
+data-caption="打开一个应用：WMS 收集、Shell 播放、事务回流">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant WMS as WMS / TransitionController
+  participant SE as BLASTSyncEngine
+  participant SH as Shell Transitions
+  participant H as DefaultTransitionHandler
+  participant SF as SurfaceFlinger
+  WMS-&gt;&gt;WMS: createTransition&lt;br/&gt;TransitionController.java:408-420
+  WMS-&gt;&gt;SE: startCollecting&lt;br/&gt;Transition.java:861-872
+  WMS-&gt;&gt;SH: requestStartTransition&lt;br/&gt;TransitionController.java:1060
+  WMS-&gt;&gt;SE: collect 参与者&lt;br/&gt;Transition.java:903
+  SE--&gt;&gt;WMS: onTransactionReady 合并事务&lt;br/&gt;Transition.java:2034 / 2097
+  WMS-&gt;&gt;SH: onTransitionReady + info&lt;br/&gt;+ startT / finishT&lt;br/&gt;Transition.java:2260-2261
+  SH-&gt;&gt;H: startAnimation&lt;br/&gt;Transitions.java:1068-1069
+  H-&gt;&gt;SF: startTransaction.apply&lt;br/&gt;DefaultTransitionHandler.java:676
+  loop 每帧
+    H-&gt;&gt;SF: 驱动 leash 的事务
+  end
+  H--&gt;&gt;SH: onTransitionFinished&lt;br/&gt;:713
+  SH-&gt;&gt;SF: fullFinish.apply&lt;br/&gt;Transitions.java:1303-1305
+  SH-&gt;&gt;WMS: finishTransition&lt;br/&gt;Transitions.java:1306
+  WMS-&gt;&gt;WMS: 参与者 reparent 回原层级&lt;br/&gt;Transition.java:1317-1331</pre>
+</div>
+<p>要点：</p>
+<ul>
+<li>动画帧<strong>不经过 WMS</strong>。Shell（或 RemoteTransition
+下的应用进程，<code>shell/transition/RemoteTransitionHandler.java:215</code>）直接向
+SF 提事务，只有开始 / 结束的状态同步走 binder。</li>
+<li>过渡期间 WMS 不许改层（<code>canAssignLayers</code>），避免和 Shell
+的动画抢同一层的 Z 序。</li>
+<li><strong>Android 17 变化</strong>：<code>AppTransition.java</code>
+<strong>已删除</strong>，<code>overridePendingAppTransitionRemote</code>
+等成了 no-op
+stub（<code>wm/WindowManagerService.java:3613-3622</code>，TODO
+b/365884835）；旧 <code>AppTransitionListener</code> 由
+<code>TransitionController.registerLegacyListener</code>
+桥接（<code>wm/TransitionController.java:296</code>、<code>:1642-1644</code>）。flag
+<code>fallback_transition_player</code>（cp2a ENABLED /
+READ_ONLY）让没有 Shell 注册时 WMS 用内置
+<code>LocalTransitionPlayer</code>
+兜底（<code>:2186-2190</code>）。<strong>Shell Transitions
+是唯一的窗口过渡框架。</strong></li>
+</ul>
+<h2 data-number="6.5" id="systemui-自己的窗口没有特权只有高层号"><span
+class="header-section-number">6.5</span> SystemUI
+自己的窗口：没有特权，只有高层号</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>窗口类型（layer）</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通知栏 + 状态栏</td>
+<td><code>TYPE_NOTIFICATION_SHADE</code>（17）</td>
+<td><code>packages/SystemUI/.../shade/NotificationShadeWindowControllerImpl.java:302-316</code>；状态栏视图挂在
+shade 窗口里，<strong>没有独立 TYPE_STATUS_BAR 窗口</strong></td>
+</tr>
+<tr>
+<td>导航栏</td>
+<td><code>TYPE_NAVIGATION_BAR</code>（24）</td>
+<td><code>packages/SystemUI/.../navigationbar/NavigationBar.java:720-723</code>、<code>:1837-1841</code></td>
+</tr>
+<tr>
+<td>屏幕装饰（挖孔 / 圆角 / 隐私点）</td>
+<td><code>TYPE_NAVIGATION_BAR_PANEL</code>（25）</td>
+<td><code>packages/SystemUI/.../ScreenDecorations.java:949-972</code></td>
+</tr>
+</tbody>
+</table>
+<p>它们都走 <code>WindowManager.addView</code> +
+<code>ViewRootImpl</code> +
+BLAST，和普通应用窗口<strong>同一条管线</strong>。SystemUI
+的「额外渲染权」完全来自它同时宿主 Shell（拿
+leash）——<code>ScreenDecorations</code> 里 grep 不到任何
+<code>SurfaceControl</code> 直接操作。</p>
+<h1 data-number="7" id="四条线怎么合成一条"><span
+class="header-section-number">7</span> 四条线怎么合成一条</h1>
+<p>把前面四节串起来，一帧的因果链：</p>
+<ol type="1">
+<li><strong>HWC vsync</strong> → <code>VSyncPredictor</code> 建模 →
+<code>VSyncDispatchTimerQueue</code> 按 <code>appWorkDuration</code>
+提前唤醒应用、按 <code>sfWorkDuration</code> 提前唤醒 SF；</li>
+<li>应用 <code>doFrame</code>：动画 → 布局 → 绘制 → RenderThread
+<code>queueBuffer</code>；没有空 buffer 就堵在 dequeue；</li>
+<li>BBQ <code>acquireBuffer</code> 后把 buffer 包成事务 + 应用的
+<code>vsyncId</code> 发给 SF；</li>
+<li>SF 在自己的 vsync 上 flush 事务（fence 未 signal /
+超前的会被推到下一帧）→ latch → 快照 → HWC 或 GPU 合成 → present；</li>
+<li>present fence 回到 <code>VSyncReactor</code> 校准模型；release fence
+经 BufferReleaseChannel 回到 BBQ，顺带告诉它「当前刷新率下你该握几个
+buffer」；</li>
+<li>窗口结构变化（打开、旋转、分屏）时，WMS 把层级事务和应用的下一帧
+buffer 锁进同一个 transaction；动画帧由 Shell 直接提交。</li>
+<li>流水线深度（= buffer 级数）由第 1 步的两个预算决定；积压由第 2
+步的阻塞时长反馈给 Choreographer 主动空帧。</li>
+</ol>
+<p><strong>所以「三级 buffer / 窗口分工 / SurfaceFlinger /
+VSYNC」不是四个话题，而是同一个闭环的四个切面：VSYNC 定预算，预算定
+buffer 数，buffer 数定延迟，延迟超标由 backpressure
+和空帧拉回来。</strong></p>
+<h1 data-number="8" id="android-17-变化清单"><span
+class="header-section-number">8</span> Android 17 变化清单</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>变化</th>
+<th>证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>use_client_surface</code>：应用自建窗口 buffer
+SurfaceControl，WMS 只 reparent</td>
+<td><code>view/ViewRootImpl.java:10083</code>、<code>wm/WindowState.java:3431-3433</code>、<code>wm/WindowStateAnimator.java:287-291</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>WindowSurfaceController.java</code> 删除，并入
+<code>WindowStateAnimator</code></td>
+<td>目录中已不存在</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>AppTransition.java</code> 删除；Shell Transitions
+成唯一过渡路径，<code>fallback_transition_player</code> 兜底</td>
+<td><code>wm/WindowManagerService.java:3613-3622</code>、<code>wm/TransitionController.java:2186-2190</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>BBQ 的 <code>mMaxAcquiredBuffers</code> 改为向 SF
+运行时查询（原先硬编码 2）</td>
+<td><code>gui/BLASTBufferQueue.cpp:207-208</code>、<code>sf/SurfaceFlinger.cpp:9322-9336</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>BufferReleaseChannel：release fence +
+<code>currentMaxAcquiredBufferCount</code> 走独立通道；dequeue
+等待改为可中断 epoll</td>
+<td><code>gui/BLASTBufferQueue.cpp:1307-1342</code>、<code>sf/Layer.cpp:711-739</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>buffer stuffing 恢复：RenderThread 阻塞时长反馈
+Choreographer，主动空帧</td>
+<td><code>gui/BufferStuffing.md</code>、<code>view/Choreographer.java:989-1072</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>slot 池可扩展，64 变成「未启用扩展时的默认」</td>
+<td><code>gui/BufferQueueCore.cpp:234-236</code>、<code>:270-286</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>processNextBufferLocked</code>
+删除，<code>onFrameAvailable</code> 直连
+<code>acquireNextBufferLocked</code></td>
+<td><code>gui/BLASTBufferQueue.cpp:864</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>SF 侧 <code>BufferLayer</code> / <code>updateTexImage</code> /
+<code>acquireBuffer</code> 消失，buffer 只经事务进入</td>
+<td><code>sf/Layer.cpp:1506</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>eSynchronous</code> 事务标志删除，同步语义改为 committed
+回调</td>
+<td><code>gui/include/gui/ISurfaceComposer.h:103-106</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>Scheduler</code> 继承
+<code>MessageQueue</code>，<code>INVALIDATE/REFRESH</code> 消失，单一
+<code>onFrameSignal</code> + <code>FrameTargeter</code></td>
+<td><code>sched/Scheduler.h:81</code>、<code>sched/Scheduler.cpp:411</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>postComposition</code> 更名
+<code>onCompositionPresented</code> 并吸收 fence 汇总</td>
+<td><code>sf/SurfaceFlinger.cpp:3775</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>合成策略预测：非设备合成时 HWC validate 放后台线程，与 GPU
+合成并行</td>
+<td><code>ce/Output.cpp:1225-1309</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>use_last_vsync_predict</code>：VRR + present fence
+的屏用单样本预测</td>
+<td><code>sched/VsyncSchedule.cpp:116-124</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>Surface#setFrameRate(FrameRateParams)</code>：区间 +
+源帧率投票（flag <code>arr_setframerate_api</code>）</td>
+<td><code>view/Surface.java:1229</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>frontend_caching_v0</code> +
+<code>MergeableHierarchyManager</code>：快照跨 hierarchy 复用</td>
+<td><code>sf/SurfaceFlinger.cpp:9608</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>offload_gpu_composition</code>：GPU
+虚拟显示合成整体离负载到后台 CompositionEngine</td>
+<td><code>sf/SurfaceFlinger.cpp:3304-3330</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td>RenderEngine 只有线程化实现</td>
+<td><code>frameworks/native/libs/renderengine/RenderEngine.cpp:65-70</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.1"
+id="这些-flag-在-release-config-里到底开没开"><span
+class="header-section-number">8.1</span> 这些 flag 在 release config
+里到底开没开</h2>
+<p>aconfig 的规则：<strong>某个 channel 下没有
+<code>&lt;flag&gt;_flag_values.textproto</code> 就取默认值
+<code>DISABLED</code></strong>（<code>build/make/tools/aconfig/aconfig/src/commands.rs:74</code>，<code>DEFAULT_FLAG_STATE</code>）。所以必须按渠道查，不能只看
+trunk。参考渠道（<code>build/release/aconfig/</code>）实际取值：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>flag</th>
+<th>cp2a（量产渠道）</th>
+<th>trunk_staging</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>use_client_surface</code></td>
+<td><strong>ENABLED / READ_ONLY</strong></td>
+<td>ENABLED / READ_WRITE</td>
+<td>窗口 buffer 层归应用；编译期固定，无法运行时关</td>
+</tr>
+<tr>
+<td><code>fallback_transition_player</code></td>
+<td><strong>ENABLED / READ_ONLY</strong></td>
+<td>ENABLED / READ_WRITE</td>
+<td>无 Shell 时 WMS 内置 player 兜底</td>
+</tr>
+<tr>
+<td><code>offload_gpu_composition</code></td>
+<td><strong>ENABLED / READ_ONLY</strong></td>
+<td>ENABLED / READ_ONLY</td>
+<td>GPU 虚拟显示合成离负载</td>
+</tr>
+<tr>
+<td><code>use_last_vsync_predict</code></td>
+<td>无值 → DISABLED</td>
+<td>ENABLED / READ_WRITE</td>
+<td>量产机仍用 20 样本回归，不走单样本模式</td>
+</tr>
+<tr>
+<td><code>buffer_stuffing_multi_recovery</code></td>
+<td>无值 → DISABLED</td>
+<td>ENABLED / READ_WRITE</td>
+<td>量产机一段动画只恢复一次积压</td>
+</tr>
+<tr>
+<td><code>buffer_stuffing_recovery_threshold</code></td>
+<td>无值 → DISABLED</td>
+<td>ENABLED / READ_WRITE</td>
+<td>无恢复延迟上限判定</td>
+</tr>
+<tr>
+<td><code>frontend_caching_v0</code></td>
+<td>无值 → DISABLED</td>
+<td>无值 → DISABLED</td>
+<td>快照跨 hierarchy 复用未启用</td>
+</tr>
+<tr>
+<td><code>fence_handling</code></td>
+<td>无值 → DISABLED</td>
+<td>无值 → DISABLED</td>
+<td>release fence 合并仍在主线程</td>
+</tr>
+<tr>
+<td><code>arr_setframerate_api</code></td>
+<td>无值 → DISABLED（声明为 <code>is_fixed_read_only</code>）</td>
+<td>同左</td>
+<td>新 <code>setFrameRate(FrameRateParams)</code> API 未放开</td>
+</tr>
+<tr>
+<td><code>unify_shell_binders</code></td>
+<td>无值 → DISABLED</td>
+<td>无值 → DISABLED</td>
+<td>声明在
+<code>window/flags/windowing_frontend.aconfig:344</code>，尚未启用</td>
+</tr>
+</tbody>
+</table>
+<div class="callout danger">
+<p><strong>对排查的影响</strong>：在 cp2a
+量产包上，<code>frontend_caching_v0</code> / <code>fence_handling</code>
+这两条「17 新增优化」实际是关闭的，trace 里不会出现对应行为；而
+<code>use_client_surface</code> 是 READ_ONLY
+开启，<strong><code>dumpsys window</code> 里窗口 surface
+的归属一定按新路径解读</strong>（buffer 层在应用、容器层在 WMS）。</p>
+</div>
+<h1 data-number="9" id="排查命令"><span
+class="header-section-number">9</span> 排查命令</h1>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. 图层树、每层 composition type（DEVICE / CLIENT）、buffer 与 fence 状态</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys SurfaceFlinger</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. VSYNC 模型与偏移：VsyncConfiguration 的四个 duration、VSyncPredictor 的周期/斜率</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys SurfaceFlinger <span class="at">--vsync</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys SurfaceFlinger <span class="at">--timestats</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. 应用侧帧耗时直方图、跳帧数、dequeue/queue 阻塞时长</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys gfxinfo <span class="op">&lt;</span>pkg<span class="op">&gt;</span> framestats</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. 窗口层级与 SurfaceControl 归属（看 WindowState 和它的容器层）</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys window windows</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys window displayareas</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. 过渡动画是谁在播（Shell transitions 的活跃 transition 与 handler）</span></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys activity service SystemUIService WMShell</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a><span class="co"># 6. 真正定位掉帧必须抓 trace：SF 的 commit/composite、app 的 doFrame、BBQ 的 dequeue 阻塞</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell perfetto <span class="at">-o</span> /data/misc/perfetto-traces/t.pftrace <span class="at">-t</span> 10s <span class="dt">\</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>  sched freq idle am wm gfx view binder_driver hal</span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a><span class="co"># 7. buffer 数量：BLAST 路径下队列在应用进程，SF 的 dumpsys 看不到 BBQ 的计数</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a><span class="co">#    只能看 SF 侧 acquired 的层（下行）或抓 perfetto 看 BBQ/dequeueBuffer 轨道</span></span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys SurfaceFlinger <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-i</span> <span class="st">&quot;mMaxAcquiredBufferCount\|mMaxDequeuedBufferCount&quot;</span></span></code></pre></div>
+<h1 data-number="10" id="关键设计决策"><span
+class="header-section-number">10</span> 关键设计决策</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>编号</th>
+<th>决策</th>
+<th>备选方案</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>buffer 数由「流水线深度」算，而不是常量</td>
+<td>固定 2 或 3</td>
+<td>刷新率、工作预算、VRR 都会变；固定值在 120Hz 上会不够、在 60Hz
+上浪费内存</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>BufferQueue 两端都放在应用进程（BLAST）</td>
+<td>跨进程 BufferQueue（老路径）</td>
+<td>出帧变成「本进程 acquire + 一次事务」，buffer
+和层级属性能原子提交；代价是应用自己要管节流</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>用 workDuration 取代 phase offset</td>
+<td>继续相位偏移</td>
+<td>偏移在可变刷新率下没有意义；预算可直接换算成偏移，还能反推 buffer
+数</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>像素层归应用、容器层归 WMS（<code>use_client_surface</code>）</td>
+<td>WMS 建 surface 再回传</td>
+<td>省一次跨进程创建；所有权边界与「谁能改什么」对齐</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>窗口动画放 Shell 进程，层级仍归 WMS</td>
+<td>全部放 system_server</td>
+<td>动画是高频 UI 工作，放进 system_server 会被系统服务抖动拖累；Shell
+只拿 leash，拿不到层级结构</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>过渡期用 BLASTSyncEngine 合并事务</td>
+<td>各自 apply</td>
+<td>否则窗口尺寸变化与新 buffer 不同帧，必然出现一帧错位</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>积压用「主动空一帧」恢复</td>
+<td>丢弃队列中的旧帧</td>
+<td>窗口帧不可丢（语义上每帧都是最新状态）；空一帧只损失一次更新，就能把延迟降回去</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="11" id="风险与待办"><span
+class="header-section-number">11</span> 风险与待办</h1>
+<div class="callout warn">
+<ul>
+<li>文中多条路径受 aconfig flag 控制。<strong>量产渠道（cp2a）与
+trunk_staging 取值不同</strong>，取值见上节「这些 flag 在 release config
+里到底开没开」；厂商自有渠道还可能再覆盖，落设备前查
+<code>build/release/aconfig/&lt;channel&gt;/</code>。</li>
+<li><code>sfWorkDuration</code> / <code>appWorkDuration</code> 若被厂商
+sysprop 改过，buffer
+级数和端到端延迟会一起变；调这两个值等于同时调内存占用与跟手性。</li>
+</ul>
+</div>
+<div class="callout ok">
+<p><strong>已核实</strong>（v1.1 补）：</p>
+<ul>
+<li><code>VSyncPredictor</code> 回归：推导注释
+<code>sched/VSyncPredictor.cpp:200-221</code>（<code>kScalingFactor = 1000</code>
+在 <code>:221</code>），实际计算 <code>:266-267</code>，写入
+<code>mRateMap</code> <code>:279</code>，预测时取用
+<code>:287</code>。</li>
+<li>FrameTimeline multiplier
+范围：<code>sched/EventThread.cpp:717-742</code>，<code>-kFrameTimelinesCapacity + 1</code>（−6）到
++6，<code>multiplier == 0</code> 为 preferred。</li>
+<li><code>DEFAULT_MAX_ACQUIRED_BUFFERS</code>：全
+<code>frameworks/native</code> grep
+无命中，<strong>常量已删除</strong>，改为向 SF 查询。</li>
+<li><code>unify_shell_binders</code>：声明在
+<code>frameworks/base/core/java/android/window/flags/windowing_frontend.aconfig:344</code>，<strong>任何渠道都没有值文件
+→ DISABLED</strong>。</li>
+<li><code>VirtualDisplaySurface</code>：<code>onFirstRef:92</code>、<code>prepareSurfacesLocked:120</code>、<code>beginFrame:161</code>、<code>prepareFrame:198</code>、<code>advanceFrame:239</code>、<code>onFrameCommitted:306</code>、<code>resizeBuffers:387</code>。</li>
+</ul>
+</div>
+<div class="callout danger">
+<p><strong>仍未验证</strong>：<code>RecentsAnimation</code> /
+<code>PendingRemoteAnimationRegistry</code> /
+<code>SurfaceAnimationRunner</code>
+的去留计划（文件还在，但跨进程过渡已统一走 Shell
+Transitions）；<code>VirtualDisplaySurface</code>
+各函数体内部逻辑未逐行读；<code>AidlComposerHal</code> 的 validate /
+present HAL 命令细节。</p>
+</div>
+<ul class="task-list">
+<li><label><input type="checkbox" checked="" />确认 release config 里
+flag 取值（cp2a / trunk_staging 对照表已补）</label></li>
+<li><label><input type="checkbox" checked="" />核对
+<code>appWorkDuration</code> / <code>sfWorkDuration</code> 与流水线深度
+—— 已在 Android 16 车机模拟器上取样对账（见「实测对照」）</label></li>
+<li><label><input type="checkbox" />在 <strong>A17
+目标车机</strong>上复测：<code>dumpsys SurfaceFlinger --vsync</code>
+的三个 duration、<code>mExternalIgnoreFences</code> 是否为 0、以及
+perfetto 里 BBQ <code>dequeueBuffer</code> 的阻塞分布</label></li>
+</ul>
+<h1 data-number="12" id="变更记录"><span
+class="header-section-number">12</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-10-14</td>
+<td>v1.0</td>
+<td>初稿，基于 AOSP Android 17 源码取证</td>
+</tr>
+<tr>
+<td>2026-10-14</td>
+<td>v1.1</td>
+<td>核实全部「未验证项」；修正「三级 buffer」推导（1 acquired + 2
+dequeued，实测对账）；补 cp2a / trunk_staging flag 取值表与 aconfig
+默认规则；修正 buffer stuffing 的 flag 作用范围；分发客户改为实测的
+<code>sf</code> / <code>app</code> / <code>appSf</code></td>
+</tr>
+<tr>
+<td>2026-10-14</td>
+<td>v1.2</td>
+<td>补 WorkDuration 机制（唤醒时刻公式、app 的 readyDuration
+语义、duration→offset
+取模与跨周期、<code>adjustVsyncIfNeeded</code>）；区分「级数 / 队列容量
+/ 单块字节数」三种大小并给算例；补 120Hz
+两种配置下的级数推导与时间轴图；补生产者侧 <code>maxDequeued = 2</code>
+的管线图</td>
+</tr>
+<tr>
+<td>2026-10-14</td>
+<td>v1.3</td>
+<td>新增「定格一瞬间：三块 buffer 各在谁手里」：归属 / 状态 / 名额 /
+操作像素的硬件 / 驱动它的 VSYNC
+五维对照表，四执行者交接图与「谁在等谁」表；澄清
+<code>queueBuffer</code> 不等 GPU（slot 状态跑在像素前面，靠 acquire
+fence 兜）与「名额是总量」两处常见误画</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.4</td>
+<td>行文改写：把电报式叙述段拆成完整短句、补主语和动词；全部事实、代码引用、数字与结构保持不变</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

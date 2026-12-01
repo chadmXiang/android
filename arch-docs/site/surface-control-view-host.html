@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurfaceControlViewHost 实现原理与焦点 / BACK 问题</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">SurfaceControlViewHost 实现原理与焦点 / BACK
+问题</h1>
+      <p class="summary">基于 AOSP Android 17 源码讲清
+SurfaceControlViewHost：跨进程嵌入 View 的渲染、输入、焦点与 BACK
+各自怎么走，并回答三个典型问题——首次进不去焦点 / 点一下就好 / 怎么响应
+BACK。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v2.1</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇为 Android 17 的 SCVH 嵌入延伸；总入口以 Android 16 普通 Transition
+为主线，具体 API 与实现需区分版本。</p>
+<h1 data-number="1" id="背景与目标"><span
+class="header-section-number">1</span> 背景与目标</h1>
+<div class="callout info">
+<p><strong>源码基线：</strong> Android 17。 文中 <code>文件:行号</code>
+基于该版本源码，行号会随版本漂移；文件路径缩写见下表。</p>
+</div>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>缩写</th>
+<th>完整路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SCVH.java</code></td>
+<td><code>frameworks/base/core/java/android/view/SurfaceControlViewHost.java</code></td>
+</tr>
+<tr>
+<td><code>WWM.java</code></td>
+<td><code>frameworks/base/core/java/android/view/WindowlessWindowManager.java</code></td>
+</tr>
+<tr>
+<td><code>SurfaceView.java</code></td>
+<td><code>frameworks/base/core/java/android/view/SurfaceView.java</code></td>
+</tr>
+<tr>
+<td><code>VRI.java</code></td>
+<td><code>frameworks/base/core/java/android/view/ViewRootImpl.java</code></td>
+</tr>
+<tr>
+<td><code>View.java</code></td>
+<td><code>frameworks/base/core/java/android/view/View.java</code></td>
+</tr>
+<tr>
+<td><code>WMS.java</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowManagerService.java</code></td>
+</tr>
+<tr>
+<td><code>EWC.java</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/EmbeddedWindowController.java</code></td>
+</tr>
+<tr>
+<td><code>Session.java</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/Session.java</code></td>
+</tr>
+<tr>
+<td><code>BNC.java</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/BackNavigationController.java</code></td>
+</tr>
+<tr>
+<td><code>WOBID.java</code></td>
+<td><code>frameworks/base/core/java/android/window/WindowOnBackInvokedDispatcher.java</code></td>
+</tr>
+<tr>
+<td><code>FocusResolver.cpp</code></td>
+<td><code>frameworks/native/services/inputflinger/dispatcher/FocusResolver.cpp</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="1.1" id="这个类的用途"><span
+class="header-section-number">1.1</span> 这个类的用途</h2>
+<p><code>SurfaceControlViewHost</code>（下称 SCVH）让<strong>进程 B
+的一棵 View 树</strong>显示在<strong>进程 A
+的窗口里</strong>，并且能接收输入。B 不需要有自己的 WindowState，A
+也不需要知道 B 里有什么 View。</p>
+<table>
+<thead>
+<tr>
+<th>典型场景</th>
+<th>宿主（进程 A）</th>
+<th>内容（进程 B）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>远程 UI / 卡片</td>
+<td>Launcher、SystemUI 面板</td>
+<td>提供内容的 App</td>
+</tr>
+<tr>
+<td>SDK Runtime</td>
+<td>应用 Activity</td>
+<td>沙箱进程里的 SDK（<code>SandboxedSdk</code>）</td>
+</tr>
+<tr>
+<td>系统内部</td>
+<td>WM Shell</td>
+<td>同进程，但用独立的 windowless 窗口</td>
+</tr>
+</tbody>
+</table>
+<p>和其它方案相比：</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>方案</th>
+<th>跨进程</th>
+<th>输入</th>
+<th>无障碍</th>
+<th>问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RemoteViews</code></td>
+<td>是</td>
+<td>只有点击回调</td>
+<td>有</td>
+<td>控件白名单，不能写自定义 View</td>
+</tr>
+<tr>
+<td><code>VirtualDisplay</code> + Activity</td>
+<td>是</td>
+<td>有</td>
+<td>有</td>
+<td>重，要一个完整的 Activity 与虚拟屏</td>
+</tr>
+<tr>
+<td>独立浮窗</td>
+<td>是</td>
+<td>有</td>
+<td>有</td>
+<td>是独立窗口，无法跟随宿主滚动、裁剪</td>
+</tr>
+<tr>
+<td><strong>SCVH</strong></td>
+<td>是</td>
+<td>有（独立 InputChannel）</td>
+<td>有（嵌入式 a11y 连接）</td>
+<td>按键焦点与 BACK 需要宿主配合，本文重点</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>非目标：不讨论 SurfaceView 的普通视频 / GL 用法；不讨论 SDK Runtime
+的权限模型</li>
+</ul>
+<h1 data-number="2" id="系统上下文"><span
+class="header-section-number">2</span> 系统上下文</h1>
+<div class="diagram" data-caption="SCVH 涉及的进程与模块">
+<pre class="mermaid">flowchart TB
+  subgraph B["进程 B（内容）"]
+    direction LR
+    SCVH["SurfaceControlViewHost"] --&gt; VRI["ViewRootImpl&lt;br/&gt;（windowless）"]
+    VRI --&gt; WWM["Windowless&lt;br/&gt;WindowManager"]
+    VRI --&gt; Tree["业务 View 树"]
+  end
+  subgraph A["进程 A（宿主）"]
+    direction LR
+    HW["宿主 ViewRootImpl"] --&gt; SV["SurfaceView"]
+  end
+  subgraph SS["system_server"]
+    direction LR
+    WMS["WMS"] --&gt; EWC["EmbeddedWindow&lt;br/&gt;Controller"]
+    WMS --&gt; BNC["BackNavigation&lt;br/&gt;Controller"]
+  end
+  subgraph N["native"]
+    direction LR
+    SF["SurfaceFlinger"]
+    ID["InputDispatcher&lt;br/&gt;FocusResolver"]
+  end
+  SCVH -- "SurfacePackage" --&gt; SV
+  WWM -- "grantInputChannel" --&gt; WMS
+  SV -- "reparent 图层" --&gt; SF
+  VRI -- "BLAST 出帧" --&gt; SF
+  WMS -- "InputWindowHandle" --&gt; ID
+  ID -. "按键 / 触摸" .-&gt; VRI
+  ID -. "按键 / 触摸" .-&gt; HW</pre>
+</div>
+<h1 data-number="3" id="架构设计"><span
+class="header-section-number">3</span> 架构设计</h1>
+<h2 data-number="3.1" id="核心组件"><span
+class="header-section-number">3.1</span> 核心组件</h2>
+<p>一句话：<strong>SCVH = 一个”没有窗口”的 ViewRootImpl + 一个假的
+WindowSession + 一个可以跨进程传递的图层把手。</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>所在进程</th>
+<th>职责</th>
+<th>源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SurfaceControlViewHost</code></td>
+<td>B</td>
+<td>门面：创建根 container
+layer、<code>ViewRootImpl</code>、<code>WindowlessWindowManager</code>；产出
+<code>SurfacePackage</code></td>
+<td><code>SCVH.java:407-424</code></td>
+</tr>
+<tr>
+<td><code>ViewRootImpl</code></td>
+<td>B</td>
+<td>与普通窗口相同的 measure / layout / draw / 输入分发，只是
+<code>mWindowSession</code> 换成了 WWM</td>
+<td><code>SCVH.java:418</code></td>
+</tr>
+<tr>
+<td><code>WindowlessWindowManager</code></td>
+<td>B</td>
+<td>实现 <code>IWindowSession</code>：<code>addToDisplay</code> 不去 WMS
+建 WindowState，而是本地造 leash + BLAST layer，只向 WMS 申请
+InputChannel</td>
+<td><code>WWM.java:206</code></td>
+</tr>
+<tr>
+<td><code>SurfacePackage</code></td>
+<td>B → A</td>
+<td>Parcelable，携带根
+<code>SurfaceControl</code>、<code>IAccessibilityEmbeddedConnection</code>、<code>InputTransferToken</code>、<code>ISurfaceControlViewHost</code></td>
+<td><code>SCVH.java:173</code>、<code>:292</code></td>
+</tr>
+<tr>
+<td><code>SurfaceView</code></td>
+<td>A</td>
+<td>把 SurfacePackage 的根图层 reparent 到自己的 BLAST
+图层下；把宿主焦点 / BACK / 生命周期桥接给 B</td>
+<td><code>SurfaceView.java:2455</code></td>
+</tr>
+<tr>
+<td><code>EmbeddedWindowController.EmbeddedWindow</code></td>
+<td>system_server</td>
+<td>嵌入窗口在 WMS 侧的代表（<strong>不是</strong> WindowState），记录
+host、是否可聚焦、BACK 回调，处理点击换焦</td>
+<td><code>EWC.java:248</code></td>
+</tr>
+<tr>
+<td><code>FocusResolver</code></td>
+<td>native</td>
+<td>沿 <code>focusTransferTarget</code> 链解析真正拿按键的窗口</td>
+<td><code>FocusResolver.cpp:144</code></td>
+</tr>
+</tbody>
+</table>
+<div class="diagram" data-caption="类关系">
+<pre class="mermaid">classDiagram
+  class SurfaceControlViewHost {
+    -SurfaceControl mSurfaceControl
+    -ViewRootImpl mViewRoot
+    -WindowlessWindowManager mWm
+    -ISurfaceControlViewHost mRemoteInterface
+    +setView(View, int, int)
+    +relayout(int, int)
+    +getSurfacePackage() SurfacePackage
+    +transferTouchGestureToHost() boolean
+    +release()
+  }
+  class SurfacePackage {
+    -SurfaceControl mSurfaceControl
+    -IAccessibilityEmbeddedConnection a11y
+    -InputTransferToken mInputTransferToken
+    -ISurfaceControlViewHost mRemoteInterface
+    +notifyConfigurationChanged(Configuration)
+    +notifyDetachedFromWindow()
+  }
+  class WindowlessWindowManager {
+    -InputTransferToken mHostInputTransferToken
+    -ISurfaceControlViewHostParent mParentInterface
+    +addToDisplay() int
+    +moveFocusToAdjacentWindow(IWindow, int) boolean
+    +setOnBackInvokedCallbackInfo(IWindow, info)
+    ~forwardBackKeyToParent(KeyEvent) boolean
+  }
+  class SurfaceView {
+    -SurfacePackage mSurfacePackage
+    -SurfaceControlViewHostParent parent
+    +setChildSurfacePackage(SurfacePackage)
+    +clearChildSurfacePackage()
+    #onFocusChanged(boolean, int, Rect)
+  }
+  SurfaceControlViewHost *-- WindowlessWindowManager
+  SurfaceControlViewHost ..&gt; SurfacePackage : 产出
+  WindowlessWindowManager ..|&gt; IWindowSession
+  SurfaceView o-- SurfacePackage
+  SurfaceView ..&gt; ISurfaceControlViewHost : A 调 B
+  WindowlessWindowManager ..&gt; ISurfaceControlViewHostParent : B 调 A</pre>
+</div>
+<h2 data-number="3.2" id="渲染链路图层树"><span
+class="header-section-number">3.2</span> 渲染链路：图层树</h2>
+<p>B 的 ViewRootImpl 照常用 BLASTBufferQueue
+出帧，只是挂的位置不同：它的 BLAST 图层挂在 SCVH 自建的 container layer
+下面；A 拿到 SurfacePackage 后，再把这个 container 挂到 SurfaceView
+下。合成全由 SurfaceFlinger
+完成，<strong>两个进程之间不传像素</strong>。</p>
+<div class="diagram" data-caption="最终的 SurfaceFlinger 图层树">
+<pre class="mermaid">flowchart TB
+  HostWin["宿主 WindowState 图层（A）"] --&gt; SVParent["SurfaceView 父图层"]
+  SVParent --&gt; Blast["SurfaceView mBlastSurfaceControl"]
+  Blast --&gt; Root["SurfaceControlViewHost（container layer，B 创建）"]
+  Root --&gt; Leash["窗口标题 + Leash（WWM.addToDisplay 创建）"]
+  Leash --&gt; BL["窗口标题（BLAST layer，B 出帧）"]</pre>
+</div>
+<ul>
+<li>根图层：<code>SCVH.java:409-413</code>，<code>setContainerLayer()</code>，名字固定为
+<code>SurfaceControlViewHost</code></li>
+<li>Leash 与 BLAST 图层：<code>WWM.java:209-222</code></li>
+<li>挂载：<code>SurfaceView.reparentSurfacePackage</code> →
+<code>t.reparent(sc, mBlastSurfaceControl).show(sc)</code>（<code>SurfaceView.java:2566</code>），合入宿主下一帧提交（<code>applyTransactionOnVriDraw</code>）</li>
+<li>位置、裁剪、透明度、Z 序继承自 SurfaceView；B 的尺寸由
+<code>scvh.relayout(w, h)</code> 决定，<strong>SurfaceView
+不会缩放内容</strong></li>
+</ul>
+<h2 data-number="3.3" id="建立连接的时序"><span
+class="header-section-number">3.3</span> 建立连接的时序</h2>
+<div class="diagram" data-caption="从创建到可见、可输入">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant A as A：SurfaceView
+  participant B as B：SCVH
+  participant W as WMS
+  participant I as InputDispatcher
+  A-&gt;&gt;B: 业务 AIDL&lt;br/&gt;displayId、hostToken、宽高
+  B-&gt;&gt;B: new SCVH&lt;br/&gt;(ctx, display, hostToken)
+  B-&gt;&gt;B: setView(view, w, h)
+  B-&gt;&gt;B: WWM.addToDisplay&lt;br/&gt;建 Leash + BLAST 图层
+  B-&gt;&gt;W: grantInputChannel(params)
+  W-&gt;&gt;W: new EmbeddedWindow&lt;br/&gt;(host, focusable)
+  W-&gt;&gt;I: 注册 InputWindowHandle
+  W--&gt;&gt;B: InputChannel
+  B--&gt;&gt;A: getSurfacePackage()
+  A-&gt;&gt;A: setChildSurfacePackage&lt;br/&gt;reparent 图层
+  A-&gt;&gt;B: onDispatchAttachedToWindow&lt;br/&gt;(宿主 token)
+  B-&gt;&gt;W: updateInputChannel&lt;br/&gt;→ EmbeddedWindow.updateHost
+  A-&gt;&gt;B: attachParentInterface(parent)
+  Note over A,W: SurfaceView 若已 isFocused()，立即 requestEmbeddedFocus(true)</pre>
+</div>
+<p>要点：</p>
+<ul>
+<li>Android 17 把 <code>grantInputChannel</code> 的十几个参数收拢成
+<code>WindowInputChannelParams</code>（<code>WWM.java:252-272</code>，<code>WMS.java:10114</code>）</li>
+<li>构造时 <code>hostToken</code> 可以传 <code>null</code>。之后
+<code>SurfaceView.dispatchScvhAttachedToHost</code>（<code>SurfaceView.java:550</code>）会补发宿主窗口的
+InputTransferToken，B 拿到再 <code>updateInputChannel</code>，WMS
+据此重新绑定
+<code>EmbeddedWindow.mHostWindowState</code>（<code>WMS.java:10251-10253</code>）。<strong>焦点转移依赖这个绑定</strong>，绑不上会报
+<code>Embedded window does not belong to the host</code></li>
+<li><code>grantInputChannel</code> <strong>不创建
+WindowState</strong>，所以 B 不出现在
+<code>dumpsys window windows</code>，只出现在
+<code>dumpsys input</code>，名字形如 <code>Embedded{...}</code></li>
+</ul>
+<h2 data-number="3.4" id="输入与焦点focustransfertarget"><span
+class="header-section-number">3.4</span>
+输入与焦点：focusTransferTarget</h2>
+<p>触摸和按键走两条完全不同的路：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>触摸</th>
+<th>按键（DPAD / BACK）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>怎么找目标</td>
+<td>InputDispatcher 按图层几何命中，embedded 有自己的
+InputWindowHandle，<strong>天然能点到</strong></td>
+<td>只发给”焦点窗口”，而 WMS 的焦点请求永远是<strong>宿主
+WindowState</strong></td>
+</tr>
+<tr>
+<td>进 B 的条件</td>
+<td>无</td>
+<td>宿主 <code>InputWindowHandle.focusTransferTarget</code> 指向
+embedded</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram" data-caption="按键焦点的解析">
+<pre class="mermaid">flowchart TB
+  Req["WMS 焦点请求：宿主窗口"] --&gt; FR{"FocusResolver&lt;br/&gt;宿主.focusTransferTarget 有值？"}
+  FR -- "否" --&gt; H["按键进 A：宿主 ViewRootImpl"]
+  FR -- "是，且 embedded 可聚焦可见" --&gt; E["按键进 B：Embedded 窗口"]
+  SetT["设置 focusTransferTarget 的唯一入口&lt;br/&gt;WMS.grantEmbeddedWindowFocus（宿主重载）"] -.-&gt; FR
+  P1["SurfaceView.onFocusChanged&lt;br/&gt;→ requestEmbeddedFocus"] --&gt; SetT
+  P2["点击 embedded&lt;br/&gt;→ EmbeddedWindow.handleTap"] --&gt; SetT</pre>
+</div>
+<ul>
+<li>解析链：<code>FocusResolver::getResolvedFocusWindow</code> 从请求的
+token 出发，只要当前窗口可聚焦，就跟随它的
+<code>focusTransferTarget</code>
+继续走（<code>FocusResolver.cpp:151-162</code>），链上有环检测；如果下一跳不可聚焦，就停在上一个可聚焦的窗口</li>
+<li>设置点：设置 <code>focusTransferTarget</code> 的唯一入口是宿主重载
+<code>WMS.grantEmbeddedWindowFocus(Session, IWindow, InputTransferToken, boolean)</code>（<code>WMS.java:10671</code>）。传
+<code>true</code> 时执行
+<code>hostWindow.mInputWindowHandle.setFocusTransferTarget(embedded)</code>，传
+<code>false</code> 时置
+<code>null</code>（<code>:10693-10704</code>）；随后走
+<code>updateInputWindowsLw</code>，并记录
+<code>updatePotentialHostWhileFocus</code>（<code>:10709</code>，BACK
+手势会用到）</li>
+<li>另一个重载
+<code>grantEmbeddedWindowFocus(Session, InputTransferToken, boolean)</code>（<code>WMS.java:10621</code>）则直接
+<code>setFocusedWindow(embedded)</code>，绕过宿主；调它需要
+<code>INTERNAL_SYSTEM_WINDOW</code>
+权限（<code>Session.java:964-975</code>）</li>
+<li><code>focusTransferTarget</code> 本身只在 <code>WindowInfo</code> 的
+parcel 读写里出现，<code>dumpsys input</code> 不打印这个字段，只能从
+<code>FocusedWindows</code> 的结果反推</li>
+</ul>
+<h2 data-number="3.5" id="焦点回到宿主transferfocustoparent"><span
+class="header-section-number">3.5</span>
+焦点回到宿主：transferFocusToParent</h2>
+<p>Android 17 新增了反方向的走焦：embedded
+撞到边界时把焦点还给宿主。它受 flag
+<code>android.view.flags.enable_windowless_window_focus_navigation</code>
+控制（<code>frameworks/base/core/java/android/view/flags/view_flags.aconfig:156</code>；<code>build/release/aconfig/cp2a</code>
+中为 <code>ENABLED / READ_ONLY</code>）。</p>
+<div class="diagram" data-caption="embedded 撞边界后把焦点还给宿主">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant E as B：ViewRootImpl
+  participant W as B：WWM
+  participant S as A：SurfaceView
+  participant H as A：宿主 View 树
+  E-&gt;&gt;E: focusSearch 无结果&lt;br/&gt;或焦点循环
+  E-&gt;&gt;W: moveFocusToAdjacentWindow(dir)
+  W-&gt;&gt;S: transferFocusToParent(dir)
+  S-&gt;&gt;S: 检查 attached / isFocused
+  S-&gt;&gt;H: focusSearch(dir)&lt;br/&gt;.requestFocus(dir)
+  H--&gt;&gt;S: SurfaceView 失焦
+  S-&gt;&gt;S: requestEmbeddedFocus(false)&lt;br/&gt;focusTransferTarget = null</pre>
+</div>
+<ul>
+<li>B 侧：入口在 <code>VRI.java:8658-8673</code>，要求
+<code>mWindowSession instanceof WindowlessWindowManager</code> 且 flag
+打开；<code>WWM.java:737-749</code> 还要求已经拿到宿主 token 和 parent
+接口</li>
+<li>A 侧：<code>SurfaceView.java:448-484</code>。<strong>SurfaceView
+必须自己 <code>isFocused()</code></strong>，否则 EventLog 会记
+<code>transferFocusToParent failed ... reason=not_focused</code>
+并直接返回</li>
+</ul>
+<h2 data-number="3.6" id="跨进程回调"><span
+class="header-section-number">3.6</span> 跨进程回调</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>接口</th>
+<th>实现方</th>
+<th>方法</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ISurfaceControlViewHost</code>（A 调 B）</td>
+<td><code>SCVH.java:72</code></td>
+<td><code>onConfigurationChanged</code></td>
+<td>宿主配置变化转给 B，B <code>forceWmRelayout</code></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>onDispatchAttachedToWindow(token)</code></td>
+<td>补发宿主 InputTransferToken</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>onDispatchDetachedFromWindow</code></td>
+<td><strong>B 直接
+<code>release()</code></strong>（<code>SCVH.java:101-108</code>），由
+<code>SurfacePackage.notifyDetachedFromWindow()</code> 触发</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>onInsetsChanged</code></td>
+<td>宿主 insets 与 SurfaceView 在屏幕上的 frame</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>getSurfaceSyncGroup</code></td>
+<td>宿主 resize 时与 B 的下一帧同步</td>
+</tr>
+<tr>
+<td><code>ISurfaceControlViewHostParent</code>（B 调 A）</td>
+<td><code>SurfaceView.java:348</code></td>
+<td><code>updateParams(LayoutParams[])</code></td>
+<td>B 的窗口属性（如 keepScreenOn）回传宿主</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>forwardBackKeyToParent(KeyEvent)</code></td>
+<td>BACK 键转给宿主，见问题 3</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>transferFocusToParent(direction)</code></td>
+<td>Android 17 新增，焦点还给宿主</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="应用怎么使用"><span
+class="header-section-number">4</span> 应用怎么使用</h1>
+<h2 data-number="4.1" id="宿主端进程-a"><span
+class="header-section-number">4.1</span> 宿主端（进程 A）</h2>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>SurfaceView sv <span class="op">=</span> <span class="fu">findViewById</span><span class="op">(</span>R<span class="op">.</span><span class="fu">id</span><span class="op">.</span><span class="fu">embedded_container</span><span class="op">);</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">// 关键：让 SurfaceView 能拿 View 焦点，否则按键进不了 B，焦点也回不来（见问题 1）</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>sv<span class="op">.</span><span class="fu">setFocusable</span><span class="op">(</span><span class="kw">true</span><span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>sv<span class="op">.</span><span class="fu">setFocusableInTouchMode</span><span class="op">(</span><span class="kw">true</span><span class="op">);</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>sv<span class="op">.</span><span class="fu">setDefaultFocusHighlightEnabled</span><span class="op">(</span><span class="kw">false</span><span class="op">);</span>   <span class="co">// 焦点框交给 B 自己画</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">// 宿主窗口 attach 之后才拿得到 token</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>InputTransferToken hostToken <span class="op">=</span> sv<span class="op">.</span><span class="fu">getRootSurfaceControl</span><span class="op">().</span><span class="fu">getInputTransferToken</span><span class="op">();</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>remote<span class="op">.</span><span class="fu">createEmbedded</span><span class="op">(</span><span class="fu">getDisplay</span><span class="op">().</span><span class="fu">getDisplayId</span><span class="op">(),</span> hostToken<span class="op">,</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        sv<span class="op">.</span><span class="fu">getWidth</span><span class="op">(),</span> sv<span class="op">.</span><span class="fu">getHeight</span><span class="op">(),</span> <span class="kw">new</span> IEmbeddedCallback<span class="op">.</span><span class="fu">Stub</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onReady</span><span class="op">(</span>SurfaceControlViewHost<span class="op">.</span><span class="fu">SurfacePackage</span> pkg<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        sv<span class="op">.</span><span class="fu">post</span><span class="op">(()</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>            sv<span class="op">.</span><span class="fu">setChildSurfacePackage</span><span class="op">(</span>pkg<span class="op">);</span>    <span class="co">// 若 sv 已获焦，内部立即转移焦点</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>            sv<span class="op">.</span><span class="fu">requestFocus</span><span class="op">();</span>                 <span class="co">// 否则这里触发 onFocusChanged → 转移焦点</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        <span class="op">});</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="op">});</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="co">// 拆除：解除挂载并通知 B 释放</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>SurfaceControlViewHost<span class="op">.</span><span class="fu">SurfacePackage</span> pkg <span class="op">=</span> sv<span class="op">.</span><span class="fu">getChildSurfacePackage</span><span class="op">();</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>sv<span class="op">.</span><span class="fu">clearChildSurfacePackage</span><span class="op">();</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>pkg <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> pkg<span class="op">.</span><span class="fu">notifyDetachedFromWindow</span><span class="op">();</span></span></code></pre></div>
+<p><code>remote</code> / <code>IEmbeddedCallback</code> 是业务自定义的
+AIDL，框架只负责 <code>SurfacePackage</code> 的传递与挂载。</p>
+<h2 data-number="4.2" id="内容端进程-b"><span
+class="header-section-number">4.2</span> 内容端（进程 B）</h2>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 一般在 Service 里，必须在有 Looper 的线程（通常是主线程）创建</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>mainHandler<span class="op">.</span><span class="fu">post</span><span class="op">(()</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    Display display <span class="op">=</span> <span class="fu">getSystemService</span><span class="op">(</span>DisplayManager<span class="op">.</span><span class="fu">class</span><span class="op">).</span><span class="fu">getDisplay</span><span class="op">(</span>displayId<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Context</span> ctx <span class="op">=</span> <span class="fu">createDisplayContext</span><span class="op">(</span>display<span class="op">);</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    SurfaceControlViewHost scvh <span class="op">=</span> <span class="kw">new</span> <span class="fu">SurfaceControlViewHost</span><span class="op">(</span>ctx<span class="op">,</span> display<span class="op">,</span> hostToken<span class="op">);</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">View</span> content <span class="op">=</span> LayoutInflater<span class="op">.</span><span class="fu">from</span><span class="op">(</span>ctx<span class="op">).</span><span class="fu">inflate</span><span class="op">(</span>R<span class="op">.</span><span class="fu">layout</span><span class="op">.</span><span class="fu">panel</span><span class="op">,</span> <span class="kw">null</span><span class="op">);</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    scvh<span class="op">.</span><span class="fu">setView</span><span class="op">(</span>content<span class="op">,</span> width<span class="op">,</span> height<span class="op">);</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    callback<span class="op">.</span><span class="fu">onReady</span><span class="op">(</span>scvh<span class="op">.</span><span class="fu">getSurfacePackage</span><span class="op">());</span>   <span class="co">// SurfacePackage 是 Parcelable</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="op">});</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>scvh<span class="op">.</span><span class="fu">relayout</span><span class="op">(</span>newWidth<span class="op">,</span> newHeight<span class="op">);</span>   <span class="co">// 尺寸变化</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>scvh<span class="op">.</span><span class="fu">release</span><span class="op">();</span>                       <span class="co">// 退出，宿主不会帮 B 回收资源</span></span></code></pre></div>
+<h2 data-number="4.3" id="使用注意"><span
+class="header-section-number">4.3</span> 使用注意</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>事项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>线程</td>
+<td>SCVH 的调用要在创建它的 Looper
+线程；<code>ISurfaceControlViewHostImpl</code> 的跨进程回调内部已 post
+到 <code>mViewRoot.mHandler</code></td>
+</tr>
+<tr>
+<td>SurfacePackage 所有权</td>
+<td>交给 <code>setChildSurfacePackage</code> 后由 SurfaceView
+接管，换包时旧包被
+<code>release()</code>（<code>SurfaceView.java:2460-2462</code>）</td>
+</tr>
+<tr>
+<td>触摸转交</td>
+<td>B 识别到手势应由宿主处理时调
+<code>scvh.transferTouchGestureToHost()</code>（<code>SCVH.java:645</code>）；反向用
+<code>WindowManager.transferTouchGesture</code></td>
+</tr>
+<tr>
+<td>不可聚焦的内容</td>
+<td>B 的 <code>LayoutParams</code> 带 <code>FLAG_NOT_FOCUSABLE</code> 时
+<code>EmbeddedWindow.mIsFocusable=false</code>，点击也不会换焦（<code>EWC.java:423</code>）</td>
+</tr>
+<tr>
+<td>触摸模式</td>
+<td>B 的 ViewRootImpl
+继承显示屏当前的触摸模式（<code>ADD_FLAG_IN_TOUCH_MODE</code>，<code>WWM.java:284</code>），首个
+DPAD 键先 <code>leaveTouchMode</code> →
+<code>restoreDefaultFocus</code>（<code>VRI.java:7852</code>）</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="5" id="问题解答"><span
+class="header-section-number">5</span> 问题解答</h1>
+<h2 data-number="5.1" id="首次进入找不到-focus-是什么原因"><span
+class="header-section-number">5.1</span> 首次进入找不到 focus
+是什么原因</h2>
+<div class="callout danger">
+<p><strong>结论：</strong>
+按键只发给宿主窗口；而首次进入时<strong>没有任何路径把宿主的
+<code>focusTransferTarget</code> 指向 embedded</strong>，按键根本到不了
+B 进程。B 里有没有可聚焦 View 都没用。</p>
+</div>
+<p>逐层看：</p>
+<ol type="1">
+<li><strong>WMS 层</strong>：焦点请求永远是宿主 WindowState（embedded
+不是 WindowState，不参与 <code>findFocusedWindow</code>）。所以按键想进
+B，唯一的路是 <code>focusTransferTarget</code></li>
+<li><strong>两条设置路径都没走到</strong>
+<ul>
+<li>路径一
+<code>SurfaceView.onFocusChanged → requestEmbeddedFocus</code>（<code>SurfaceView.java:2675-2696</code>）要求
+SurfaceView <strong>自己拿到 View 焦点</strong>。但它拿不到：SurfaceView
+构造时没有设置 focusable，<code>View</code> 默认是
+<code>FOCUSABLE_AUTO</code>（<code>View.java:6019</code>），只有
+<code>CLICKABLE</code> 时才解析成
+<code>FOCUSABLE</code>（<code>View.java:18880</code> 起），而
+<code>canTakeFocus()</code>（<code>View.java:18846</code>）要求
+<code>FOCUSABLE</code> 位。SurfaceView
+不可点击，所以永远拿不到焦点，这条路径不触发；<code>setChildSurfacePackage</code>
+里的 <code>if (isFocused())</code>
+补发（<code>SurfaceView.java:2471</code>）同样不成立</li>
+<li>路径二是点击（问题 2），纯按键进入时还没发生</li>
+</ul></li>
+<li><strong>宿主侧</strong>：DPAD 落在宿主
+ViewRootImpl。<code>performFocusNavigation</code> 里
+<code>findFocus()==null</code>，<code>restoreDefaultFocus()</code>
+失败；接着的 <code>moveFocusToAdjacentWindow</code> 只对多窗口 /
+自由窗口 / windowless 窗口生效，宿主是普通窗口，返回
+false（<code>VRI.java:8647-8653</code>、<code>:8658-8666</code>）。结果是按键无人处理</li>
+<li><strong>B 侧（次要）</strong>：即使按键进了 B 也还有一层——B
+是以触摸模式加入的，第一个 DPAD 键要先退出触摸模式再
+<code>restoreDefaultFocus</code>，所以 B 里至少要有一个可聚焦 View</li>
+</ol>
+<div class="diagram" data-caption="首次纯按键进入时的按键去向">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant ID as InputDispatcher
+  participant H as 宿主 ViewRootImpl（A）
+  participant E as Embedded（B）
+  ID-&gt;&gt;ID: FocusRequests=宿主，focusTransferTarget=null
+  ID-&gt;&gt;H: KEYCODE_DPAD_DOWN
+  H-&gt;&gt;H: findFocus()=null，restoreDefaultFocus()=false
+  H-&gt;&gt;H: moveFocusToAdjacentWindow()=false（非多窗口）
+  H--&gt;&gt;ID: 未消费
+  Note over E: 全程收不到任何按键</pre>
+</div>
+<p>修复方向：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>方案</th>
+<th>做法</th>
+<th>依赖</th>
+<th>评价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A（推荐）</td>
+<td>宿主 <code>sv.setFocusable(true)</code> +
+<code>setFocusableInTouchMode(true)</code>，挂包后
+<code>sv.requestFocus()</code></td>
+<td>公开 API，只改宿主</td>
+<td>走 AOSP 正规路径；Android 17 下焦点还能经
+<code>transferFocusToParent</code> 自动回到宿主</td>
+</tr>
+<tr>
+<td>B</td>
+<td>内容端用 hidden API
+<code>IWindowSession.grantEmbeddedWindowFocus(null, token, true)</code></td>
+<td><code>INTERNAL_SYSTEM_WINDOW</code>，系统应用</td>
+<td>直接设 InputDispatcher 焦点，绕过宿主；宿主 SurfaceView
+不持焦，回不去宿主，不推荐</td>
+</tr>
+<tr>
+<td>C</td>
+<td>打开时模拟一次点击</td>
+<td>无</td>
+<td>只是触发问题 2 的副作用，属于绕过</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2" id="点击一下就能正常又是什么原因"><span
+class="header-section-number">5.2</span>
+点击一下就能正常，又是什么原因</h2>
+<div class="callout ok">
+<p><strong>结论：</strong> 点击 embedded 会让 WMS 走
+<code>EmbeddedWindow.handleTap(true)</code>，<strong>由 system_server
+直接调用 <code>grantEmbeddedWindowFocus</code> 设置宿主的
+<code>focusTransferTarget</code></strong>，不依赖 SurfaceView 的 View
+焦点。之后这个值一直保留，所以”点一次一直好”。</p>
+</div>
+<div class="diagram" data-caption="点击触发的焦点转移">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant U as 手指
+  participant E as B
+  participant ID as InputDispatcher
+  participant W as WMS
+  participant EW as EmbeddedWindow
+  U-&gt;&gt;ID: DOWN 落在 embedded
+  ID-&gt;&gt;W: onPointerDown&lt;br/&gt;OutsideFocus
+  W-&gt;&gt;EW: handleTap(true)
+  EW-&gt;&gt;W: grantEmbedded&lt;br/&gt;WindowFocus(true)
+  W-&gt;&gt;W: host.setFocus&lt;br/&gt;TransferTarget
+  EW-&gt;&gt;W: host.handleTap&lt;br/&gt;OutsideFocusInsideSelf
+  W-&gt;&gt;ID: 更新 InputWindowHandle
+  ID-&gt;&gt;E: FocusEvent(hasFocus=true)
+  Note over E,W: 此后 DPAD 键经 宿主 → embedded 直达 B</pre>
+</div>
+<ul>
+<li>代码：<code>EWC.java:427-444</code>，注释原文：“If granting focus to
+the embedded when tapped, we need to ensure the host gains focus as well
+or the transfer won’t take effect”</li>
+<li>前提：embedded 没有
+<code>FLAG_NOT_FOCUSABLE</code>（<code>receiveFocusFromTapOutside()</code>
+返回 <code>mIsFocusable</code>，<code>EWC.java:423</code>）</li>
+<li><strong>为什么能保持</strong>：清掉 <code>focusTransferTarget</code>
+只有三种情况
+<ol type="1">
+<li>SurfaceView 失去 View 焦点 →
+<code>requestEmbeddedFocus(false)</code>（它本来就没焦点，不会发生）</li>
+<li>embedded 是当前焦点时用户点了<strong>别的窗口</strong> →
+<code>mFocusedInputTarget.handleTapOutsideFocusOutsideSelf()</code>（<code>WMS.java:9891</code>）→
+<code>handleTap(false)</code></li>
+<li>宿主 WindowState 被销毁重建</li>
+</ol></li>
+<li><strong>副作用</strong>：靠点击进来的焦点<strong>回不到宿主</strong>。B
+撞边界时，<code>transferFocusToParent</code> 会因为 SurfaceView
+<code>not_focused</code>
+而失败（<code>SurfaceView.java:466-471</code>），所以方案 A
+仍然需要</li>
+<li>复现时要先清掉上一次点击留下的状态：让宿主窗口重建（例如重启宿主进程），再纯按键进入</li>
+</ul>
+<h2 data-number="5.3" id="如果想响应-back-键怎么处理"><span
+class="header-section-number">5.3</span> 如果想响应 back
+键，怎么处理</h2>
+<p>Android 17 里 BACK 有两条入口，处理方式不同：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>入口</th>
+<th>来源</th>
+<th>谁能收到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BACK 键</strong>（遥控器、实体键、三键导航）</td>
+<td>InputDispatcher 发给焦点窗口</td>
+<td>宿主（B 收到后也会转给宿主）</td>
+</tr>
+<tr>
+<td><strong>返回手势</strong>（predictive back）</td>
+<td>WM Shell →
+<code>BackNavigationController.startBackNavigation</code></td>
+<td>可以直接是 B 的 <code>OnBackInvokedCallback</code></td>
+</tr>
+</tbody>
+</table>
+<div class="diagram" data-caption="BACK 键在 embedded 中的流向">
+<pre class="mermaid">flowchart TB
+  K["KEYCODE_BACK"] --&gt; Q{"宿主 focusTransferTarget&lt;br/&gt;指向 embedded？"}
+  Q -- "否" --&gt; HV["宿主 ViewRootImpl"]
+  Q -- "是" --&gt; NP["B：NativePreImeInputStage&lt;br/&gt;mWindowlessBackKeyCallback"]
+  NP --&gt; FW["WWM.forwardBackKeyToParent"]
+  FW --&gt; PI{"mParentInterface 存在？&lt;br/&gt;（经 SurfaceView 挂载）"}
+  PI -- "否" --&gt; Tree["FORWARD：B 的 View 树处理"]
+  PI -- "是" --&gt; SVF["A：SurfaceView.forwardBackKeyToParent&lt;br/&gt;校验 100ms 时限 + verifyInputEvent"]
+  SVF --&gt; HV
+  HV --&gt; HD["宿主 OnBackInvokedCallback（doOnBackKeyEvent）&lt;br/&gt;或根 View.dispatchKeyEvent"]</pre>
+</div>
+<p>关键事实：</p>
+<ul>
+<li><code>SCVH.setView</code> 无条件注册
+<code>mWm::forwardBackKeyToParent</code>（<code>SCVH.java:515</code>）；B
+的 <code>NativePreImeInputStage</code> 在 View 树和 IME 之前就把 BACK
+拦下转走（<code>VRI.java:8234-8243</code>）。结论是：<strong>只要经
+SurfaceView 挂载，B 的 <code>onKeyDown</code> /
+<code>OnKeyListener</code> / <code>dispatchKeyEventPreIme</code> /
+<code>OnBackInvokedCallback</code> 都收不到 BACK 键</strong></li>
+<li>转发到宿主的事件重新 <code>enqueueInputEvent</code> 进宿主
+ViewRootImpl；超过
+<strong>100ms</strong>（<code>FORWARD_BACK_KEY_TOLERANCE_MS</code>，<code>SurfaceView.java:178</code>）或签名校验失败会被丢弃（<code>:431-441</code>）</li>
+<li>windowless 窗口不注册 compat
+<code>OnBackInvokedCallback</code>（<code>VRI.java:4020-4031</code>）。但
+B 自己注册的 <code>OnBackInvokedCallback</code> 会经
+<code>WWM.setOnBackInvokedCallbackInfo</code> →
+<code>setOnBackInvokedCallbackInfoToEmbedded</code> 存进 WMS 的
+<code>EmbeddedWindow</code>（<code>WWM.java:699-715</code>，<code>WMS.java:10715-10738</code>），返回手势会用到它</li>
+</ul>
+<h3 data-number="5.3.1"
+id="方案-a宿主处理-back-键推荐覆盖所有-back-键"><span
+class="header-section-number">5.3.1</span> 方案 A：宿主处理 BACK
+键（推荐，覆盖所有 BACK 键）</h3>
+<p>宿主收 BACK，再决定自己关闭还是通过业务 AIDL 让 B 返回上一级：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 宿主是 Activity：注册 OnBackInvokedCallback / OnBackPressedCallback 即可，</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">// 转发进来的 BACK 会走宿主 ViewRootImpl.doOnBackKeyEvent → 顶层回调</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">getOnBackInvokedDispatcher</span><span class="op">().</span><span class="fu">registerOnBackInvokedCallback</span><span class="op">(</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        OnBackInvokedDispatcher<span class="op">.</span><span class="fu">PRIORITY_DEFAULT</span><span class="op">,</span> <span class="op">()</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>            embeddedRemote<span class="op">.</span><span class="fu">onBack</span><span class="op">(</span>handled <span class="op">-&gt;</span> <span class="op">{</span> <span class="cf">if</span> <span class="op">(!</span>handled<span class="op">)</span> <span class="fu">closeEmbedded</span><span class="op">();</span> <span class="op">});</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">});</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co">// 宿主是非 Activity 窗口且未启用 OnBackInvokedCallback：在根 View 拦截</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">dispatchKeyEvent</span><span class="op">(</span><span class="bu">KeyEvent</span> event<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>event<span class="op">.</span><span class="fu">getKeyCode</span><span class="op">()</span> <span class="op">==</span> <span class="bu">KeyEvent</span><span class="op">.</span><span class="fu">KEYCODE_BACK</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>event<span class="op">.</span><span class="fu">getAction</span><span class="op">()</span> <span class="op">==</span> <span class="bu">KeyEvent</span><span class="op">.</span><span class="fu">ACTION_UP</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>event<span class="op">.</span><span class="fu">isCanceled</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>            embeddedRemote<span class="op">.</span><span class="fu">onBack</span><span class="op">(</span>handled <span class="op">-&gt;</span> <span class="op">{</span> <span class="cf">if</span> <span class="op">(!</span>handled<span class="op">)</span> <span class="fu">closeEmbedded</span><span class="op">();</span> <span class="op">});</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">dispatchKeyEvent</span><span class="op">(</span>event<span class="op">);</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="callout warn">
+<p><code>embeddedRemote.onBack(...)</code> 要设计成 oneway +
+回调，不要在宿主主线程同步等待 B 的返回。</p>
+</div>
+<h3 data-number="5.3.2"
+id="方案-b内容端注册-onbackinvokedcallbackandroid-17仅返回手势"><span
+class="header-section-number">5.3.2</span> 方案 B：内容端注册
+OnBackInvokedCallback（Android 17，仅返回手势）</h3>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// B 进程：拿嵌入 View 的 dispatcher（attach 到 windowless ViewRootImpl 之后）</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>content<span class="op">.</span><span class="fu">findOnBackInvokedDispatcher</span><span class="op">().</span><span class="fu">registerOnBackInvokedCallback</span><span class="op">(</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        OnBackInvokedDispatcher<span class="op">.</span><span class="fu">PRIORITY_DEFAULT</span><span class="op">,</span> <span class="op">()</span> <span class="op">-&gt;</span> navigator<span class="op">.</span><span class="fu">goBack</span><span class="op">());</span></span></code></pre></div>
+<p>生效条件（<code>BNC.java:261-286</code>、<code>WOBID.java:758-781</code>）：</p>
+<ul>
+<li>B 应用已启用 predictive back（manifest
+<code>android:enableOnBackInvokedCallback="true"</code>），否则注册被
+<code>Checker</code> 拒绝，日志
+<code>OnBackInvokedCallback is not enabled for the application</code></li>
+<li>返回手势发生时，宿主窗口必须是焦点窗口，而且 B 要是它的
+<code>mPotentialHostWhileFocused</code>（焦点经
+<code>grantEmbeddedWindowFocus</code> 转进 B
+时记录，<code>WMS.java:10709</code>）或
+<code>mHostWindowState</code></li>
+<li>B 的回调不能是 system callback，也不能设置 override
+behavior（<code>BNC.java:270-273</code>）</li>
+<li>多个 embedded 都有回调时取 priority 最高的</li>
+</ul>
+<div class="callout info">
+<p>BACK <strong>键</strong>不走
+<code>BackNavigationController</code>，仍是方案 A
+的转发路径。设备若主要靠遥控器 / 实体 BACK 键，方案 B 不够，必须做方案
+A。</p>
+</div>
+<h1 data-number="6" id="排查命令"><span
+class="header-section-number">6</span> 排查命令</h1>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. 按键实际落到哪个窗口（N 为 displayId）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys input <span class="kw">|</span> <span class="fu">sed</span> <span class="at">-n</span> <span class="st">&#39;/FocusedWindows:/,/Pointer Capture/p&#39;</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&#39;displayId=N|FocusedWindows|FocusRequests&#39;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   FocusRequests 与 FocusedWindows 都是宿主窗口       → 问题 1 的形态</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   FocusRequests=宿主，FocusedWindows=Embedded{...}  → 焦点已转进 B</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. 焦点转移事件：requestEmbeddedFocus / Transfer focus request / transferFocusToParent</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> logcat <span class="at">-b</span> events <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&#39;input_focus&#39;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. SCVH 图层是否挂上</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> shell dumpsys SurfaceFlinger <span class="at">--list</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-n</span> SurfaceControlViewHost</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. BACK 转发被丢弃</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="ex">adb</span> logcat <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">&#39;Ignore the input event that exceed the tolerance time|Received invalid input event&#39;</span></span></code></pre></div>
+<h1 data-number="7" id="关键设计决策"><span
+class="header-section-number">7</span> 关键设计决策</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>编号</th>
+<th>决策</th>
+<th>备选方案</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>用 SurfaceView 获焦驱动 <code>focusTransferTarget</code>（问题 1
+方案 A）</td>
+<td>内容端 hidden API 直接抢焦点</td>
+<td>只用公开 API；Android 17 的 <code>transferFocusToParent</code>
+也要求 SurfaceView 持焦，焦点进出对称</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>BACK 键由宿主统一处理（问题 3 方案 A）</td>
+<td>只依赖 B 的 <code>OnBackInvokedCallback</code></td>
+<td>框架对 BACK 键固定转发给宿主；B 卡死时宿主仍能关闭嵌入内容</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>返回手势额外在 B 注册 <code>OnBackInvokedCallback</code></td>
+<td>手势也交给宿主转发</td>
+<td>B 有内部页面栈时，手势可直接由 B 处理并获得系统动画</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="8" id="风险与待办"><span
+class="header-section-number">8</span> 风险与待办</h1>
+<div class="callout warn">
+<p><strong>焦点回不到宿主：</strong> <code>transferFocusToParent</code>
+依赖 flag <code>enable_windowless_window_focus_navigation</code>，且要求
+SurfaceView 持焦。flag 关闭或焦点是靠点击转进来的，B 撞边界后焦点会卡在
+B 里，需要业务 IPC 通知宿主 <code>sv.clearFocus()</code>
+或把焦点移到别的 View。</p>
+</div>
+<div class="callout danger">
+<p><strong>BACK 丢失：</strong> 转发给宿主有 100ms 时限，B 主线程繁忙时
+BACK 被宿主丢弃，日志
+<code>Ignore the input event that exceed the tolerance time</code>。</p>
+</div>
+<ul class="task-list">
+<li><label><input type="checkbox" />方案 A
+落地后用纯按键序列回归（宿主窗口重建 → 打开 → DPAD → 撞边界回宿主 →
+BACK）</label></li>
+<li><label><input type="checkbox" />确认目标设备的 release config 中
+<code>enable_windowless_window_focus_navigation</code>
+的取值</label></li>
+</ul>
+<h1 data-number="9" id="变更记录"><span
+class="header-section-number">9</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-10-13</td>
+<td>v1.0</td>
+<td>初稿</td>
+</tr>
+<tr>
+<td>2026-10-13</td>
+<td>v2.0</td>
+<td>改以 AOSP Android 17 源码为准，重核全部行号；删除非 AOSP
+定制内容；补充 Android 17 新增的 <code>transferFocusToParent</code> 与
+embedded <code>OnBackInvokedCallback</code></td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v2.1</td>
+<td>叙述改写：长句拆短、补主语和动词；行号、代码、图表、表格与结论全部不变</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

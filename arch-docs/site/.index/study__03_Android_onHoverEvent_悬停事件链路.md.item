@@ -1,0 +1,1 @@
+2	学习笔记	study/03_Android_onHoverEvent_悬停事件链路.md	2026-11-27	- [**03 - Android onHoverEvent 悬停事件链路**](study/03_Android_onHoverEvent_悬停事件链路.html) [已定稿]{.badge data-s="已定稿"} · v1.8 · 2026-11-27 [onHoverEvent 是「指针悬停」输入相位落在 View 树上的回调入口；硬件只报位置流，ENTER/EXIT 是系统在窗口级和 View 级各合成一层得出的边沿]{.doc-summary}

@@ -1,0 +1,1 @@
+1	架构文档	android-transition-end-to-end-guide.md	2026-11-27	- [**Android Transition 全链路：串起应用启动、窗口、首帧、动画、merge 与 reparent**](android-transition-end-to-end-guide.html) [评审中]{.badge data-s="评审中"} · v1.3 · 2026-11-27 [拿一次应用启动（以及启动到一半就退出）当例子，把整条链走完：Core 怎么收集与同步、窗口和内容首帧怎么建立、Shell 怎么调度和播动画、第二场请求怎么 merge、图层怎么重挂、最后怎么收尾；每个阶段都给出专题入口。]{.doc-summary}

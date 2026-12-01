@@ -1,0 +1,1 @@
+2	学习笔记	study/09_Android_Layer_概念.md	2026-11-27	- [**09 - Android 的 Layer：和 WindowState、Surface、Buffer 什么关系**](study/09_Android_Layer_概念.html) [评审中]{.badge data-s="评审中"} · v1.4 · 2026-11-27 [Android 16 的 Layer 机制详解：统一 Layer 与五种前端表示，WindowState/SurfaceControl/Surface/Buffer 各自的边界，Layer 的创建与销毁、可变的窗口层级、buffer 的双落点、多输出合成、relative Z 与事务屏障，最后覆盖效果类 API 与资源排障。]{.doc-summary}

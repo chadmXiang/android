@@ -1,0 +1,2584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>09 - Android 的 Layer：和 WindowState、Surface、Buffer
+什么关系</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">09 - Android 的 Layer：和
+WindowState、Surface、Buffer 什么关系</h1>
+      <p class="summary">Android 16 的 Layer 机制详解：统一 Layer
+与五种前端表示，WindowState/SurfaceControl/Surface/Buffer
+各自的边界，Layer 的创建与销毁、可变的窗口层级、buffer
+的双落点、多输出合成、relative Z 与事务屏障，最后覆盖效果类 API
+与资源排障。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.4</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。本篇负责合成场景身份、层级和buffer生命周期；内容生产见
+<a href="08_RenderThread_一帧渲染.html">08 RenderThread</a>，圆角继承见
+<a href="06_Android_setCornerRadius_圆角实现链路.html">06 圆角</a>。</p>
+<div class="callout info">
+<p><strong>源码基线：Android 16。</strong>
+路径用标准相对形式，Java用<code>类.方法</code>、C++用<code>类::方法</code>定位。老资料的BufferQueueLayer/BufferStateLayer/ContainerLayer等类族不再是当前主架构；当前采用统一Layer并由类型flags、内容和请求状态派生行为。车机私有Flattened/mirrorGroup等逻辑单独标注，不泛化成原生AOSP保证。</p>
+</div>
+<h1 data-number="1" id="先讲清楚五样东西分别是什么"><span
+class="header-section-number">1</span> 先讲清楚五样东西分别是什么</h1>
+<p>Layer是SurfaceFlinger合成场景中的<strong>稳定身份与状态节点</strong>，可有buffer，也可只有颜色、效果或组织关系。buffer每帧换，Layer身份不必换；SurfaceControl是客户端操作该身份的句柄门面，Surface是生产buffer的接口，WindowState则是WMS的窗口管理节点。</p>
+<p><span id="概念对照表全文最核心的一张表"></span></p>
+<h2 data-number="1.1" id="六列表不是同一对象的五个别名"><span
+class="header-section-number">1.1</span>
+六列表：不是同一对象的五个别名</h2>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>概念</th>
+<th>所在位置</th>
+<th>本体/所有者</th>
+<th>是否自身就是像素</th>
+<th>生命周期</th>
+<th>映射边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WindowState</td>
+<td>system_server</td>
+<td>WMS窗口账本/WindowContainer节点</td>
+<td>否</td>
+<td>窗口创建、relayout、移除</td>
+<td>有surface阶段才对应特定SC；祖先/内容/子Surface不是固定一对一</td>
+</tr>
+<tr>
+<td>SurfaceControl</td>
+<td>app/WMS/Shell等客户端</td>
+<td>native control、Binder handle、layerId</td>
+<td>否</td>
+<td>本地引用可复制和release</td>
+<td>多个客户端副本可指同一身份；某些native lazy路径另有BBQ子层</td>
+</tr>
+<tr>
+<td>Surface</td>
+<td>生产者侧</td>
+<td>ANativeWindow/IGraphicBufferProducer门面</td>
+<td>否，提供生产口</td>
+<td>可disconnect/transfer/recreate</td>
+<td>不等于Layer；Java对象不变也可换内部producer</td>
+</tr>
+<tr>
+<td>Layer</td>
+<td>SF</td>
+<td>统一场景/资源收尾对象及前端状态</td>
+<td>可选内容槽，不等于一张buffer</td>
+<td>句柄与父关系决定场景身份销毁条件</td>
+<td>请求/层级/快照/FE/output有多种表示</td>
+</tr>
+<tr>
+<td>GraphicBuffer / BufferData</td>
+<td>生产者与消费者共享</td>
+<td>像素存储及帧/同步元数据</td>
+<td>GraphicBuffer有像素；BufferData是描述</td>
+<td>dequeue→生产→queue→消费→release→复用</td>
+<td>多帧/多Layer/多输出可共享存储，fence约束安全访问</td>
+</tr>
+</tbody>
+</table>
+<p>SurfaceControl里可以缓存Surface/BBQ等门面，并不使SurfaceControl本身变成像素。相同名称的Layer也不能代替身份判断；真正关联要用handle/layerId/frameNumber及相应generation，而不是window
+title。</p>
+<h1 data-number="2" id="为什么需要-layer-这层抽象"><span
+class="header-section-number">2</span> 为什么需要 Layer 这层抽象</h1>
+<p>假如 SF 只接收 buffer
+地址、没有稳定的场景节点，那每次换像素都得重新描述一遍窗口位置、z、父子、输入/安全和效果。Task
+整组淡出会变成「逐窗口改所有
+buffer」的临时规则；纯容器会没有可以挂属性的对象；镜像也很难在不复制像素的情况下复用内容和几何。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>缺少Layer的直接设计</th>
+<th>问题</th>
+<th>当前分离方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一buffer就是一窗口</td>
+<td>换帧会丢稳定身份和策略</td>
+<td>Layer身份稳定，buffer只是可选内容</td>
+</tr>
+<tr>
+<td>所有位置写进像素</td>
+<td>整组动画要重生产每个窗口</td>
+<td>父容器继承transform/alpha/crop</td>
+</tr>
+<tr>
+<td>不画像素就不建节点</td>
+<td>Task/Activity/leash组织无处放</td>
+<td>container可以无自身内容</td>
+</tr>
+<tr>
+<td>每输出复制全部内容</td>
+<td>投屏/镜像带宽和内存膨胀</td>
+<td>Requested state复用，按path/output派生实例</td>
+</tr>
+<tr>
+<td>释放客户端对象立刻删像素</td>
+<td>在途消费者可能仍读buffer</td>
+<td>身份销毁与资源引用/fence收尾分开</td>
+</tr>
+</tbody>
+</table>
+<p>根本矛盾是：<strong>生产者本地异步产内容，合成器全局决定内容的身份、几何、次序与显示策略。</strong>
+Layer是跨生产者的身份，不只是buffer的包装。</p>
+<h2 data-number="2.1" id="六个基本事实"><span
+class="header-section-number">2.1</span> 六个基本事实</h2>
+<ol type="1">
+<li><strong>当前有统一Layer，本体仍存在。</strong>
+前端重构没有把Layer类完全删掉；它继续负责buffer
+latch、回调、帧统计和资源收尾。</li>
+<li><strong>五种表示不是五份像素。</strong>
+handle、requested、hierarchy、snapshot和Layer本体各有职责，FE/output还承接路径和输出差异。</li>
+<li><strong>内容可选。</strong>
+container不贡献自身像素；color/blur/shadow/sideband等也不必有普通GraphicBuffer。</li>
+<li><strong>z依赖层级和relative图。</strong>
+一个整数不等于跨场景绝对排序；负/非负z决定与父的局部关系，再被全局遍历展开。</li>
+<li><strong>存在、可见、释放、销毁分开。</strong>
+hide不删身份，release只减少引用，无句柄且无实际父才满足前端销毁条件。</li>
+<li><strong>事务原子不等于present完成。</strong>
+setter写what/字段，apply排队；ready/commit/合成/display/资源release各有阶段。</li>
+</ol>
+<h2 data-number="2.2" id="从零重建一个身份多种视角"><span
+class="header-section-number">2.2</span>
+从零重建：一个身份，多种视角</h2>
+<p>第一步，给场景节点创建唯一身份和 Binder
+handle，客户端就有了稳定的「遥控器」。第二步，把客户端请求保留成
+RequestedLayerState——不能让每次 setter
+直接改合成器正在读的最终状态。第三步，由父子/relative/mirror
+关系构造遍历图；第四步，从图和请求派生出扁平快照，合成器就不必在每个输出上临时沿树重新解释所有属性。</p>
+<p>第五步，保留 Layer 本体来处理 buffer
+和帧资源：前端请求适合做几何推导，但代替不了「旧 buffer
+何时释放」「统计回调给谁」这些事。第六步，给每个遍历 path 建
+LayerFE，再给每个 display output 建
+OutputLayer，把镜像路径和输出能力隔离开。最后，用 Changes/what
+减少无变化时的工作，并保留事务
+ready/屏障机制——不要把效率优化当成可以跳过同步契约的理由。</p>
+<h1 data-number="3" id="费曼讲解美术馆里的画框和照片"><span
+class="header-section-number">3</span>
+费曼讲解：美术馆里的画框和照片</h1>
+<p>WindowState像物业的展位登记表；SurfaceControl像遥控画框的控制器；Surface像印制照片的出纸口；Layer像固定在展厅的画框；buffer是每次换进去的照片。控制器可以复制给不同管理员，扔掉自己那只不代表墙上的画框立即消失。画框也可以只组织一组小画框，本身没有照片。</p>
+<p>镜像像同一张照片的另一种展示路径：不是再冲印一张像素拷贝，而是复用内容、派生另一套位置/裁剪/输出状态。CLIENT合成又像把多个画框画成一张展厅底图，这时多个Layer在HWC侧可能汇入同一个client
+target。</p>
+<div class="callout warn">
+<p><strong>类比局限</strong>：LayerHierarchy是含relative/mirror的图，不是墙上严格单父树；场景身份销毁和GPU/显示对旧buffer的引用可能在不同时间结束。五个化身是数据分工，FE/output是派生实例，不是每个框内五张照片。</p>
+</div>
+<h2 data-number="3.1" id="三个难点"><span
+class="header-section-number">3.1</span> 三个难点</h2>
+<ul>
+<li><strong>遥控器释放不等于画框摘下</strong>：有其他handle引用或实际父关联时，Layer可继续存在。</li>
+<li><strong>无buffer不等于无效果</strong>：颜色/模糊/阴影和sideband通路不以普通buffer作为唯一输入。</li>
+<li><strong>同一身份不等于单一屏幕实体</strong>：mirror
+path和多个output可产生多个快照/输出实例，反过来多个CLIENT层又可合成一个target。</li>
+</ul>
+<p><span id="五个化身的流水线"></span></p>
+<h1 data-number="4" id="五个化身的流水线layer并未被前端取代"><span
+class="header-section-number">4</span>
+五个化身的流水线：Layer并未被前端取代</h1>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>化身</th>
+<th>保存什么</th>
+<th>创建/更新者</th>
+<th>谁消费</th>
+<th>不能与谁混同</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LayerHandle</td>
+<td>Binder引用、layerId及关联Layer</td>
+<td>SF创建，引用销毁回调</td>
+<td>客户端SC/事务解析</td>
+<td>不含buffer，不是Requested state</td>
+</tr>
+<tr>
+<td>RequestedLayerState</td>
+<td>客户端请求属性、externalTexture/bufferData、变化位</td>
+<td>LayerLifecycleManager合并事务</td>
+<td>Hierarchy/SnapshotBuilder</td>
+<td>不是最终屏幕坐标/可见区</td>
+</tr>
+<tr>
+<td>LayerHierarchy</td>
+<td>parent/relative/mirror边与TraversalPath</td>
+<td>HierarchyBuilder</td>
+<td>遍历和继承/排序</td>
+<td>不是复制五份Layer对象的树</td>
+</tr>
+<tr>
+<td>LayerSnapshot</td>
+<td>派生几何、alpha、内容、圆角、input、全局顺序等</td>
+<td>SnapshotBuilder</td>
+<td>LayerFE/CompositionEngine/RenderEngine</td>
+<td>不是可直接当客户端请求修改的状态</td>
+</tr>
+<tr>
+<td>Layer本体</td>
+<td>drawing/buffer info、帧统计、release/回调、FE集合</td>
+<td>SF/Layer方法</td>
+<td>latch和合成/回程收尾</td>
+<td>不再是所有几何解释唯一来源，也未消失</td>
+</tr>
+</tbody>
+</table>
+<p><code>LayerFE</code> 按 TraversalPath 接收
+snapshot；<code>OutputLayer</code> 按 output 承接 HWC slot、display
+frame、visible region、composition type
+这些状态。所以五个化身讲的是身份/请求/拓扑/派生/资源本体；FE 和 output
+是合成接口的视角，不应硬塞成五个实体之间的一对一链。</p>
+<div class="diagram"
+data-caption="五化身与FE/output：请求派生合成，Layer本体并行维护资源">
+<pre class="mermaid">flowchart TB
+  C[客户端SurfaceControl / Transaction] --&gt; H[LayerHandle&lt;br/&gt;身份与Binder引用]
+  C --&gt; T[TransactionHandler&lt;br/&gt;token队列 / ready / barrier]
+  T --&gt; R[RequestedLayerState&lt;br/&gt;LayerLifecycleManager]
+  R --&gt; G[LayerHierarchyBuilder&lt;br/&gt;parent / relative / mirror图]
+  G --&gt; S[LayerSnapshotBuilder&lt;br/&gt;每TraversalPath派生快照]
+  T --&gt; L[统一Layer本体&lt;br/&gt;drawing state / latch / stats / release]
+  H --&gt; L
+  S --&gt; F[LayerFE&lt;br/&gt;mSnapshot接收move]
+  L --&gt;|按path缓存FE与资源回程| F
+  F --&gt; O[OutputLayer&lt;br/&gt;每output可见区与HWC状态]
+  D[Display / Output能力与策略] --&gt; O
+  O --&gt; E[RenderEngine CLIENT / HWC DEVICE与present]</pre>
+</div>
+<h1 data-number="5" id="架构组成十三个协作组件"><span
+class="header-section-number">5</span> 架构组成：十三个协作组件</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>编号</th>
+<th>组件</th>
+<th>职责</th>
+<th>关键数据/入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>WMS <code>WindowContainer</code>体系</td>
+<td>Task/Activity/窗口等组织与动画挂点</td>
+<td>children、SurfaceControl、SurfaceAnimator/leash</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>WindowState</code> / Animator</td>
+<td>窗口可见性、surface创建/绘制状态</td>
+<td>relayout、finishDrawing、组织/内容SC</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Java <code>SurfaceControl</code> / Builder/Transaction</td>
+<td>平台创建和属性事务门面</td>
+<td>nativeObject、Builder flags、setters/apply</td>
+</tr>
+<tr>
+<td>4</td>
+<td>native SurfaceComposerClient/SurfaceControl</td>
+<td>Binder创建、handle/layerId、lazySurface</td>
+<td>createSurface、getLayerStateHandle/getHandle/getParentingLayer</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>Surface</code> / <code>BLASTBufferQueue</code></td>
+<td>buffer生产口与客户端事务翻译</td>
+<td>BufferItem、setBuffer、frame identity、release</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>LayerHandle</code></td>
+<td>句柄身份和最后引用销毁通知</td>
+<td>destructor→onHandleDestroyed</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>TransactionHandler</code></td>
+<td>事务按token排队、ready/屏障/时序</td>
+<td>QueuedTransactionState、NotReady、barrier TTL</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Requested state / LifecycleManager</td>
+<td>请求合并、引用图和销毁判定</td>
+<td>merge、changes、handleAlive、parentId</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Hierarchy / HierarchyBuilder</td>
+<td>parent/relative/mirror遍历图与排序</td>
+<td>TraversalPath、Attached/Detached/Relative/Mirror</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Snapshot / SnapshotBuilder</td>
+<td>从请求和父状态派生合成/input属性</td>
+<td>update、tryFastUpdate、globalZ、roundedCorner</td>
+</tr>
+<tr>
+<td>11</td>
+<td>统一 <code>Layer</code></td>
+<td>buffer/state、latch、统计和旧资源收尾</td>
+<td>setBuffer、gatherBufferInfo、latchBufferImpl、mBufferInfo</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>LayerFE</code></td>
+<td>路径合成接口和LayerSettings</td>
+<td>mSnapshot、prepareClientComposition</td>
+</tr>
+<tr>
+<td>13</td>
+<td>CompositionEngine Output/OutputLayer</td>
+<td>每输出可见区、HWC buffer slot/策略与client target</td>
+<td>writeStateToHWC、CLIENT/DEVICE、RenderEngine/HWC</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.1"
+id="类型flags四case同一layer类不等于四套旧子类"><span
+class="header-section-number">5.1</span>
+类型flags：四case同一Layer类，不等于四套旧子类</h2>
+<p>SF 创建 Layer 时仍然识别 <code>eFXSurfaceMask</code>
+下的四种类型。其中 BufferQueue、BufferState、Container 三个 case 先加
+<code>eNoColorFill</code>，再 fallthrough 到 Effect 的创建逻辑，最终由
+Factory 创建统一的 Layer。这些名称只是保留了兼容语义，不能证明 SF
+内部还在为每个窗口建旧式 BufferQueueLayer 消费队列。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>type flag</th>
+<th>初始用途</th>
+<th>默认填色行为</th>
+<th>当前本体</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>eFXSurfaceBufferQueue</td>
+<td>兼容buffer内容类型</td>
+<td>加eNoColorFill</td>
+<td>统一Layer</td>
+</tr>
+<tr>
+<td>eFXSurfaceBufferState</td>
+<td>事务提交buffer内容</td>
+<td>加eNoColorFill</td>
+<td>统一Layer</td>
+</tr>
+<tr>
+<td>eFXSurfaceContainer</td>
+<td>组织子层</td>
+<td>加eNoColorFill</td>
+<td>统一Layer</td>
+</tr>
+<tr>
+<td>eFXSurfaceEffect</td>
+<td>颜色/效果</td>
+<td>允许相应颜色/效果状态</td>
+<td>统一Layer</td>
+</tr>
+</tbody>
+</table>
+<p>原文节选：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">switch</span> <span class="op">(</span>args<span class="op">.</span>flags <span class="op">&amp;</span> ISurfaceComposerClient<span class="op">::</span>eFXSurfaceMask<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> ISurfaceComposerClient<span class="op">::</span>eFXSurfaceBufferQueue<span class="op">:</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> ISurfaceComposerClient<span class="op">::</span>eFXSurfaceContainer<span class="op">:</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> ISurfaceComposerClient<span class="op">::</span>eFXSurfaceBufferState<span class="op">:</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        args<span class="op">.</span>flags <span class="op">|=</span> ISurfaceComposerClient<span class="op">::</span>eNoColorFill<span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">[[</span><span class="at">fallthrough</span><span class="op">]];</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> ISurfaceComposerClient<span class="op">::</span>eFXSurfaceEffect<span class="op">:</span> <span class="op">{</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> createLayer<span class="op">(</span>args<span class="op">,</span> <span class="op">&amp;</span>outResult<span class="op">.</span>handle<span class="op">,</span> <span class="op">&amp;</span>layer<span class="op">);</span></span></code></pre></div>
+<p>摘录只到共享的创建入口为止；后续的错误处理、pending buffer counter 和
+addClientLayer 另有逻辑。<code>DefaultFactory.createLayer</code>
+当前返回 <code>sp&lt;Layer&gt;::make(args)</code>，不是按 type
+建四个不同子类。</p>
+<p>hidden、opaque、secure、cursor 这些 flags
+也会影响请求/合成策略，不能和 type mask 混为一谈。secure 和 protected
+也不是一回事：前者涉及捕获/显示策略，后者来自 buffer usage
+和受保护内容能力，见圆角保护分支。</p>
+<p><span id="流程-1layer-的创建与销毁"></span></p>
+<h1 data-number="6" id="流程-1layer的创建与销毁"><span
+class="header-section-number">6</span> 流程 1：layer的创建与销毁</h1>
+<h2 data-number="6.1" id="创建一次返回身份下一次commit进入场景"><span
+class="header-section-number">6.1</span>
+创建：一次返回身份，下一次commit进入场景</h2>
+<p>客户端先有 parent SC 和创建配置；Builder/build 进入 native client 的
+createSurface。SF 解析 LayerCreationArgs，按 type flags 走统一创建：建出
+Layer 本体并拿到一次性 handle；addClientLayer 把这个 Layer 和它的
+RequestedLayerState 放进待处理集合。返回结果带 handle、layerId 和
+transform hint，客户端把它们封装成 SurfaceControl。</p>
+<p>要记住：build 成功只是拿到了可操作的身份，不代表 SF
+已经在哪个输出上显示了像素。下一轮 updateLayerSnapshots 才把新请求加进
+lifecycle/hierarchy/snapshot；纯 container 可能永远不画自身内容，buffer
+层则还要等生产者提交第一帧。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法/对象</th>
+<th>创建或改变什么</th>
+<th>排序依赖/尚未保证</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>SurfaceControl.Builder.build</code></td>
+<td>类型/parent/name等传到native</td>
+<td>parent合法、权限与flags先检查</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>SurfaceComposerClient.createSurface</code></td>
+<td>binder请求LayerCreationArgs</td>
+<td>不直接创建客户端像素队列的所有变体</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>SurfaceFlinger.createLayer</code></td>
+<td>type四case进入统一Layer</td>
+<td>默认颜色和flags先确定</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Layer.getHandle</code></td>
+<td>建LayerHandle并标记handleAlive</td>
+<td>仅允许创建一次handle，不是每次客户端访问都new</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>addClientLayer</code></td>
+<td>新Layer与Requested state入队</td>
+<td>场景更新后再加入可遍历路径</td>
+</tr>
+<tr>
+<td>6</td>
+<td>CreateSurfaceResult→SC</td>
+<td>handle/layerId/transform hint返回</td>
+<td>有身份不等于有buffer/可见</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>updateLayerSnapshots</code></td>
+<td>Lifecycle→Hierarchy→Snapshot</td>
+<td>依parent/root权限和可达关系决定入屏</td>
+</tr>
+<tr>
+<td>8</td>
+<td>buffer/effect提交与合成</td>
+<td>产生实际内容</td>
+<td>GPU/present仍异步</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="6.2" id="四种销毁情形release与remove不要互相替代"><span
+class="header-section-number">6.2</span>
+四种销毁情形：release与remove不要互相替代</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>情形</th>
+<th>handleAlive/parent</th>
+<th>前端结论</th>
+<th>常见表现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A：release一个本地副本，其他副本还在</td>
+<td>handle仍活</td>
+<td>不销毁</td>
+<td>画面可以继续显示</td>
+</tr>
+<tr>
+<td>B：最后handle没了，但实际父仍挂着</td>
+<td>handle死、parent有效</td>
+<td>暂不满足canBeDestroyed</td>
+<td>层可继续存在/可达，需后续解链</td>
+</tr>
+<tr>
+<td>C：仍有handle，reparent(null)摘离</td>
+<td>handle活、parent未分配</td>
+<td>存在但通常offscreen</td>
+<td>客户端可再挂到合法新父</td>
+</tr>
+<tr>
+<td>D：最后handle没了且无实际父</td>
+<td>handle死、parent未分配</td>
+<td>允许销毁，清parent/relative/mirror链接</td>
+<td>前端/本体删除；资源引用/fence继续各自收尾</td>
+</tr>
+</tbody>
+</table>
+<p><code>Transaction.remove</code>
+在平台语义上做的是场景移除/摘离；<code>SurfaceControl.release</code>
+丢的是本地引用。两者不是一个概念。另外，普通 <code>reparent(null)</code>
+之后 <code>canBeRoot</code>
+可能已被清掉，这一层不会自动变成可显示的根；新建可根的层还要受创建权限/参数限制。</p>
+<p>原文判定：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> RequestedLayerState<span class="op">::</span>canBeDestroyed<span class="op">()</span> <span class="at">const</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">!</span>handleAlive <span class="op">&amp;&amp;</span> parentId <span class="op">==</span> UNASSIGNED_LAYER_ID<span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>注意这里检查的是<strong>实际
+parentId</strong>。relativeParent、mirror link
+不算这个条件里的保活父。父层销毁时会 unlink 关联，实际子层的 parent
+被清掉之后，再检查它自己的 handle：没有 handle
+的子层可以被递归加进销毁集合；有 handle
+的子层则身份还在，只是不再沿旧父路径显示。</p>
+<div class="diagram"
+data-caption="创建与销毁：build返回身份，handle与父关系共同决定销毁">
+<pre class="mermaid">sequenceDiagram
+  participant C as 客户端SC
+  participant F as SurfaceFlinger
+  participant L as Layer + Handle
+  participant R as Lifecycle / Hierarchy / Snapshot
+  C-&gt;&gt;F: Builder→createSurface(parent,flags)
+  F-&gt;&gt;L: 统一createLayer + getHandle
+  F-&gt;&gt;R: addClientLayer / 新Requested state入队
+  F--&gt;&gt;C: handle + layerId + transformHint
+  F-&gt;&gt;R: 下一commit更新层级/快照
+  Note over C,R: 有身份不等于有内容/可见/present
+  C-&gt;&gt;C: release或进程死亡
+  L-&gt;&gt;F: 最后handle析构→onHandleDestroyed
+  F-&gt;&gt;R: handleAlive=false
+  alt 实际parent仍存在
+    R-&gt;&gt;R: 保留层，等待后续解链
+  else 无实际parent
+    R-&gt;&gt;R: 标Destroyed，解parent/relative/mirror
+    F-&gt;&gt;L: 移除本体/相关快照
+    Note over L,R: 在途buffer按引用与release fence收尾
+  end</pre>
+</div>
+<h2 data-number="6.3" id="存在可达可见下屏释放和销毁"><span
+class="header-section-number">6.3</span>
+存在、可达、可见、下屏、释放和销毁</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>状态/操作</th>
+<th>场景身份</th>
+<th>输出像素</th>
+<th>buffer资源</th>
+<th>要等谁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建但没第一帧</td>
+<td>已有</td>
+<td>可无内容</td>
+<td>未必已分配内容buffer</td>
+<td>生产者第一帧和同步</td>
+</tr>
+<tr>
+<td>hide</td>
+<td>仍存在，关系保留</td>
+<td>隐藏</td>
+<td>不必立即释放全部buffer</td>
+<td>后续状态与消费收尾</td>
+</tr>
+<tr>
+<td>alpha=0</td>
+<td>仍存在</td>
+<td>通常透明不可见</td>
+<td>可能仍持内容</td>
+<td>不等于销毁</td>
+</tr>
+<tr>
+<td>完全遮挡/visible region空</td>
+<td>可达且存在</td>
+<td>本输出不贡献像素</td>
+<td>可保留内容用于再显示</td>
+<td>output可见性计算</td>
+</tr>
+<tr>
+<td>offscreen/unreachable</td>
+<td>handle可能仍活</td>
+<td>无该onscreen路径</td>
+<td>有引用资源可保留</td>
+<td>reparent/销毁/引用收尾</td>
+</tr>
+<tr>
+<td>remove/reparent(null)</td>
+<td>身份不一定删</td>
+<td>摘离通常下屏</td>
+<td>旧buffer可能在途</td>
+<td>commit+present/release</td>
+</tr>
+<tr>
+<td>release SC副本</td>
+<td>降本地引用</td>
+<td>未必改变显示</td>
+<td>不能无视其他引用</td>
+<td>最后handle与实际父关系</td>
+</tr>
+<tr>
+<td>canBeDestroyed</td>
+<td>允许前端身份销毁</td>
+<td>不再有正常场景路径</td>
+<td>外部texture/fence可能仍持旧资源</td>
+<td>资源最后引用与消费者release</td>
+</tr>
+<tr>
+<td>release fence signal</td>
+<td>不决定Layer身份</td>
+<td>不证明曾可见</td>
+<td>相应buffer可安全复用</td>
+<td>正确buffer身份/同步fd</td>
+</tr>
+</tbody>
+</table>
+<p><strong>「下屏之后 dump 里还能看到」不自动等于泄漏。</strong> 应该查
+handle、实际父、offscreen
+路径、在途事务和资源引用，再看它是不是长期不收敛。反过来，新身份长时间累计，也不能只用「在等
+fence」来搪塞；身份和像素资源要分开口径看。</p>
+<p><span id="流程-2一个窗口的-layer-栈"></span></p>
+<p><span
+id="流程-2一个-app-窗口的-layer-栈wms-层级的常见映射"></span></p>
+<h1 data-number="7" id="流程-2一个窗口的layer栈为什么没有固定层数"><span
+class="header-section-number">7</span> 流程
+2：一个窗口的layer栈为什么没有固定层数</h1>
+<h2 data-number="7.1" id="六个计数原则"><span
+class="header-section-number">7.1</span> 六个计数原则</h2>
+<ol type="1">
+<li><strong>WMS祖先共享</strong>：DisplayArea、Task、Activity等有组织SC，但不能给每个子窗口重复算一份私有祖先。</li>
+<li><strong>窗口阶段不同</strong>：WindowState可以尚未建surface或已销毁内容；组织SC与内容BLAST的创建时机不是一个固定初始化包。</li>
+<li><strong>组织层与内容层用途不同</strong>：WMS/Shell常在组织/leash上动画，appBBQ把buffer送内容SC，不能只按名字把两者当同一个。</li>
+<li><strong>可选子树改变数量</strong>：VRI bounds、SurfaceView
+container+BLAST+background、嵌入Surface、效果层都按实际用途创建。</li>
+<li><strong>leash和镜像临时改变关系/实例</strong>：动画leash可插入父链，mirror按TraversalPath增加快照/FE，不等于复制原身份/像素。</li>
+<li><strong>output是另一计数口径</strong>：一个FE可对应多个OutputLayer；HWC还可能把多个CLIENT层合成一个client
+target，不能把output实例数叫窗口Layer数。</li>
+</ol>
+<div class="diagram"
+data-caption="可变窗口层级：共享祖先、组织/内容、可选SurfaceView与leash">
+<pre class="mermaid">flowchart TB
+  D[DisplayContent / DisplayArea共享祖先] --&gt; T[TaskDisplayArea / Task / TaskFragment&lt;br/&gt;实际嵌套由配置决定]
+  D --&gt; X[其他应用 / IME / overlay分支]
+  T --&gt; A[ActivityRecord组织层]
+  A --&gt; W[WindowState组织SC]
+  W --&gt; C[窗口内容BLAST SC&lt;br/&gt;VRI BBQ直接提交]
+  C --&gt; B[可选VRI bounds layer]
+  B --&gt; SV[SurfaceView container]
+  SV --&gt; SB[SurfaceView BLAST内容]
+  SV --&gt; BG[SurfaceView背景color]
+  C --&gt; EMB[可选嵌入Surface / 效果子树]
+  LE[动画或转场leash&lt;br/&gt;临时插入/重挂] -.-&gt; W
+  C -.-&gt; M[镜像path&lt;br/&gt;独立快照/FE但复用请求内容]</pre>
+</div>
+<p>这是一张组织关系示意，不承诺每个窗口都按这张图拥有所有节点。不同display
+policy、嵌入/TaskFragment和系统UI层次会变化。即使常见有组织层和内容层，也不应写成「每窗口固定两层/最少N层」。</p>
+<h2 data-number="7.2"
+id="native-lazy-bbq与vri-direct-bbq同叫surfacecontrol却不是一条创建路径"><span
+class="header-section-number">7.2</span> native lazy BBQ与VRI direct
+BBQ：同叫SurfaceControl却不是一条创建路径</h2>
+<p>native <code>SurfaceControl.getSurface</code> 在没有 mSurfaceData
+时会调 <code>generateSurfaceLocked</code>。这个方法先创建一个
+<code>[BBQ] name</code> 子 SC，再创建 BBQ 绑定到这个子层，最后返回 BBQ
+的生产 Surface。这是 native
+兼容门面为了给原控制身份补一个生产口而追加的子层。</p>
+<p>VRI 的 <code>updateBlastSurfaceIfNeeded</code>
+走的是另一条路：直接创建 BBQ，update WMS 交付的现有 mSurfaceControl，再
+<code>createSurfaceWithHandle</code> 并 transfer 到
+mSurface。SurfaceView 也有自己显式的 container/BLAST/background
+构造。所以不能从 native lazy 路径推出「每个 Java 窗口都自动多一个
+<code>[BBQ]</code> 子层」。</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>路径</th>
+<th>首先已有谁</th>
+<th>谁创建buffer目标层</th>
+<th>BBQ绑定谁</th>
+<th>能否推广为所有窗口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>native SC.getSurface lazy</td>
+<td>原SC控制身份</td>
+<td>generateSurfaceLocked追加mBbqChild</td>
+<td><code>[BBQ]</code>子层</td>
+<td>不能</td>
+</tr>
+<tr>
+<td>VRI direct</td>
+<td>WMS返回的内容SC</td>
+<td>WMS窗口内容生命周期</td>
+<td>现有mSurfaceControl</td>
+<td>不能推自动额外子层</td>
+</tr>
+<tr>
+<td>SurfaceView</td>
+<td>宿主VRI与bounds</td>
+<td>SV显式container/BLAST/background</td>
+<td>mBlastSurfaceControl</td>
+<td>不等于普通View都建三层</td>
+</tr>
+<tr>
+<td>显式Transaction.setBuffer</td>
+<td>合法内容SC/GraphicBuffer</td>
+<td>调用方早已建SC</td>
+<td>没有必需客户端BQ</td>
+<td>SC不是「必带BQ」的同义词</td>
+</tr>
+</tbody>
+</table>
+<p>native lazy构造的原文节选：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>mBbqChild <span class="op">=</span> mClient<span class="op">-&gt;</span>createSurface<span class="op">(</span>String8<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;[BBQ] </span><span class="sc">%s</span><span class="st">&quot;</span><span class="op">,</span> mName<span class="op">.</span>c_str<span class="op">()),</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> mFormat<span class="op">,</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                                   flags<span class="op">,</span> mHandle<span class="op">,</span> <span class="op">{},</span> <span class="op">&amp;</span>ignore<span class="op">);</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>mBbq <span class="op">=</span> sp<span class="op">&lt;</span>BLASTBufferQueue<span class="op">&gt;::</span>make<span class="op">(</span><span class="st">&quot;[BBQ] &quot;</span> <span class="op">+</span> mName<span class="op">,</span> <span class="co">/* updateDestinationFrame */</span> <span class="kw">true</span><span class="op">);</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>mBbq<span class="op">-&gt;</span>update<span class="op">(</span>mBbqChild<span class="op">,</span> mWidth<span class="op">,</span> mHeight<span class="op">,</span> mFormat<span class="op">);</span></span></code></pre></div>
+<h2 data-number="7.3" id="reparent时两个accessor为何不能混"><span
+class="header-section-number">7.3</span>
+reparent时两个accessor为何不能混</h2>
+<p>native SC 的 <code>getLayerStateHandle()</code> 返回原来的
+mHandle，TransactionState
+用它索引「本次要修改哪个控制身份」。<code>getParentingLayer()</code> 在
+lazyBBQ 子层存在时可以返回 mBbqChild，回答的是「别人新挂到这个 SC
+下面时，实际挂到哪个对象」。<code>getHandle()</code> 则在 mBbqChild
+存在时返回内容子层的 handle，供某些内容/回调接口使用。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>accessor</th>
+<th>回答的问题</th>
+<th>lazyBBQ存在时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>getLayerStateHandle</td>
+<td>事务状态的身份key是谁</td>
+<td>原mHandle</td>
+</tr>
+<tr>
+<td>getParentingLayer</td>
+<td>新子层应接到哪个实际parent对象</td>
+<td>mBbqChild</td>
+</tr>
+<tr>
+<td>getHandle</td>
+<td>某些内容/句柄接口使用的有效handle</td>
+<td>可转到mBbqChild的handle</td>
+</tr>
+</tbody>
+</table>
+<p><code>layer_state_t.updateParentLayer</code>原文：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="dt">layer_state_t</span><span class="op">::</span>updateParentLayer<span class="op">(</span><span class="at">const</span> sp<span class="op">&lt;</span>SurfaceControl<span class="op">&gt;&amp;</span> newParent<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    what <span class="op">|=</span> <span class="dt">layer_state_t</span><span class="op">::</span>eReparent<span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    mNotDefCmpState<span class="op">.</span>parentSurfaceControlForChild <span class="op">=</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>            newParent <span class="op">?</span> newParent<span class="op">-&gt;</span>getParentingLayer<span class="op">()</span> <span class="op">:</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>所以一次 <code>reparent(sc, newParent)</code>
+要同时回答两件事：被操作者的原控制身份是谁、新父实际挂到哪一层。两者不同不代表随机重挂或者两个
+window 混了，而是 native 兼容门面的明确语义。对没有 mBbqChild 的 VRI
+direct 路径，不应凭空套用这层差异。</p>
+<p><span id="流程-3buffer-进入-layer"></span></p>
+<p><span id="流程-3buffer-进入-layer内容槽的双落点"></span></p>
+<h1 data-number="8" id="流程-3buffer进入layer双落点与真实执行序"><span
+class="header-section-number">8</span> 流程
+3：buffer进入Layer——双落点与真实执行序</h1>
+<h2 data-number="8.1"
+id="同一个externaltexture两套职责没有两份像素"><span
+class="header-section-number">8.1</span>
+同一个ExternalTexture，两套职责，没有两份像素</h2>
+<p>BBQ 把 BufferItem 转成 Transaction.setBuffer；事务经 binder
+排队，ready 之后进入 SF 主线程。本轮 <code>updateLayerSnapshots</code>
+先让 LayerLifecycleManager.applyTransactions 合并请求，此时
+RequestedLayerState 持有 externalTexture/bufferData；接着更新 Hierarchy
+和 Snapshot。随后，同一批事务由 <code>applyTransactionsLocked</code>
+处理 Layer 本体的 setBuffer，再 latch/gather 到 mBufferInfo。</p>
+<p>这两个落点分别是<strong>前端请求/合成推导</strong>和<strong>本体buffer/统计/release收尾</strong>。它们共享同一个
+ExternalTexture/GraphicBuffer 引用：没有重新 copy 像素，不是两个独立的
+BQ consumer，也不是「本体 setBuffer 永远先于前端 merge」。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>当前执行入口</th>
+<th>改什么</th>
+<th>为什么按这个顺序</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>BBQ acquireNextBufferLocked</td>
+<td>BufferItem→BufferData/setBuffer事务</td>
+<td>把生产buffer和状态先组成完整请求</td>
+</tr>
+<tr>
+<td>2</td>
+<td>TransactionHandler ready flush</td>
+<td>解析/选择可提交事务与ExternalTexture</td>
+<td>先满足token/时序/acquire/屏障条件</td>
+</tr>
+<tr>
+<td>3</td>
+<td>LifecycleManager.applyTransactions</td>
+<td>RequestedLayerState.merge，externalTexture/bufferData等</td>
+<td>前端先看到新请求，才能派生本帧几何</td>
+</tr>
+<tr>
+<td>4</td>
+<td>HierarchyBuilder.update</td>
+<td>parent/relative/mirror图更新</td>
+<td>新父/排序必须先于快照继承</td>
+</tr>
+<tr>
+<td>5</td>
+<td>SnapshotBuilder.update</td>
+<td>merge并推导geometry/alpha/crop/radii/outputfilter等</td>
+<td>基于请求+路径形成合成状态</td>
+</tr>
+<tr>
+<td>6</td>
+<td>applyTransactionsLocked / Layer.setBuffer</td>
+<td>drawing buffer、previousBuffer、acquireFence、frameNumber</td>
+<td>维护buffer资源和回调；可利用已派生反馈如corner radii</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Layer.latchBufferImpl / gatherBufferInfo</td>
+<td>选当前消费buffer并写mBufferInfo，记录旧release identity</td>
+<td>统计/消费资源与前端结果对应</td>
+</tr>
+<tr>
+<td>8</td>
+<td>addLayerSnapshotsToCompositionArgs</td>
+<td>按path取得FE，move snapshot到mSnapshot</td>
+<td>合成接口拿稳定派生状态</td>
+</tr>
+<tr>
+<td>9</td>
+<td>OutputLayer/RenderEngine/HWC</td>
+<td>可见区/slot/CLIENT或DEVICE，present</td>
+<td>最终显示能力在每输出决定</td>
+</tr>
+<tr>
+<td>10</td>
+<td>stats/release回程</td>
+<td>当前帧统计、旧buffer释放</td>
+<td>资源不能靠setBuffer时立即回收</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="buffer双落点的真实顺序：前端派生在前，本体latch与回收在后">
+<pre class="mermaid">sequenceDiagram
+  participant B as 客户端BBQ
+  participant T as SF TransactionHandler
+  participant R as Requested / Lifecycle
+  participant S as Hierarchy / Snapshot
+  participant L as 统一Layer
+  participant O as LayerFE / OutputLayer
+  B-&gt;&gt;T: setBuffer + fence + frameNumber + geometry
+  T-&gt;&gt;T: token / ready / barrier检查
+  T-&gt;&gt;R: applyTransactions→merge
+  R-&gt;&gt;R: externalTexture / bufferData更新
+  R-&gt;&gt;S: hierarchy update→snapshot update
+  T-&gt;&gt;L: applyTransactionsLocked→setBuffer
+  L-&gt;&gt;L: drawing state / previous / fence / frame
+  L-&gt;&gt;L: latchBufferImpl→gatherBufferInfo
+  S-&gt;&gt;O: snapshot按path move到FE
+  O-&gt;&gt;O: 每output状态 / HWC slot / CLIENT
+  O--&gt;&gt;L: 合成与release信息收尾
+  L--&gt;&gt;B: stats / 旧buffer release fence
+  Note over R,L: 共享ExternalTexture/GraphicBuffer，不是两份像素</pre>
+</div>
+<h2 data-number="8.2"
+id="本体setbuffer与gatherbufferinfo为什么留previous"><span
+class="header-section-number">8.2</span>
+本体setBuffer与gatherBufferInfo：为什么留previous</h2>
+<p>Layer.setBuffer 把新的 external texture 移进 drawing state，把旧的
+drawing buffer 保留成 previous，同时记录 producer/frame 和 acquire
+同步。后续 gatherBufferInfo 把当前 drawing state 转到
+mBufferInfo，并保存上一个消费 buffer 的 release callback
+身份和端点。</p>
+<p>原文节选：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>mDrawingState<span class="op">.</span>releaseBufferListener <span class="op">=</span> bufferData<span class="op">.</span>releaseBufferListener<span class="op">;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>mDrawingState<span class="op">.</span>previousBuffer <span class="op">=</span> <span class="bu">std::</span>move<span class="op">(</span>mDrawingState<span class="op">.</span>buffer<span class="op">);</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>mDrawingState<span class="op">.</span>buffer <span class="op">=</span> <span class="bu">std::</span>move<span class="op">(</span>buffer<span class="op">);</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>mDrawingState<span class="op">.</span>acquireFence <span class="op">=</span> bufferData<span class="op">.</span>flags<span class="op">.</span>test<span class="op">(</span>BufferData<span class="op">::</span>BufferDataChange<span class="op">::</span>fenceChanged<span class="op">)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">?</span> bufferData<span class="op">.</span>acquireFence</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">:</span> Fence<span class="op">::</span>NO_FENCE<span class="op">;</span></span></code></pre></div>
+<p>保留旧状态是为了向正确的生产者回收正确的 buffer，不是让每个 Layer
+永久留两份像素副本。一个 buffer
+可能被重复提交，也可能仍被多个输出消费；判断 release 必须结合
+ID/frame/producer 和同步信息，不能只因为新 buffer 到了就释放旧
+GraphicBuffer。</p>
+<h2 data-number="8.3" id="快照移给fe不是直接把requested送hwc"><span
+class="header-section-number">8.3</span>
+快照移给FE，不是直接把requested送HWC</h2>
+<p><code>Layer.getCompositionEngineLayerFE(path)</code> 按 TraversalPath
+查缓存，不存在才新建
+FE。<code>SurfaceFlinger.addLayerSnapshotsToCompositionArgs</code>
+过滤出有效绘制/输出路径后，把 unique_ptr 的 snapshot 移交给
+FE。OutputLayer 基于 FE 和当前 output 的能力形成输出相关状态，再写给
+HWC/RenderEngine。</p>
+<p>同一个 Layer 可以有多个 mirror path，所以 FE 不一定只有一个。一个 FE
+又可以在多个输出上创建 OutputLayer；而 HWC 的 slot/visible
+region/display frame 是每输出的值，不能放进全局 requested
+当成各显示共用。</p>
+<h1 data-number="9" id="流程-4多输出合成与旧buffer回收"><span
+class="header-section-number">9</span> 流程
+4：多输出合成与旧buffer回收</h1>
+<h2 data-number="9.1" id="一身份可以多路径多输出但不是多份像素"><span
+class="header-section-number">9.1</span>
+一身份可以多路径、多输出，但不是多份像素</h2>
+<p>LayerHierarchy 用图来表示 mirror，重复利用同一个
+RequestedLayerState。不同 TraversalPath
+可以有不同的父变换、crop、可见性和输出过滤；SnapshotBuilder
+为它们分别派生快照。Layer 按 path 取得 FE，每个显示 Output 再针对 FE
+生成 OutputLayer。buffer 引用可以相同，输出几何和 HWC
+能力却可以不同。</p>
+<div class="diagram"
+data-caption="同一内容多路径、多output：请求共享，快照和输出状态分离">
+<pre class="mermaid">flowchart TB
+  B[一份GraphicBuffer / ExternalTexture] --&gt; R[一个RequestedLayerState身份]
+  R --&gt; P1[原始TraversalPath snapshot]
+  R --&gt; P2[镜像TraversalPath snapshot]
+  P1 --&gt; F1[LayerFE原路径]
+  P2 --&gt; F2[LayerFE镜像路径]
+  F1 --&gt; O1[主屏OutputLayer&lt;br/&gt;可见区 / HWC slot / type]
+  F1 --&gt; O2[另一输出OutputLayer&lt;br/&gt;独立frame / 能力]
+  F2 --&gt; O3[投屏或分区OutputLayer]
+  O1 --&gt; D1[DEVICE或CLIENT]
+  O2 --&gt; D2[DEVICE或CLIENT]
+  O3 --&gt; D3[CLIENT target或设备合成]
+  D1 --&gt; REL[合成/消费结果汇总&lt;br/&gt;旧buffer release fence]
+  D2 --&gt; REL
+  D3 --&gt; REL
+  REL --&gt; Q[生产者BQ安全复用]</pre>
+</div>
+<p>这张图只展示可能的关系，不表示每个 FE 都会无条件出现在全部 display
+上。output filter/layerStack、secure/protected
+策略和可见性都会筛选路径。多个 CLIENT 层可以画进同一个 client
+target；所以 HWC 层数、snapshot 数、Layer 身份数、GraphicBuffer
+数是各不相同的数。</p>
+<table>
+<thead>
+<tr>
+<th>计数口径</th>
+<th>一个对象能变成几个</th>
+<th>不能推导什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer身份</td>
+<td>稳定源身份与新增mirror控制身份</td>
+<td>不等于像素复制次数</td>
+</tr>
+<tr>
+<td>Requested state</td>
+<td>同源内容按关系共享</td>
+<td>不等于每output一份客户端请求</td>
+</tr>
+<tr>
+<td>snapshot/path</td>
+<td>mirror/父路径可派生多个</td>
+<td>不等于都上屏</td>
+</tr>
+<tr>
+<td>LayerFE</td>
+<td>按TraversalPath缓存</td>
+<td>不等于每WindowState永远一个</td>
+</tr>
+<tr>
+<td>OutputLayer</td>
+<td>每output针对FE的实例</td>
+<td>不等于独立buffer分配</td>
+</tr>
+<tr>
+<td>HWC layer/client target</td>
+<td>设备层或多CLIENT汇总</td>
+<td>不等于应用Layer数量</td>
+</tr>
+<tr>
+<td>GraphicBuffer</td>
+<td>内容可被多处引用</td>
+<td>不能只按Layer数估像素内存</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="9.2" id="client与device边界"><span
+class="header-section-number">9.2</span> CLIENT与DEVICE边界</h2>
+<p>OutputLayer 把 geometry、buffer
+slot/fence、blend、dataspace、composition type 等送给
+HWC；某些内容/效果会强制 CLIENT，HWC validate
+还可以调整支持的类型。RenderEngine 负责 CLIENT 层的 GPU 合成，最终的
+client target 仍由 HWC present。注意：CLIENT 不是软件 Canvas，DEVICE
+也不代表 app 没用 GPU 生产。</p>
+<p>圆角是典型例子。<code>OutputLayer.isClientCompositionForced</code>
+检查 forceClientComposition 以及非 peek-through 的
+hasRoundedCorners。当前 hasRoundedCorners 还能根据「非空 clientDrawn
+等于 requested」保持为真，所以应用自画圆角后把 radii 清零，只是免掉 SF
+重复画圆角，并不保证得到 DEVICE。这条边界加上「每个 OutputLayer
+能力不同」，共同解释了为什么同一内容在不同输出可以有不同合成结果。</p>
+<h2 data-number="9.3" id="回收新buffer进入不是旧buffer立即自由"><span
+class="header-section-number">9.3</span>
+回收：新buffer进入，不是旧buffer立即自由</h2>
+<p>生产者的 acquire fence 说明新 buffer 写完后可读；合成器/显示消费者的
+release fence 说明指定的旧 buffer 不再被访问。Layer 保留 previous 的
+release callback ID 和 endpoint，把资源收尾送到对应的
+BBQ/生产者。多个输出读同一个 buffer
+时，必须等相关消费者都结束，不能拿主屏的完成时刻当全局可复用时刻。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段/同步</th>
+<th>所属buffer</th>
+<th>表示什么</th>
+<th>不表示什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>setBuffer</td>
+<td>新buffer</td>
+<td>新内容请求进状态</td>
+<td>旧buffer不再被读</td>
+</tr>
+<tr>
+<td>acquire fence</td>
+<td>新buffer</td>
+<td>生产GPU完成，消费可读</td>
+<td>已present</td>
+</tr>
+<tr>
+<td>latch</td>
+<td>当前帧内容</td>
+<td>本轮接受/选择该内容</td>
+<td>每个输出都显示</td>
+</tr>
+<tr>
+<td>displaypresent</td>
+<td>输出合成帧</td>
+<td>显示阶段完成/时间反馈</td>
+<td>所有内容buffer都可复用</td>
+</tr>
+<tr>
+<td>release callback ID</td>
+<td>指定旧buffer/frame</td>
+<td>告诉生产者是哪一项回收</td>
+<td>当前新buffer的完成通知</td>
+</tr>
+<tr>
+<td>release fence</td>
+<td>旧buffer</td>
+<td>消费者结束后可安全复用</td>
+<td>它曾经可见</td>
+</tr>
+<tr>
+<td>最后texture引用</td>
+<td>任意buffer资源</td>
+<td>引用管理可释放包装/存储</td>
+<td>Layer身份的销毁条件</td>
+</tr>
+</tbody>
+</table>
+<p>被 drop/replace、隐藏后不再使用的 buffer 也必须走回收。BBQ
+还可能为了控制 EGL 延迟暂留部分已 release
+的项。不能用「屏幕上没看见」解释为什么无需 release，也不能把
+transactionCompleted 统一当成「释放当前 buffer」。完整客户端回程见 <a
+href="08_RenderThread_一帧渲染.html">08 RenderThread</a>。</p>
+<h1 data-number="10" id="z的三级含义与relative环"><span
+class="header-section-number">10</span> z的三级含义与relative环</h1>
+<h2 data-number="10.1" id="wms管理序layer局部z快照globalz"><span
+class="header-section-number">10.1</span>
+WMS管理序、Layer局部z、快照globalZ</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>层次</th>
+<th>数据/入口</th>
+<th>作用域</th>
+<th>易错点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WMS组织序</td>
+<td>WindowContainer子序、assignChildLayers等</td>
+<td>WMS管理的Task/窗口关系</td>
+<td>不是所有app/媒体私有SC的唯一排序真源</td>
+</tr>
+<tr>
+<td>Requested局部z/relative关系</td>
+<td>Transaction.setLayer/setRelativeLayer、z、relativeParentId</td>
+<td>兄弟/与父相对的局部遍历顺序</td>
+<td>数值大不等于跨祖先永远置顶</td>
+</tr>
+<tr>
+<td>Snapshot全局展开序</td>
+<td>hierarchy遍历后globalZ</td>
+<td>本次可遍历path/合成列表</td>
+<td>派生结果，不是业务应直接写入的属性</td>
+</tr>
+</tbody>
+</table>
+<p>通常负 z 的子层画在父自身内容之前，非负 z
+画在父之后；兄弟之间再按局部 z 和稳定顺序组织。一个 Task 子窗口的
+z=100000 并不会天然越过另一个 Task
+的整个祖先链——这正是层级组织的意义。要跨层级，得用正确的 relative 或
+reparent/leash 设计，不能用一个巨大整数代替关系。</p>
+<h2 data-number="10.2"
+id="relative-z改变排序关系不等于普通reparent"><span
+class="header-section-number">10.2</span> relative
+Z改变排序关系，不等于普通reparent</h2>
+<p><code>setRelativeLayer(sc, relativeTo, z)</code> 建立独立的
+relativeParentId/isRelativeOf 关系。实际 parentId
+仍然表达身份挂接和相关继承；relative
+边主要服务于排序/可达这类图解释，不应直接当成「新父」去处理所有坐标和生命周期。几何要按实际父和
+snapshot 路径核实，不能只根据 relativeTo 猜 transform。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>操作/变化</th>
+<th>当前请求变化</th>
+<th>注意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>setRelativeLayer</td>
+<td>写相对关系和z，记录RelativeParent变化</td>
+<td>相对目标失效或成环会影响排序</td>
+</tr>
+<tr>
+<td>setLayer绝对局部z</td>
+<td>可清已有relative关系</td>
+<td>不是一直同时叠加两种排序</td>
+</tr>
+<tr>
+<td>reparent到null</td>
+<td>普通父摘离，相关旧relative状态可清</td>
+<td>handle仍活时不一定销毁</td>
+</tr>
+<tr>
+<td>reparent后parent等于relative parent</td>
+<td>提供关系变化提示</td>
+<td>不意味着创建一份新像素</td>
+</tr>
+<tr>
+<td>相对目标销毁</td>
+<td>解relative link</td>
+<td>实际父保活条件独立</td>
+</tr>
+</tbody>
+</table>
+<p>LayerHierarchy 检测到 relative 遍历成环时，会通过
+<code>LayerLifecycleManager.fixRelativeZLoop</code> 修正无效的根关系。A
+相对 B、B 再相对
+A，不是合法的「互相置顶」请求；如果随后看到排序回退，应先查环，而不是靠每帧重复
+setRelativeLayer 去维持错误拓扑。</p>
+<h2 data-number="10.3" id="mirrordetached与当前厂商拓扑扩展"><span
+class="header-section-number">10.3</span>
+mirror、detached与当前厂商拓扑扩展</h2>
+<p>基础图的 Attached、Detached、Relative、Mirror、Detached_Mirror
+用来区分实际挂接、排序挂接和镜像路径。mirror 重用 Requested
+state；TraversalPath 用源 id 和 mirror root path
+区分实例，不会克隆一份会逐渐失去同步的请求。</p>
+<p>当前车机代码里还存在 <strong>Flattened</strong>（z-order-only
+子关系）和 <strong>mirrorGroup</strong>
+路径分组逻辑。它们是本次已核实的厂商树扩展。本篇只想说明：拓扑已经不能再用「严格单父树」概括。不要把这些字段当成所有
+Android 16 平台的共通 API，也不要由此推断任何历史 CL 的合入。</p>
+<h1 data-number="11" id="transaction.what属性六组"><span
+class="header-section-number">11</span> Transaction.what属性六组</h1>
+<p>Transaction 的 setter 通常先拿到该 SC 的 layer_state_t，设置 what
+位并写字段。merge 只应用有变化的项，apply 把这一批状态送给
+SF；RequestedLayerState 再把细粒度的 what 转成
+Content/Buffer/Geometry/Hierarchy/VisibleRegion 这些
+Changes，决定快照要传播到哪些孩子/路径。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>组</th>
+<th>常见属性/what</th>
+<th>主要下游</th>
+<th>易错理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 身份与拓扑</td>
+<td>reparent、layerStack、layer/relative layer、mirror关系</td>
+<td>Lifecycle/Hierarchy/globalZ/outputfilter</td>
+<td>数值z不代替父关系；mirror不是像素copy</td>
+</tr>
+<tr>
+<td>2. 几何</td>
+<td>position、matrix、crop、destination、buffer transform、display
+inverse</td>
+<td>Snapshot bounds、source/display frame、继承</td>
+<td>本地坐标与屏幕坐标不能混</td>
+</tr>
+<tr>
+<td>3. 内容与生产</td>
+<td>buffer、frameNumber、acquireFence、producer
+disconnect、sideband</td>
+<td>externalTexture、本体latch/release</td>
+<td>setBuffer不等于present，SC不必有BQ</td>
+</tr>
+<tr>
+<td>4. 颜色与混合</td>
+<td>alpha、color、background color、opaque、dataspace、color
+transform、HDR</td>
+<td>opacity/visible region/blend/颜色处理</td>
+<td>opaque hint不替生产透明清屏</td>
+</tr>
+<tr>
+<td>5. 效果</td>
+<td>cornerRadii/clientDrawn、shadow、background blur、blur regions</td>
+<td>rounded/shadow/blur与CLIENT策略</td>
+<td>radii零不保证DEVICE；无普通buffer可有效果</td>
+</tr>
+<tr>
+<td>6. 输入、权限和调度</td>
+<td>input/window info、secure/trusted、frame rate/category、desired
+present/frame timeline</td>
+<td>input snapshot、capture策略、调度/统计</td>
+<td>圆角不自动改touchable region；vote不强制Hz</td>
+</tr>
+</tbody>
+</table>
+<p>这是职责分组，不是完整的常量枚举表。车机 effectBuffer
+等私有扩展还可以增加内容/效果字段，必须标注厂商范围。可见性、几何、input
+这类变化常常需要传播到子快照；不要把「本层 setter
+只改一个字段」误解成「SF 只更新一个对象」。</p>
+<h2 data-number="11.1" id="六种看似相似的变化其实走不同路径"><span
+class="header-section-number">11.1</span>
+六种看似相似的变化，其实走不同路径</h2>
+<ul>
+<li>alpha改变不重生产buffer，却可能改变子树有效alpha和混合/遮挡。</li>
+<li>position/matrix改变不复制像素，却要求旧/新可见区域损坏和snapshot几何更新。</li>
+<li>crop改变限制Layer范围，不自动生成圆角曲线或修改输入region。</li>
+<li>corner radius改变几何和自画匹配，可能引发CLIENT及反馈闭环。</li>
+<li>setBuffer主要是内容变化，但buffer尺寸/usage/dataspace变化还能影响几何/保护/不透明性。</li>
+<li>secure/帧率等策略改变不必有新像素，却影响capture/输出或调度。</li>
+</ul>
+<h1 data-number="12" id="无普通buffer的七种用例"><span
+class="header-section-number">12</span> 无普通buffer的七种用例</h1>
+<p><code>hasSomethingToDraw</code>检查的不是只有externalTexture，还包括sideband、shadow、background
+blur、blur
+regions和有效color。纯container可以没有自身内容，效果层则可让场景有视觉贡献。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>用例</th>
+<th>是否要普通buffer</th>
+<th>具体作用</th>
+<th>限制/代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 容器/Task/leash</td>
+<td>不要</td>
+<td>组织子层，统一transform/alpha/crop</td>
+<td>自身不画，仍有状态/层级成本</td>
+</tr>
+<tr>
+<td>2. 纯色背景层</td>
+<td>不要</td>
+<td>color填色</td>
+<td>要有效bounds和visible/alpha</td>
+</tr>
+<tr>
+<td>3. dim/scrim</td>
+<td>不要</td>
+<td>颜色+alpha形成遮罩</td>
+<td>增加混合/可见性工作，不能拿来代替内容buffer</td>
+</tr>
+<tr>
+<td>4. 阴影效果</td>
+<td>不要求普通内容buffer作为唯一条件</td>
+<td>shadow相关几何/效果</td>
+<td>有效几何与渲染支持仍是前提</td>
+</tr>
+<tr>
+<td>5. 背景模糊</td>
+<td>不要求自身内容buffer</td>
+<td>对下面场景做模糊</td>
+<td>依赖后方内容与RenderEngine/开关，可能CLIENT</td>
+</tr>
+<tr>
+<td>6. 分区blurRegions</td>
+<td>不要求普通内容buffer</td>
+<td>区域化模糊请求</td>
+<td>区域几何/采样和性能边界</td>
+</tr>
+<tr>
+<td>7. sideband外部通路</td>
+<td>没有普通GraphicBuffer提交</td>
+<td>设备/外部流提供实际内容</td>
+<td>「无普通buffer」不等于没有像素或资源</td>
+</tr>
+</tbody>
+</table>
+<p>边框也可用多个窄color
+layer组合，但会增加节点，不存在「每个Layer天然有通用border字段」的推导。background
+color的派生效果层与业务显式color layer也要按实际创建口径区分。</p>
+<p>原文说明内容判定：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">bool</span> RequestedLayerState<span class="op">::</span>hasSomethingToDraw<span class="op">()</span> <span class="at">const</span> <span class="op">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> externalTexture <span class="op">!=</span> <span class="kw">nullptr</span> <span class="op">||</span> sidebandStream <span class="op">!=</span> <span class="kw">nullptr</span> <span class="op">||</span> shadowRadius <span class="op">&gt;</span> <span class="fl">0.</span><span class="bu">f</span> <span class="op">||</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>            backgroundBlurRadius <span class="op">&gt;</span> <span class="dv">0</span> <span class="op">||</span> blurRegions<span class="op">.</span>size<span class="op">()</span> <span class="op">&gt;</span> <span class="dv">0</span> <span class="op">||</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">(</span>color<span class="op">.</span>r <span class="op">&gt;=</span> <span class="fl">0.0</span><span class="op">_hf</span> <span class="op">&amp;&amp;</span> color<span class="op">.</span>g <span class="op">&gt;=</span> <span class="fl">0.0</span><span class="op">_hf</span> <span class="op">&amp;&amp;</span> color<span class="op">.</span>b <span class="op">&gt;=</span> <span class="fl">0.0</span><span class="op">_hf);</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>它表达「有可绘内容/效果的条件」，不保证本输出最终有可见像素。父hidden、alpha0、bounds空、outputfilter不匹配、保护策略或遮挡都可使输出贡献为空。</p>
+<h1 data-number="13" id="事务ready屏障与ttl"><span
+class="header-section-number">13</span> 事务ready、屏障与TTL</h1>
+<h2 data-number="13.1" id="token顺序和跨token依赖"><span
+class="header-section-number">13.1</span> token顺序和跨token依赖</h2>
+<p>TransactionHandler 按 apply token 维护 pending 队列；ready 检查可能受
+desired present、buffer/acquire、屏障等条件影响。同一个 token 的队头还没
+ready 时，后面的相关状态不能随意越过它；不同 token
+可以各自推进，但要保证跨队列的顺序，就得有显式依赖。</p>
+<p>BBQ 在同一个 VRI 的队列重建时保持稳定 apply
+token，为的是避免旧新队列用不同 token 无序提交。buffer frame barrier 用
+producer/frame 身份等待前置 buffer；当前还支持 TransactionBarrier 的
+WAIT/SIGNAL token。这两种 barrier 都不等于 GPU fence，也不能拿它们证明
+displaypresent。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>同步机制</th>
+<th>等什么</th>
+<th>解决哪类顺序</th>
+<th>不是哪种等待</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同apply token FIFO</td>
+<td>前方事务可提交</td>
+<td>一个生产/控制序列的提交序</td>
+<td>GPU完成</td>
+</tr>
+<tr>
+<td>buffer frame barrier</td>
+<td>相应producer前置frame</td>
+<td>跨提交路径的buffer依赖</td>
+<td>Layer父子层级</td>
+</tr>
+<tr>
+<td>TransactionBarrier WAIT/SIGNAL</td>
+<td>特定barrier token signal</td>
+<td>跨apply token事务会合</td>
+<td>HWC present fence</td>
+</tr>
+<tr>
+<td>acquire fence</td>
+<td>新buffer生产完成</td>
+<td>消费像素安全</td>
+<td>所有事务前后顺序</td>
+</tr>
+<tr>
+<td>release fence</td>
+<td>旧buffer消费结束</td>
+<td>生产者安全复用</td>
+<td>当前Layer身份销毁</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="13.2" id="ttl是屏障过期不是layer寿命"><span
+class="header-section-number">13.2</span>
+TTL是屏障过期，不是Layer寿命</h2>
+<p>当前 TransactionHandler 的 barrier TTL 默认 <strong>5
+秒</strong>，并有 setter 可以调整。flush 会清理过期的 signal
+tokens；WAIT 事务按 postTime 算，超过 TTL 时可以被视为
+ready，避免永远堵住队列。这是错误/等待的恢复语义，不是每帧预算，更不是「Layer
+隐藏 5 秒就自动删除」。</p>
+<p>如果一帧在等 barrier，而另一个 token 稍后 signal，flush
+会重新评估依赖队列——不能只线性扫一遍就永久留下等待项。遇到 5
+秒级的停顿，要检查哪个 token/transaction 在等谁、signal
+是否过期或丢失，而不是说「GPU 卡住了」。</p>
+<p><strong>Layer 的身份没有这里的固定 TTL。</strong>
+它的前端销毁条件仍然是 handle 已死且实际 parent 未分配。镜像 snapshot 的
+unreachable 清理、FrameInfo ring 过期、GPU 缓存回收、TransactionBarrier
+TTL 是四个不同机制，不能统一解释成「资源超时删除」。</p>
+<h1 data-number="14" id="tryfastupdate线程性能与泄漏"><span
+class="header-section-number">14</span>
+tryFastUpdate、线程、性能与泄漏</h1>
+<h2 data-number="14.1" id="内容快路径为什么重要"><span
+class="header-section-number">14.1</span> 内容快路径为什么重要</h2>
+<p>SnapshotBuilder.tryFastUpdate先看全局Changes：没有变化、无force/display
+change可直接复用。只有Content/Buffer等无需子层传播的变化时，更新对应requested的snapshot后可以快返回。Hierarchy、Geometry、visibility等需要走子图传播的变化则不能简单走同一路。</p>
+<p>原文节选：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">((</span>args<span class="op">.</span>layerLifecycleManager<span class="op">.</span>getGlobalChanges<span class="op">().</span>get<span class="op">()</span> <span class="op">&amp;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>     <span class="op">~(</span>RequestedLayerState<span class="op">::</span>Changes<span class="op">::</span>Content <span class="op">|</span> RequestedLayerState<span class="op">::</span>Changes<span class="op">::</span>Buffer<span class="op">).</span>get<span class="op">())</span> <span class="op">!=</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// We have changes that require us to walk the hierarchy and update child layers.</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// No fast path for you.</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span></code></pre></div>
+<p>这不等于「buffer 更新永远不改变几何」——buffer 尺寸/usage
+等可以产生额外的 Changes；也不等于「有 GPU
+像素就不能走快路径」。快的是前端状态传播；GPU 画不画，仍由输出/dirty
+决定。</p>
+<p>镜像路径失去可达性时，可以删除对应的 clone snapshot；源 Layer
+销毁也会删除相关快照。但普通 offscreen 身份还可能因为 handle
+存活而留在管理集合里，所以不能凭「快照暂时不输出」就断定 Layer
+泄漏或已销毁。</p>
+<h2 data-number="14.2" id="线程分工和创建更新成本"><span
+class="header-section-number">14.2</span> 线程分工和创建/更新成本</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段</th>
+<th>所在位置</th>
+<th>主要工作/代价</th>
+<th>同步约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Builder/Transaction setter</td>
+<td>客户端调用线程</td>
+<td>构造请求、写what/字段</td>
+<td>合法SC/权限；多线程共享Transaction需正确管理</td>
+</tr>
+<tr>
+<td>binder入站/create</td>
+<td>SF binder路径</td>
+<td>解析身份、创建和排队</td>
+<td>不把最终场景遍历放每个setter里</td>
+</tr>
+<tr>
+<td>commit与前端更新</td>
+<td>SF主线程</td>
+<td>Lifecycle/Hierarchy/Snapshot、buffer状态/latch</td>
+<td>稳定本轮请求与排序</td>
+</tr>
+<tr>
+<td>CompositionEngine输出</td>
+<td>合成线程/输出阶段</td>
+<td>可见区、HWC状态、CLIENT target</td>
+<td>display能力、fence和快照稳定</td>
+</tr>
+<tr>
+<td>统计/释放回程</td>
+<td>SF与客户端listener/BBQ</td>
+<td>frame/SC身份匹配、旧buffer回收</td>
+<td>不允许旧generation污染新目标</td>
+</tr>
+<tr>
+<td>生产GPU</td>
+<td>app RT或其他生产者</td>
+<td>GraphicBuffer写入</td>
+<td>acquire fence保护消费者</td>
+</tr>
+<tr>
+<td>显示消费</td>
+<td>HWC/显示链路</td>
+<td>DEVICE/CLIENT target读取和present</td>
+<td>release fence保护下一次生产</td>
+</tr>
+</tbody>
+</table>
+<p>每新增一个
+Layer，都要付出身份、请求、拓扑、快照和输出状态的管理成本；有 buffer
+的还加上像素存储、队列和 fence；CLIENT 效果再加合成带宽。纯 container
+虽然没有整屏像素，也不能当成完全免费；反过来，也不能用整屏 RGBA
+尺寸乘上所有容器数量来估内存。</p>
+<h2 data-number="14.3" id="泄漏排查分四个账本"><span
+class="header-section-number">14.3</span> 泄漏排查：分四个账本</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>账本</th>
+<th>可疑症状</th>
+<th>应看证据</th>
+<th>不能只看</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>身份/handle</td>
+<td>每次打开生成新layerId，关闭后长期累计</td>
+<td>客户端副本、Binder引用、handleAlive、实际parent</td>
+<td>Layer名称数量</td>
+</tr>
+<tr>
+<td>拓扑/path</td>
+<td>mirror/leash遗留、relative环</td>
+<td>parent/relative/mirror链接、offscreen、TraversalPath</td>
+<td>单一树截图</td>
+</tr>
+<tr>
+<td>事务/回调</td>
+<td>队列长期不drain、等待barrier</td>
+<td>apply token、frame barrier、WAIT/SIGNAL、TTL、callback持引用</td>
+<td>GPU占用率</td>
+</tr>
+<tr>
+<td>像素/资源</td>
+<td>buffer/texture内存持续增、dequeue阻塞</td>
+<td>submitted/acquired、release fence、多output引用</td>
+<td>canBeDestroyed一个布尔值</td>
+</tr>
+</tbody>
+</table>
+<p>销毁时，应把场景移除事务、客户端 release、生产 Surface
+disconnect、BBQ/监听清理、在途 buffer 的 release
+当成一条收尾链来走。这里只规定判断方法，并不要求业务去随意强制 destroy
+仍由 WMS/Shell 持有的
+SC；错误释放会造成更难定位的句柄失效和转场黑帧。</p>
+<h2 data-number="14.4" id="性能边界与两种常见错误优化"><span
+class="header-section-number">14.4</span>
+性能边界与两种常见错误优化</h2>
+<p>第一种错误优化：给每个普通 View 建独立 SC，以为这样可以全走
+overlay。它带来的是跨进程状态、多个队列和输出决策的成本，而且 HWC plane
+数量有限。多数 View 仍应由 HWUI 合进一个窗口 buffer；独立 Surface
+留给需要独立生产/嵌入/系统级组织的场景。</p>
+<p>第二种：为了避免 CLIENT，把圆角/blur
+字段随意清零。这可能破坏视觉和协商契约，而 hasRoundedCorners
+或其他强制条件仍会让这层走 CLIENT。正确的做法是测量真实的输出策略和
+client target
+带宽，在明确需求和硬件能力下调整，不把一个状态值当万能性能开关。</p>
+<h1 data-number="15" id="api与两个完整用法"><span
+class="header-section-number">15</span> API与两个完整用法</h1>
+<h2 data-number="15.1" id="api速查"><span
+class="header-section-number">15.1</span> API速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Builder.setContainerLayer</td>
+<td>创建组织层</td>
+<td>无自身内容不代表无成本</td>
+</tr>
+<tr>
+<td>Builder.setColorLayer/setEffectLayer</td>
+<td>创建填色/效果语义层</td>
+<td>有效bounds、alpha和显示关系仍必要</td>
+</tr>
+<tr>
+<td>Builder.setBLASTLayer</td>
+<td>创建事务buffer内容目标</td>
+<td>不是自动把所有生产队列放SF</td>
+</tr>
+<tr>
+<td>Transaction.setBuffer</td>
+<td>提交GraphicBuffer/fence/元数据</td>
+<td>平台/native内容路径，不保证present</td>
+</tr>
+<tr>
+<td>Transaction.setPosition/setMatrix/setCrop</td>
+<td>几何请求</td>
+<td>本地/屏幕坐标、父变换和旧新damage</td>
+</tr>
+<tr>
+<td>Transaction.setLayer/setRelativeLayer</td>
+<td>局部/相对排序</td>
+<td>避免相对环，不用大z跨祖先</td>
+</tr>
+<tr>
+<td>Transaction.reparent</td>
+<td>改实际父关系</td>
+<td>native两个accessor语义、null后可offscreen</td>
+</tr>
+<tr>
+<td>Transaction.show/hide/setAlpha</td>
+<td>可见/混合状态</td>
+<td>不等于创建/销毁或立即资源回收</td>
+</tr>
+<tr>
+<td>Transaction.setCornerRadius</td>
+<td>圆角几何</td>
+<td>四参flag、继承和CLIENT边界见06</td>
+</tr>
+<tr>
+<td>Transaction.setColor/setBackgroundBlurRadius</td>
+<td>无普通buffer效果</td>
+<td>支持/开关和合成代价</td>
+</tr>
+<tr>
+<td>SurfaceControl.mirrorSurface</td>
+<td>建镜像控制关系</td>
+<td>平台隐藏API，源身份/权限/输出策略需有效</td>
+</tr>
+<tr>
+<td>Transaction.remove</td>
+<td>场景移除请求</td>
+<td>不代替所有客户端引用release</td>
+</tr>
+<tr>
+<td>SurfaceControl.release</td>
+<td>放本地引用</td>
+<td>不等于一调用就下屏/释放所有像素</td>
+</tr>
+<tr>
+<td>ScreenCapture相关capture</td>
+<td>当前捕获通路</td>
+<td>不再依赖旧SurfaceControl.screenshot；权限/secure策略独立</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="15.2" id="用法一无buffer的color-scrim"><span
+class="header-section-number">15.2</span> 用法一：无buffer的color
+scrim</h2>
+<p>以下为平台/系统代码示例，parent来自调用方合法拥有的场景：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>SurfaceControl <span class="fu">createScrim</span><span class="op">(</span>SurfaceControl parent<span class="op">,</span> <span class="dt">int</span> width<span class="op">,</span> <span class="dt">int</span> height<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    SurfaceControl scrim <span class="op">=</span> <span class="kw">new</span> SurfaceControl<span class="op">.</span><span class="fu">Builder</span><span class="op">()</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">setName</span><span class="op">(</span><span class="st">&quot;PanelScrim&quot;</span><span class="op">)</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">setParent</span><span class="op">(</span>parent<span class="op">)</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">setColorLayer</span><span class="op">()</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> <span class="op">(</span>SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> tx <span class="op">=</span> <span class="kw">new</span> SurfaceControl<span class="op">.</span><span class="fu">Transaction</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">setWindowCrop</span><span class="op">(</span>scrim<span class="op">,</span> width<span class="op">,</span> height<span class="op">);</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">setColor</span><span class="op">(</span>scrim<span class="op">,</span> <span class="kw">new</span> <span class="dt">float</span><span class="op">[]{</span><span class="fl">0f</span><span class="op">,</span> <span class="fl">0f</span><span class="op">,</span> <span class="fl">0f</span><span class="op">});</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">setAlpha</span><span class="op">(</span>scrim<span class="op">,</span> <span class="fl">0.35f</span><span class="op">);</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">setLayer</span><span class="op">(</span>scrim<span class="op">,</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">show</span><span class="op">(</span>scrim<span class="op">);</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> scrim<span class="op">;</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>它没有生产整屏 GraphicBuffer，视觉由 color/alpha 和 bounds 形成。z=1
+只在这个 parent 的范围内生效，不保证盖住系统里其他
+Task/overlay；要和具体 layer 做相对排序，得建立正确的 relative
+关系并避免成环。apply 返回也仍然不是 present 通知。</p>
+<p>清理示例：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="fu">removeOwnedLayer</span><span class="op">(</span>SurfaceControl layer<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>layer <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> <span class="op">(</span>SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> tx <span class="op">=</span> <span class="kw">new</span> SurfaceControl<span class="op">.</span><span class="fu">Transaction</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">remove</span><span class="op">(</span>layer<span class="op">).</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    layer<span class="op">.</span><span class="fu">release</span><span class="op">();</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>这里只清调用方拥有的层。其他副本或在途事务可能仍持引用，资源fence也不因本地release立即消失。</p>
+<h2 data-number="15.3" id="用法二镜像到合法新父不复制像素"><span
+class="header-section-number">15.3</span>
+用法二：镜像到合法新父，不复制像素</h2>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>SurfaceControl <span class="fu">attachMirror</span><span class="op">(</span>SurfaceControl source<span class="op">,</span> SurfaceControl targetParent<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    SurfaceControl mirror <span class="op">=</span> SurfaceControl<span class="op">.</span><span class="fu">mirrorSurface</span><span class="op">(</span>source<span class="op">);</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> <span class="op">(</span>SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> tx <span class="op">=</span> <span class="kw">new</span> SurfaceControl<span class="op">.</span><span class="fu">Transaction</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>mirror<span class="op">,</span> targetParent<span class="op">);</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">setPosition</span><span class="op">(</span>mirror<span class="op">,</span> <span class="fl">40f</span><span class="op">,</span> <span class="fl">20f</span><span class="op">);</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">setMatrix</span><span class="op">(</span>mirror<span class="op">,</span> <span class="fl">0.5f</span><span class="op">,</span> <span class="fl">0f</span><span class="op">,</span> <span class="fl">0f</span><span class="op">,</span> <span class="fl">0.5f</span><span class="op">);</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">setLayer</span><span class="op">(</span>mirror<span class="op">,</span> <span class="dv">2</span><span class="op">);</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">show</span><span class="op">(</span>mirror<span class="op">);</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mirror<span class="op">;</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>这是平台隐藏 API 的示例。targetParent 和 source
+必须处在合法的显示/权限/生命周期范围内。source
+更新后，镜像靠共享请求内容和新的 snapshot
+变化来跟着变，而不是业务每帧复制 buffer。镜像也不会给源身份自动增加普通
+parent 的保活条件；source 的句柄/实际父关系销毁时，关联会被清理，不能把
+mirror link 当成永久持有源的万能引用。</p>
+<p>镜像的边界还受 layerStack、output filter、secure/protected/capture
+策略影响；show
+只是请求可见，不能保证任意安全内容可以跨输出。移除镜像时，可以按调用方所有权用前面的清理函数，不能顺手
+release 并非自己拥有的源 SC。</p>
+<h1 data-number="16" id="适用场景与替代方案"><span
+class="header-section-number">16</span> 适用场景与替代方案</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么适合</th>
+<th>真实框架对象/入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task/Activity整组动画</td>
+<td>父SC/leash统一变换，内容buffer不重做</td>
+<td>WindowContainer/SurfaceAnimator</td>
+</tr>
+<tr>
+<td>普通窗口内容与WM组织分离</td>
+<td>app产buffer，WM管层级/可见性</td>
+<td>WindowState/VRI/BBQ</td>
+</tr>
+<tr>
+<td>SurfaceView独立内容</td>
+<td>媒体等生产者不进宿主HWUI画布</td>
+<td>SurfaceView.createBlastSurfaceControls</td>
+</tr>
+<tr>
+<td>dim/blur系统效果</td>
+<td>无普通buffer也可表达场景效果</td>
+<td>SC effect/color事务、Requested hasSomethingToDraw</td>
+</tr>
+<tr>
+<td>mirror/投屏/分区</td>
+<td>内容共享，路径/output几何分离</td>
+<td>SurfaceControl.mirrorSurface、Hierarchy TraversalPath</td>
+</tr>
+<tr>
+<td>系统兼容/PiP圆角</td>
+<td>全局几何跟随事务和祖先</td>
+<td>AppCompatRoundedCorners、PipSurfaceTransactionHelper</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>不适用目标</th>
+<th>为什么</th>
+<th>替代</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大量普通按钮各自独立Layer</td>
+<td>节点/队列/输出成本超出收益</td>
+<td>View/Compose→HWUI窗口buffer</td>
+</tr>
+<tr>
+<td>修改View布局/输入语义</td>
+<td>SC只改场景几何/策略，不跑View语义</td>
+<td>View布局和WindowInfo inputregion</td>
+</tr>
+<tr>
+<td>导出已修改像素文件</td>
+<td>Layer效果不原地改输入buffer</td>
+<td>离屏RenderEngine/HWUI或内容生产编码链</td>
+</tr>
+<tr>
+<td>保证overlay</td>
+<td>type/radius不是硬件能力承诺</td>
+<td>查OutputLayer/HWC validate与平台限制</td>
+</tr>
+<tr>
+<td>判断应用窗口生死</td>
+<td>Layer身份和WindowState生命周期不同</td>
+<td>WMS/AMS窗口/Activity账本联合分析</td>
+</tr>
+<tr>
+<td>任意业务线程直接抢WMS SC</td>
+<td>所有权/同步/转场易破坏</td>
+<td>由合法WM/Shell/嵌入协议控制</td>
+</tr>
+</tbody>
+</table>
+<p><span id="常见坑"></span></p>
+<h1 data-number="17" id="常见坑与排查"><span
+class="header-section-number">17</span> 常见坑与排查</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>常见错误解释</th>
+<th>正确检查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大量空Layer</td>
+<td>每个都漏了一张整屏buffer</td>
+<td>container/effect/sideband、类型与hasSomethingToDraw</td>
+</tr>
+<tr>
+<td>release后还显示</td>
+<td>release API没生效</td>
+<td>其他handle、实际parent、场景remove是否提交</td>
+</tr>
+<tr>
+<td>reparent(null)后找不到屏幕位置</td>
+<td>自动成根/销毁</td>
+<td>canBeRoot、offscreen、handle是否活</td>
+</tr>
+<tr>
+<td>type名字BufferQueue</td>
+<td>SF内部仍有旧BQ Layer子类</td>
+<td>当前统一Layer、客户端BBQ和lazy/direct路径</td>
+</tr>
+<tr>
+<td>同window出现多层</td>
+<td>固定两层被多建了</td>
+<td>共享祖先、bounds/SV/leash/mirror/输出口径</td>
+</tr>
+<tr>
+<td>setRelativeLayer后顺序回退</td>
+<td>SF随机排序</td>
+<td>相对环/目标销毁/随后setLayer清关系</td>
+</tr>
+<tr>
+<td>buffer进入两处</td>
+<td>copy两份像素</td>
+<td>shared ExternalTexture和前端/资源职责</td>
+</tr>
+<tr>
+<td>当前新buffer到来dequeue还阻塞</td>
+<td>setBuffer应释放旧buffer</td>
+<td>多output消费者、release fence、BBQacquired额度</td>
+</tr>
+<tr>
+<td>radii=0仍CLIENT</td>
+<td>HWC异常</td>
+<td>自画hasRoundedCorners/其他强制条件/validate</td>
+</tr>
+<tr>
+<td>透明角不对</td>
+<td>SC opaque=false应自动清屏</td>
+<td>Canvas opaque生产通道、damage与outline见06</td>
+</tr>
+<tr>
+<td>mirror不显示</td>
+<td>没复制像素</td>
+<td>parent/outputfilter/source生命周期/权限和visible</td>
+</tr>
+<tr>
+<td>等了5秒才更新</td>
+<td>GPU必卡5秒</td>
+<td>TransactionBarrier TTL、token signal/ready</td>
+</tr>
+<tr>
+<td>allDrawn但内容未见</td>
+<td>WMS应已present</td>
+<td>buffer/fence/输出可见性与真实present</td>
+</tr>
+<tr>
+<td>Layer销毁但内存没立即降</td>
+<td>身份删除失败</td>
+<td>外部texture引用、callback、GPU/显示fence</td>
+</tr>
+<tr>
+<td>截图旧API找不到</td>
+<td>当前平台不能截图</td>
+<td>ScreenCapture通路与权限/secure策略</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="17.1" id="一条不跳阶段的排障路线"><span
+class="header-section-number">17.1</span> 一条不跳阶段的排障路线</h2>
+<p>先用 WindowState 和 SC 身份确认是哪个组织/内容/镜像节点；查创建 flags
+和真实 parent；查 Transaction.what、apply token 和 ready/barrier；查
+Requested 变化与 Hierarchy 路径；查 Snapshot
+的几何/alpha/opaque/radii/outputfilter；查 Layer 的 drawing
+state/mBufferInfo 和 frame/acquire；再查每个 OutputLayer
+的可见区/type/HWC buffer；最后查 present/release 与客户端引用。每次换
+SC/Surface/BBQ 都要重新核身份，不要用相同名字把旧帧新帧拼在一起。</p>
+<h1 data-number="18" id="苏格拉底提问"><span
+class="header-section-number">18</span> 苏格拉底提问</h1>
+<h2 data-number="18.1" id="基础检验"><span
+class="header-section-number">18.1</span> 基础检验</h2>
+<p><strong>Q1
+[L1]：Surface、SurfaceControl和Layer分别是什么？一个SC必须有buffer队列吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>Surface是生产buffer的ANativeWindow门面，SC是客户端场景控制身份，Layer是SF身份/状态节点。container/color/effect或显式setBuffer路径不必有自己的BQ。nativeSC.getSurface可lazy创建BBQ子层，但VRI
+direct绑定现有SC，不能把一种门面路径推广为所有SC。</p>
+</details>
+<p><strong>Q2
+[L2]：一个WindowState就是一个Layer，release后立刻下屏，成立吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>都不成立。WindowState有不同surface阶段，祖先/组织/内容/SV/leash按用途变化，没有固定N层。release只减少本地引用，其他副本和实际parent可让身份继续存在；前端销毁条件是无handle且无实际parent，资源还需fence收尾。下屏是场景可见性/移除请求，不等本地变量生命周期。</p>
+</details>
+<h2 data-number="18.2" id="进阶追问"><span
+class="header-section-number">18.2</span> 进阶追问</h2>
+<p><strong>Q3
+[L3]：删掉容器层，或删掉Layer本体，只保留snapshot可不可以？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>删容器会丢整组变换/裁剪/leash挂点的表达，逐窗口重写增加协调成本；不是说同层alpha和setBuffer必冲突，它们本可合并，但组关系有独立价值。只留snapshot又会丢buffer前后状态、release
+callback身份、统计与资源收尾，前端派生合成不替代这些职责。替代设计必须重新实现，不是删除类就消除问题。</p>
+</details>
+<p><strong>Q4
+[L4]：Layer没有buffer还能看见吗？有buffer又为何看不见？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>color、dim、blur、shadow或sideband可没有普通buffer而有效果；纯container只组织子层。有buffer时parenthidden、alpha0、bounds空、outputfilter不匹配、遮挡或同步/fence未ready都可能无可见像素。hasSomethingToDraw、isVisible、输出visibleRegion和present是不同层判断。</p>
+</details>
+<p><strong>Q5
+[L5]：View树和LayerHierarchy像在哪里，又不能互相替代在哪里？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>都表达层级传播，但View树管布局、输入和录制语义，多数View汇入一张窗口buffer；Layer图管跨生产者的合成身份、parent/relative/mirror和output。LayerHierarchy是图，镜像按TraversalPath派生；View
+outline也不能直接裁独立Surface。两者通过VRI/SurfaceView连接，不是一棵树的Java/C++两个副本。</p>
+</details>
+<h2 data-number="18.3"
+id="思想实验home旋转时身份buffer和父关系各变不变"><span
+class="header-section-number">18.3</span>
+思想实验：Home旋转时身份、buffer和父关系各变不变</h2>
+<p>假设Home横竖切换或显示旋转。不要先回答「必须重建所有Layer」。分别问：WindowState/内容SC是否保留？只改transform
+hint/crop/matrix还是Surface
+producer也换？是否加转场leash或冻结旧内容？新大小buffer何时draw/finishDrawing？旧buffer被哪些output消费？mirror路径是否需要重算？</p>
+<details>
+<summary>
+参考推演
+</summary>
+<p>若只是几何/transform改变，身份可不变、buffer可复用，Snapshot需更新几何/排序/可见区。若producer或内容SC重建，VRI/BBQ和统计generation要更换，新bufferAge历史失效。转场leash可能临时改变父关系但不能等同于复制像素；WMSallDrawn/同步会合先确保内容ready，显示present和旧release随后完成。Home名字相同不证明同SC，Layer数量暂增也不直接证明泄漏，应等收尾并核handle/parent/fence。</p>
+</details>
+<p><strong>Q6
+[L6]：有人说「Layer就是buffer包装，直接交buffer给合成器更简单」。怎么反证？</strong></p>
+<details>
+<summary>
+完整推理
+</summary>
+<p>先用无buffercontainer反例，稳定组织身份不是buffer能表达；再用每帧buffer更换但窗口策略不变，身份需要独立；第三用镜像和多output，一个输入内容可派生不同几何/合成状态；第四用release，像素资源消费时长与场景handle/parent寿命不同。直接buffer协议可以另行设计，但要附带所有这些稳定身份、拓扑、策略、派生和回收信息，最终仍在重建Layer的职责。</p>
+</details>
+<h1 data-number="19" id="知识地图"><span
+class="header-section-number">19</span> 知识地图</h1>
+<blockquote>
+<p>Layer是合成场景身份：SC提交请求，前端按拓扑派生快照，本体处理buffer与回程，FE/output把路径和显示能力分开。</p>
+</blockquote>
+<ol type="1">
+<li><strong>五样对象和五化身分清</strong>：没有五份像素，统一Layer仍保留资源职责。</li>
+<li><strong>层数和可见性分口径</strong>：WindowState/SC/path/output/buffer不是固定一对一，无buffer也能有效果。</li>
+<li><strong>生命周期和同步不混</strong>：handle+实际parent决定身份销毁，barrier决定提交依赖，release
+fence决定像素复用。</li>
+</ol>
+<p>延伸阅读：<a href="08_RenderThread_一帧渲染.html">08
+RenderThread</a>看生产、FrameInfo和双回程；<a
+href="06_Android_setCornerRadius_圆角实现链路.html">06
+圆角</a>看父子/自画/opaque；<a
+href="07_Android_WMS_Task_管理机制.html">WMS Task</a>看组织层；<a
+href="10_Android_窗口对象映射_ViewRootImpl_WindowState.html">窗口对象映射</a>和<a
+href="13_Android_窗口与图层_reparent_场景与原理.html">reparent</a>看客户端门面与场景关系；<a
+href="../android-transition-end-to-end-guide.html">Transition总链路</a>看leash和收尾。</p>
+<h1 data-number="20" id="源码路径参考"><span
+class="header-section-number">20</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>标准相对路径</th>
+<th>关键符号/职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frameworks/base/core/java/android/view/SurfaceControl.java</code></td>
+<td>Builder
+types、Transaction几何/效果/拓扑、mirrorSurface、release</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/ViewRootImpl.java</code></td>
+<td>direct BBQ、Surface transfer、draw同步和统计绑定</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/SurfaceView.java</code></td>
+<td>container/BLAST/background显式子树</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowContainer.java</code></td>
+<td>WMS组织与子层分配</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowState.java</code></td>
+<td>窗口surface/绘制/同步状态</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowStateAnimator.java</code></td>
+<td>window内容surface管理</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/SurfaceAnimator.java</code></td>
+<td>leash/动画父关系</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/SurfaceComposerClient.cpp</code></td>
+<td>createSurface、Transaction.setBuffer/reparent/apply</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/SurfaceControl.cpp</code></td>
+<td>lazy generateSurfaceLocked、三种handle/parenting accessor</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/Surface.cpp</code></td>
+<td>ANativeWindow/producer、queue和timestamp</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/BLASTBufferQueue.cpp</code></td>
+<td>客户端buffer→事务、stats与release</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/TransactionState.cpp</code></td>
+<td>getLayerState使用getLayerStateHandle</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/LayerState.cpp</code></td>
+<td>what/merge、updateParentLayer、barrier元数据</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/gui/aidl/android/gui/ISurfaceComposerClient.aidl</code></td>
+<td>创建类型与flags</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/SurfaceFlinger.cpp</code></td>
+<td>createLayer、updateLayerSnapshots、buffer双落点、快照移FE</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/SurfaceFlingerDefaultFactory.cpp</code></td>
+<td>当前统一Layer/FE工厂</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/Layer.h</code></td>
+<td>Layer状态/bufferInfo/FE集合</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/Layer.cpp</code></td>
+<td>getHandle、setBuffer、latchBufferImpl、gatherBufferInfo、release统计</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/LayerHandle.cpp</code></td>
+<td>handle最后引用析构通知</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/TransactionHandler.cpp</code></td>
+<td>token/ready、WAIT/SIGNAL与TTL</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/TransactionHandler.h</code></td>
+<td>barrier TTL默认与设置</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/RequestedLayerState.cpp</code></td>
+<td>merge、canBeDestroyed、hasSomethingToDraw、Changes</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/LayerLifecycleManager.cpp</code></td>
+<td>add/merge、handle销毁、解链、fixRelativeZLoop</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/LayerHierarchy.h</code></td>
+<td>Variants/TraversalPath、镜像图</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/LayerHierarchy.cpp</code></td>
+<td>图遍历与relative环检测</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/LayerHierarchyBuilder.cpp</code></td>
+<td>parent/relative/mirror图更新</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/FrontEnd/LayerSnapshotBuilder.cpp</code></td>
+<td>update、tryFastUpdate、几何/可见性/圆角/快照清理</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/LayerFE.cpp</code></td>
+<td>mSnapshot和prepareClientComposition</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/CompositionEngine/src/Output.cpp</code></td>
+<td>每输出可见区/合成组织</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp</code></td>
+<td>HWC slot/state/type、CLIENT边界</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="20.1" id="变更记录"><span
+class="header-section-number">20.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-13</td>
+<td>v1.1</td>
+<td>对照Android16统一Layer与前端机制</td>
+</tr>
+<tr>
+<td>2026-11-23</td>
+<td>v1.2</td>
+<td>文字整理版</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td>v1.3</td>
+<td>恢复十三组件、五化身、创建/销毁四case、可变窗口层级、native/VRI门面区别、真实buffer双落点、多output/回收、z/what/无buffer效果、fastpath/TTL及API/问答</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

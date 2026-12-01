@@ -1,0 +1,1 @@
+1	架构文档	android-accessibility-service.md	2026-11-27	- [**Android 无障碍服务实现原理与 UI 扫描实践**](android-accessibility-service.html) [评审中]{.badge data-s="评审中"} · v1.4 · 2026-11-27 [无障碍（Accessibility）服务是怎么工作的：事件推送、节点拉取、输入注入三条主链，加上一层层的能力授权模型；在此之上讲怎么基于 AccessibilityService / UiAutomation 实现一个扫描任意应用 UI 结构的工具（含 Compose 虚拟树与车机多屏要点）]{.doc-summary}

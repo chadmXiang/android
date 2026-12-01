@@ -1,0 +1,2430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 - Android 窗口对象如何串联：Window、ViewRootImpl、Session 与
+WindowState</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">10 - Android
+窗口对象如何串联：Window、ViewRootImpl、Session 与 WindowState</h1>
+      <p class="summary">跟着同一个 Activity 窗口走全程：客户端
+PhoneWindow/DecorView/ViewRootImpl 怎么长出来，W 和 Session
+怎么跨界，服务端 WindowState 怎么落账，之后
+Surface、输入和反向窗口事务怎么更新，退出时又按什么顺序撤账；本地数组与
+WMS 的几份索引怎么对上、各种 token 各管什么，再对照
+Dialog/Popup/overlay/嵌入的区别，提醒别把对象数量当成全局 1:1。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.3</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责窗口建立与退出阶段：串联客户端 ViewRootImpl、Session 和服务端
+WindowState，区分注册、绘制与撤账。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16。下文的文件路径都省掉
+<code>frameworks/base/</code> 前缀（native 侧例外），用
+<code>类名.方法名</code>
+定位。实际字段、索引和回调一律按当前核对过的实现解释，不把历史版本里的类/方法直接拼进来；厂商差异单独列出。本文未做实机窗口/渲染/死亡实验。<strong>范围</strong>：主体讲通过
+WMS <code>Session.addToDisplayAsUser</code> 添加的普通 View
+窗口；windowless 嵌入、纯 native
+图层和销毁过程中的暂存窗口只作为边界另列，不把这套局部映射当成全系统 1:1
+定律。前置阅读：<a href="04_Android_应用启动全流程.html">04
+应用启动</a>、<a href="07_Android_WMS_Task_管理机制.html">07 Task
+管理</a>、<a href="08_RenderThread_一帧渲染.html">08 一帧渲染</a>、<a
+href="09_Android_Layer_概念.html">09 Layer</a>。</p>
+</div>
+<h1 data-number="1"
+id="主线一沿一个-activity-窗口看对象怎样长出来"><span
+class="header-section-number">1</span> 主线一：沿一个 Activity
+窗口看对象怎样长出来</h1>
+<p>这篇用同一个窗口从头贯穿到尾，不把“Window”“token”混成一个对象。先约定记号：A
+是服务端 ActivityRecord 的 activity token，D 是客户端 DecorView，R 是
+ViewRootImpl，W 是 R 持有的 IWindow Stub，WS 是服务端 WindowState。A 和
+W 都是 Binder 身份，但用途不同；D、R、WS 则各自住在自己进程的 Java
+世界里，跨进程没法直接比较“是不是同一个对象”。</p>
+<h2 data-number="1.1" id="activity已存在不代表客户端窗口已注册"><span
+class="header-section-number">1.1</span>
+Activity已存在，不代表客户端窗口已注册</h2>
+<p>system_server 这边先有 ActivityRecord 和它的 Token。之后
+LaunchActivityItem 把 A 传给 app 进程；app 侧的 ActivityClientRecord
+保存这个 token，performLaunchActivity 再通过 activity.attach
+把它继续传进 Activity。注意客户端拿到的是 Binder 身份 A 的代理，不是
+ActivityRecord 那个 Java 对象本身。</p>
+<p>Activity.attach 会创建 PhoneWindow 并调用 Window.setWindowManager，把
+A 存成 mAppToken。PhoneWindow
+管的是主题、Decor、布局容器和窗口回调。但要注意时序：此刻并不会因为 new
+了一个 PhoneWindow，就顺手创建这个主窗口的 ViewRootImpl 或服务端
+WS。服务端这时可能已经挂着 starting window，但那也不是这个客户端 Decor
+的主窗口账。</p>
+<p>setContentView 通常走 installDecor，创建/安装 DecorView 和 content
+parent，把应用内容装进本地的 View 树；getDecorView
+也能按需触发安装。<strong>有内容树 D，和 D 已经向 WMS
+注册，是两个不同的时点。</strong>所以不能从“Activity.onCreate/setContentView
+已执行”就推断 mWindowMap 里已经有这个主窗口。</p>
+<h2 data-number="1.2"
+id="windowmanagerimpl是带上下文的入口不是窗口实体"><span
+class="header-section-number">1.2</span>
+WindowManagerImpl是带上下文的入口，不是窗口实体</h2>
+<p>从 Context 拿到的 WindowManager 入口，是 SystemServiceRegistry 创建的
+WindowManagerImpl。PhoneWindow 还可以通过 createLocalWindowManager
+另建一个，并带上 mParentWindow；Activity 的这个管理器因此能携带本
+Activity 的窗口上下文和 app token。</p>
+<p>不同的 Context、display 和 PhoneWindow 可以各有自己的
+WindowManagerImpl，但它们最终都委托给同一个进程里的
+WindowManagerGlobal。<strong>拿一次 WindowManager，不等于建了一份
+ViewRootImpl，也不等于打开了一份
+Session。</strong>这几样东西各管一层：WindowManagerImpl 是 API
+入口，WindowManagerGlobal 是进程级窗口列表，ViewRootImpl
+是单个窗口的根控制器，Session 是跨界请求接口。</p>
+<p>WindowManagerImpl.addView 先跑 applyTokens，再把
+View、LayoutParams、display/user 和 parentWindow 一起交给
+Global。applyTokens 的默认 token 规则和 Window 的
+adjustLayoutParamsForSubWindow 是两道各有条件的规则，不是“一律填
+activity token”；后面会按窗口 type 逐项拆开。</p>
+<h2 data-number="1.3"
+id="首次显示的resume分支才把decor交给addview"><span
+class="header-section-number">1.3</span>
+首次显示的resume分支，才把Decor交给addView</h2>
+<p>ActivityThread.handleResumeActivity
+先把生命周期相关的事做完，然后在满足“首次建窗口、未结束、预计可见”等条件时，取出
+PhoneWindow/Decor 和参数，把主窗 type 设成 TYPE_BASE_APPLICATION，调用
+wm.addView。已经 mWindowAdded 的窗口再次 resume，不会重复新建根。</p>
+<p>所以“onResume 回调”和“窗口 add”是两回事，不能合并；onResume
+也不是所有窗口的唯一创建点。Dialog、Popup、overlay
+各有自己的添加时机，已有窗口被复用时又会跳过新建。窗口对象生灭多少次，没法从
+Activity Java 对象的数量机械推出来。</p>
+<h2 data-number="1.4" id="global先建r并记本地账服务器还可能没有ws"><span
+class="header-section-number">1.4</span>
+Global先建R并记本地账，服务器还可能没有WS</h2>
+<p>普通 add 分支会创建 R。Global
+把账记在三个平行的本地数组里：mViews[i]=D、mRoots[i]=R、mParams[i]=窗口参数。查重先看是不是同一个
+View 对象，不是拿 activity token 做单窗查重。如果这个 View 正在
+mDyingViews 里，可以先让旧 root 走完
+doDie；正常的重复添加则直接拒绝。</p>
+<p>原样摘录，来自WindowManagerGlobal.addView：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>windowlessSession <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>                root <span class="op">=</span> <span class="kw">new</span> <span class="fu">ViewRootImpl</span><span class="op">(</span>view<span class="op">.</span><span class="fu">getContext</span><span class="op">(),</span> display<span class="op">);</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                root <span class="op">=</span> <span class="kw">new</span> <span class="fu">ViewRootImpl</span><span class="op">(</span>view<span class="op">.</span><span class="fu">getContext</span><span class="op">(),</span> display<span class="op">,</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                        windowlessSession<span class="op">,</span> <span class="kw">new</span> <span class="fu">WindowlessWindowLayout</span><span class="op">());</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>            view<span class="op">.</span><span class="fu">setLayoutParams</span><span class="op">(</span>wparams<span class="op">);</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>            mViews<span class="op">.</span><span class="fu">add</span><span class="op">(</span>view<span class="op">);</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>            mRoots<span class="op">.</span><span class="fu">add</span><span class="op">(</span>root<span class="op">);</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>            mParams<span class="op">.</span><span class="fu">add</span><span class="op">(</span>wparams<span class="op">);</span></span></code></pre></div>
+<p>Global 最后调用
+root.setView。<strong>本地数组加进去了，并不证明服务器那边已经 addWindow
+成功</strong>；setView
+注册失败抛异常时，还会回头清掉这次本地添加。数组只是客户端自己的管理索引，不是把服务端
+mWindowMap 复制到 app 一份。</p>
+<h2 data-number="1.5" id="r生成自己的w默认session则按进程复用"><span
+class="header-section-number">1.5</span>
+R生成自己的W；默认Session则按进程复用</h2>
+<p>R 构造时会生成 mWindow=new W(this)。W 继承 IWindow.Stub 并弱引用
+R；它跨界之后代表这个窗口的身份，也是服务端回调落回来的落点。View.AttachInfo
+构造时就把 mWindowToken 设成了 window.asBinder()——也就是
+W，而不是服务器以后返给它的 activity token A。</p>
+<p>普通 R 用 WindowManagerGlobal.getWindowSession
+拿会话；静态缓存是空的，才通过 IWindowManager.openSession
+新开一个默认会话。创建时传入的是 IWindowSessionCallback，不是
+A、W，也不是 app 的 View。服务端 Session 的身份信息从 Binder
+调用方取：UID/PID、关联窗口进程控制器，以及从包名到 onWindowAdded
+等步骤的初始化；不是客户端报什么名字就当什么安全身份。</p>
+<p>多个 Activity/Dialog/Popup 的 R 可以共用这条默认
+Session。显式另开会话、或 windowless
+注入本地受理接口，是例外情况，所以不能把“默认缓存”说成“一个 PID 只有一个
+Session”的硬定律。<strong>三者粒度不同：Session 识别请求通道/所属会话，W
+识别单个窗口，A 识别这个窗口挂在哪个 Activity 名下。</strong></p>
+<p>AttachInfo 里的 W 早就存在了，但这不等于 View 已经 attach。setView
+成功后先 assignParent；要到首次遍历时，AttachInfo 才会分发到整棵 View
+树。在那之前，View.getWindowToken 仍可能返回 null。</p>
+<h2 data-number="1.6" id="参数进服务器w找单窗a找归属"><span
+class="header-section-number">1.6</span>
+参数进服务器：W找单窗，A找归属</h2>
+<p>主应用窗口的空 attrs.token 通常由 parent PhoneWindow 的
+adjustLayoutParamsForSubWindow 补成 mAppToken=A。R.setView
+复制参数，先把 requestLayout 排上队，然后带着同一个 W 和 attrs 调用
+Session.addToDisplayAsUser。</p>
+<p>服务器 addWindow
+会逐项校验：会话、UID/用户、display、type、是否重复窗口、token。主应用窗口拿
+attrs.token 去查 DisplayContent.mTokenMap，必须命中一个有效的
+ActivityRecord/WindowToken；系统不会为陌生 token 自动创建
+ActivityRecord。</p>
+<p>创建 WS 之后，几个字段各记各的账：mClient 存 IWindow 身份，mSession
+存服务端会话，mToken 存归属 Token，mActivityRecord 是这个 Token 的
+ActivityRecord 视角。WMS 手里没有 D/R/PhoneWindow 的共享 Java
+对象，更没有整棵 View 树。</p>
+<p>注册关键原文：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>            <span class="co">// From now on, no exceptions or errors allowed!</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>displayContent<span class="op">.</span><span class="fu">mCurrentFocus</span> <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                displayContent<span class="op">.</span><span class="fu">mWinAddedSinceNullFocus</span><span class="op">.</span><span class="fu">add</span><span class="op">(</span>win<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>            win<span class="op">.</span><span class="fu">mSession</span><span class="op">.</span><span class="fu">onWindowAdded</span><span class="op">(</span>win<span class="op">);</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>            mWindowMap<span class="op">.</span><span class="fu">put</span><span class="op">(</span>client<span class="op">.</span><span class="fu">asBinder</span><span class="op">(),</span> win<span class="op">);</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>            win<span class="op">.</span><span class="fu">initAppOpsState</span><span class="op">();</span></span></code></pre></div>
+<p>随后 addWindowInner 经 win.mToken.addWindow 把普通顶层 WS 放进归属
+token 的窗口集合。子窗口不一样：它在 WindowState 构造期间就已经挂到
+parentWindow，WindowToken.addWindow
+对它会跳过、不重复加入。<strong>所以服务端这边，单窗索引和容器父边不是同一件事：登记不同步做，用的
+key 也不是同一个。</strong></p>
+<h2 data-number="1.7"
+id="add成功是窗口登记检查点不是最终绘制检查点"><span
+class="header-section-number">1.7</span>
+add成功是窗口登记检查点，不是最终绘制检查点</h2>
+<p>拿到 ADD_OKAY 之后，app 就持有了 InputChannel 客户端端点、初始
+frame/insets 等信息，并建立起 receiver。根 View 也成功关联到了
+R。但后面还有一串事没做完：首次遍历、同步 relayout、内容
+Surface、renderer 连接、buffer 提交和
+present，每一步都还有各自的条件。</p>
+<p>add 的返回值里，没有同步 relayout 才有的那个独立内容 SurfaceControl
+出参。服务端容器这时可能已经有图层，所以不能说“add 时毫无
+Layer”；但也不能反过来断言这个普通窗口的内容层/producer
+已经可以绘制。</p>
+<div class="diagram"
+data-caption="同一Activity主窗口的生长：本地Root、服务端登记、内容目标是不同检查点">
+<pre class="mermaid">sequenceDiagram
+    participant A as ActivityThread / Activity / PhoneWindow
+    participant G as WindowManagerImpl / Global
+    participant R as ViewRootImpl / W
+    participant S as Session / WMS
+    participant W as WindowState / Token
+    A-&gt;&gt;A: 接收activity token A&lt;br/&gt;attach/PhoneWindow/Decor内容树
+    A-&gt;&gt;G: 首次可显示分支addView(D, attrs)
+    G-&gt;&gt;G: 按type补归属token / 查重
+    G-&gt;&gt;R: 建R和W、AttachInfo&lt;br/&gt;登记mViews/mRoots/mParams
+    R-&gt;&gt;S: setView / addToDisplayAsUser(W, attrs)
+    S-&gt;&gt;W: 验证归属A、创建WS&lt;br/&gt;单窗map与容器边分别登记
+    S--&gt;&gt;R: add结果 / 初始信息 / 可选InputChannel
+    R-&gt;&gt;R: receiver与assignParent&lt;br/&gt;首次遍历才分发View attach
+    R-&gt;&gt;S: 可见遍历同步relayout
+    S--&gt;&gt;R: 原WS的内容SurfaceControl&lt;br/&gt;frames/config/insets
+    R-&gt;&gt;R: 绑定BLAST/Surface和renderer
+    Note over A,W: 有Activity/Decor、Root、WS、内容Surface&lt;br/&gt;不是一个同时完成的事件</pre>
+</div>
+<h1 data-number="2" id="主线二怎样把同一窗口在不同账本里对上"><span
+class="header-section-number">2</span>
+主线二：怎样把“同一窗口”在不同账本里对上</h1>
+<h2 data-number="2.1" id="客户端数组窗口maptoken-map与input-map"><span
+class="header-section-number">2.1</span> 客户端数组、窗口map、token
+map与input map</h2>
+<p>要找“同一个窗口”，得按各自的账本查。客户端从 D 找 R，查 Global 的本地
+View 索引；服务器从请求携带的 W 找 WS，查 mWindowMap；从 attrs.token
+找所属锚，查 DisplayContent.mTokenMap；从输入连接 token 找 WS，查
+mInputToWindowMap。Layer/SurfaceControl 则是 SF
+对象的控制引用，不能拿它代替上面任何一种 Binder 键。</p>
+<p>同一个 Session 可以复用多个 W；同一个 ActivityRecord 可以聚合多个
+WS；一个 WS 的内容下面又可以有多个图层。所以这里是一组关联，不是一个万能
+windowId，也没有全局 1:1 的对象数量公式。</p>
+<p>WMS 当前的 windowForClient(session, client) 不只查 W 对应哪个
+WS，还会验证这个 WS 是否属于发起请求的 Session。查得到 Binder
+身份，不等于会话/权限上可以随意操作。ActivityRecord.forToken
+是服务器内部把代理转回本地弱 Token 的尝试，不是让 app 跨界拿到
+ActivityRecord 实体的 API；addWindow 主线也不必经过这个辅助方法。</p>
+<div class="diagram"
+data-caption="普通窗口身份分工：Session通道、W单窗key、所属token和输入连接不能互换">
+<pre class="mermaid">flowchart TB
+    subgraph APP["客户端进程"]
+        A["Activity / PhoneWindow&lt;br/&gt;mAppToken = A"] --&gt; P["attrs.token&lt;br/&gt;按type补值"]
+        V["根View D"] --&gt; G["Global数组索引&lt;br/&gt;D / R / params"]
+        G --&gt; R["ViewRootImpl R"]
+        R --&gt; C["W / IWindow Stub&lt;br/&gt;AttachInfo.windowToken"]
+        R --&gt; Q["默认IWindowSession代理&lt;br/&gt;进程可复用"]
+        R --&gt; I["InputChannel客户端&lt;br/&gt;WindowInputEventReceiver"]
+        R --&gt; S["内容SurfaceControl引用&lt;br/&gt;BLAST / Surface"]
+    end
+    subgraph SERVER["system_server"]
+        SES["Session&lt;br/&gt;UID/PID和添加窗口集合"] --&gt; WS["WindowState WS&lt;br/&gt;mClient / mSession / mToken"]
+        MAP["mWindowMap[W]"] --&gt; WS
+        TMAP["DisplayContent.mTokenMap[A]"] --&gt; AR["ActivityRecord / WindowToken&lt;br/&gt;所属窗口集合"]
+        AR --&gt; WS
+        IMAP["mInputToWindowMap[input token]"] --&gt; WS
+        WS --&gt; AN["WindowStateAnimator&lt;br/&gt;内容层控制句柄"]
+    end
+    Q -.-&gt;|"会话Binder"| SES
+    C -.-&gt;|"单窗Binder身份"| MAP
+    P -.-&gt;|"主窗示例A"| TMAP
+    I -.-&gt;|"连接token"| IMAP
+    AN -.-&gt; L["SF内容Layer&lt;br/&gt;不是ViewRoot/WS Java对象"]
+    S -.-&gt;|"同一内容层的引用"| L</pre>
+</div>
+<p>图以主应用窗口为例。Popup 的 attrs.token 先拿父 W 去查
+mWindowMap；匿名 overlay 的所属 token 又可能恰好就是它自己的
+W。所以概念用途不同，不代表 Binder 值永远不同。</p>
+<h2 data-number="2.2"
+id="activity-token与view.getwindowtoken为何不是同一个"><span
+class="header-section-number">2.2</span> Activity
+token与View.getWindowToken为何不是同一个</h2>
+<p>A来自服务端ActivityRecord.Token，经LaunchActivityItem到Activity/PhoneWindow。W来自R构造，是这个客户端窗口的IWindow
+Binder，分发到View.AttachInfo后被View.getWindowToken返回。</p>
+<p>View.getApplicationWindowToken 名字里虽有 Application，但 panel
+场景返回的是 mPanelParentWindowToken，其他情况返回的也是自己的
+W；<strong>都不是 ActivityRecord.Token</strong>。只有结合 WindowManager
+参数 type 和补 token 的规则，才能知道这次 add 需要的是 A、父 W，还是非
+Activity 所属的 token。</p>
+<p>shareableActivityToken、window-context token
+等还各有各的角色。名字长得像 token，不等于能替主窗当授权锚。所谓“把
+token 传过去”，必须附上三件事：它从哪来、做什么用、接收方会去查哪张
+map。</p>
+<h2 data-number="2.3"
+id="dialog自己的phonewindow-app-token为空为何仍能添加"><span
+class="header-section-number">2.3</span> Dialog：自己的PhoneWindow app
+token为空为何仍能添加</h2>
+<p>Dialog(context=Activity) 从这个 Context 拿到的是 Activity 的
+WindowManagerImpl，client-side parentWindow 是 Activity 的
+PhoneWindow。Dialog.show 添加自己的 Decor 时，普通 TYPE_APPLICATION 的空
+token 可以由这个 parent 的 mAppToken=A 补齐。</p>
+<p>所以 Dialog 自己 PhoneWindow.mAppToken
+为空，和它能添加成功并不矛盾：关键是实际用的 WindowManager
+入口上下文。Dialog 新建自己的 D/R/W/WS，通常共用默认 Session 和同一个
+ActivityRecord。<strong>注意 client-side parentWindow 不等于服务端
+parentWindow</strong>；只有 sub-window type 才会在服务器成为父 WS
+下的子窗口。</p>
+<h2 data-number="2.4" id="popup子窗口归属先找父w再找父的token"><span
+class="header-section-number">2.4</span>
+Popup：子窗口归属先找父W，再找父的Token</h2>
+<p>默认PopupWindow是TYPE_APPLICATION_PANEL。showAtLocation(View)取parent的getWindowToken；showAsDropDown取anchor的getApplicationWindowToken，得到父窗口W而不是A。</p>
+<p>服务器在 mWindowMap 里用它找到 parent WS，再用 parent.mToken 给新
+child 定归属。child 在构造期间就加入了 parentWindow；token.addWindow 对
+child 直接返回，不再把它重复当作 token 的顶层 child。所以 Popup 有自己的
+W/WS 和根，但父容器关系和普通 Dialog 不一样。</p>
+<h2 data-number="2.5" id="overlay不同用途可恰好使用同一个w"><span
+class="header-section-number">2.5</span>
+Overlay：不同用途可恰好使用同一个W</h2>
+<p>当权限/type 校验允许新建 Token、而且没有已有归属或 window-context
+listener 时，服务器可以用
+<code>attrs.token != null ? attrs.token : client.asBinder()</code> 构造
+WindowToken。匿名 overlay 的 Token 值可以就是它自己的 W，同时被
+mTokenMap 和 mWindowMap
+用着——但两边对应的是不同对象、不同的索引用途。</p>
+<p>这并不意味着 IPC 会自动回写客户端那个原本为空的
+attrs.token，也不意味着 W 可以在任意窗口 type 下冒充
+ActivityRecord。WindowManagerImpl.applyTokens 和
+Window.adjustLayoutParamsForSubWindow 给空参数补值时，还有
+parent/default/context 等条件；服务器最终仍然要校验。</p>
+<h1 data-number="3" id="主线三注册以后surface输入与反向更新怎么串"><span
+class="header-section-number">3</span>
+主线三：注册以后，Surface、输入与反向更新怎么串</h1>
+<h2 data-number="3.1"
+id="relayout找到原ws交的是内容层不是整个窗口对象"><span
+class="header-section-number">3.1</span>
+relayout找到原WS，交的是内容层，不是整个窗口对象</h2>
+<p>可见窗口的首次遍历通常会同步 relayout：带上原来的 W 和
+Session，找到原来那个 WS；不是每次请求都 new 一个
+WindowState。服务器按需要经 createSurfaceControl/createSurfaceLocked
+建立内容 BLAST layer，再把控制引用写进 outSurfaceControl。</p>
+<p>这里要分三层：WindowState 继承的 mSurfaceControl 是窗口
+container；WindowStateAnimator.mSurfaceControl 是内容 BLAST layer，它的
+parent 是 window container；动画 leash
+又可以插在其他控制节点之间。客户端 VRI.mSurfaceControl
+接的是<strong>内容层引用</strong>，不是服务端 container 的 Java
+对象。</p>
+<p>当前的 WindowStateAnimator 直接持有内容句柄；仓库里不存在独立的
+WindowSurfaceController 承载类。历史 callsite
+字符串不能证明这个类现在还存在。</p>
+<p>WMS输出内容控制引用的原文：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>surfaceControl <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>            winAnimator<span class="op">.</span><span class="fu">getSurfaceControl</span><span class="op">(</span>outSurfaceControl<span class="op">);</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>            ProtoLog<span class="op">.</span><span class="fu">i</span><span class="op">(</span>WM_SHOW_TRANSACTIONS<span class="op">,</span> <span class="st">&quot;OUT SURFACE %s: copied&quot;</span><span class="op">,</span> outSurfaceControl<span class="op">);</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>            <span class="co">// For some reason there isn&#39;t a surface.  Clear the</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>            <span class="co">// caller&#39;s object so they see the same state.</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>            ProtoLog<span class="op">.</span><span class="fu">w</span><span class="op">(</span>WM_ERROR<span class="op">,</span> <span class="st">&quot;Failed to create surface control for %s&quot;</span><span class="op">,</span> win<span class="op">);</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            outSurfaceControl<span class="op">.</span><span class="fu">release</span><span class="op">();</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>getSurfaceControl 内部 copyFrom 的是同一个控制身份：不复制出新
+Layer，也不会把句柄降级成“只能写 buffer
+的只读钥匙”。客户端可以在允许的范围内做控制；真正的隔离靠窗口权限、受控结构和事务校验来约束。</p>
+<h2 data-number="3.2" id="blast与surface在客户端建立绘制目标"><span
+class="header-section-number">3.2</span>
+BLAST与Surface在客户端建立绘制目标</h2>
+<p>updateBlastSurfaceIfNeeded
+面对同一个内容控制时，只更新队列的目标/尺寸/格式；内容控制换了，就销毁旧
+BLAST、建立新队列。createSurfaceWithHandle 返回
+Surface，mSurface.transferFrom 把 native producer 绑定到 VRI
+长期持有的那个 Java 包装上；硬件 renderer 随后
+initialize/updateSurface，并关联内容控制和队列。</p>
+<p>这里的 Java/native BLAST 都在 app（或内容拥有者）进程里，没有搬进 SF
+内部。三个名字也不能混用：SurfaceControl 是图层的控制引用，Surface 是
+producer 的绘制目标，buffer 是一次产生的内容。</p>
+<p>buffer 生产、BLAST 事务提交、SurfaceSyncGroup 就绪、finishDrawing
+报告和 SF present，又是几个不同的里程碑。报告仍以原 W 找原 WS；seq
+有请求/状态/输入/buffer 等好几套语义，不是所有数字都是同一帧的 ACK。</p>
+<h2 data-number="3.3" id="输入客户端fd与服务器token-map各自有用途"><span
+class="header-section-number">3.3</span> 输入：客户端fd与服务器token
+map各自有用途</h2>
+<p>WindowState.openInputChannel 从 native 的 createInputChannel 拿到
+client 端，copy 给 Binder 出参之后就把临时引用 dispose 掉；server 端由
+InputDispatcher 的 Connection 保存。WindowState 长期保留的是
+mInputChannelToken：用它登记 mInputToWindowMap 并写入
+InputWindowHandle，而不是保留完整的 Java mInputChannel。</p>
+<p>客户端 receiver 持有返回的 client channel，并挂到 Root 的 Looper
+上。InputMonitor
+填输入窗口信息时，也是分别用两个值：token=mInputChannelToken 和
+windowToken=mClient.asBinder()；两者不是同一个连接 token
+换了个名字。</p>
+<p>dispose 掉服务器的临时 client 引用，不会撤销 server 端的
+Connection。反过来，正常退出时必须先让 server 注销，再关 app 的 receiver
+端，避免被当成 broken channel。</p>
+<p>普通的 focus 通知走 FocusResolver/InputDispatcher 的 focus event，经
+InputChannel 到 WindowInputEventReceiver.onFocusEvent，再经
+VRI.windowFocusChanged/Handler/handleWindowFocusChanged
+处理。<strong>当前 IWindow 接口里没有 windowFocusChanged，不能套用旧的 W
+Binder 焦点回调</strong>；WindowFocus 和 View 树内部 focused 的 View
+也不是一一对应。</p>
+<h2 data-number="3.4" id="resizeinsets运输按进程最后定位按w"><span
+class="header-section-number">3.4</span>
+resize/insets：运输按进程，最后定位按W</h2>
+<p>WindowState.reportResized 把 layout/config/insets
+和同步要求汇总打包，通过 getProcess().scheduleClientTransactionItem 创建
+WindowStateResizeItem(mClient,…)；控制权变化则对应
+WindowStateInsetsControlChangeItem。并不存在“每种状态都独立一个
+InsetsChangedItem”的通用结构，insets state 也是随 resize/relayout
+一起交付的。</p>
+<p>WindowProcessController.mThread 是进程级的 IApplicationThread，经
+ClientLifecycleManager/ClientTransaction 运到 ActivityThread 的
+EXECUTE_TRANSACTION。外层的运输按进程走，item 里的 IWindow
+才负责选到单个窗口；一个进程开三扇窗，也不会因此有三个
+ActivityThread。</p>
+<p>item 把 WMS 持有的 mClient Binder 写回 owner 进程，再用
+IWindow.Stub.asInterface 转回来；通常恢复出的就是原来那个本地 W。所以
+WindowStateResizeItem.execute 里调用
+window.resized，应该是<strong>进程内调用</strong>，不必再走一次“WMS 直接
+Binder 到 W”。</p>
+<p>原文：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">execute</span><span class="op">(</span><span class="at">@NonNull</span> ClientTransactionHandler client<span class="op">,</span> <span class="at">@NonNull</span> IWindow window<span class="op">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">@NonNull</span> PendingTransactionActions pendingActions<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        Trace<span class="op">.</span><span class="fu">traceBegin</span><span class="op">(</span>Trace<span class="op">.</span><span class="fu">TRACE_TAG_WINDOW_MANAGER</span><span class="op">,</span> <span class="st">&quot;windowResized&quot;</span><span class="op">);</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            window<span class="op">.</span><span class="fu">resized</span><span class="op">(</span>mLayout<span class="op">,</span> mReportDraw<span class="op">,</span> mForceLayout<span class="op">,</span> mDisplayId<span class="op">,</span> mSyncWithBuffers<span class="op">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>                    mDragResizing<span class="op">);</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RemoteException</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>            <span class="co">// Should be a local call.</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>            <span class="co">// An exception could happen if the process is restarted. It is safe to ignore since</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>            <span class="co">// the window should no longer exist.</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            Log<span class="op">.</span><span class="fu">w</span><span class="op">(</span>TAG<span class="op">,</span> <span class="st">&quot;The original window no longer exists in the new process&quot;</span><span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        Trace<span class="op">.</span><span class="fu">traceEnd</span><span class="op">(</span>Trace<span class="op">.</span><span class="fu">TRACE_TAG_WINDOW_MANAGER</span><span class="op">);</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>W 弱引用 R，并用 TransactionListener 标记 item 的来源；只有来源与
+Root Looper 两个条件都符合，才直接
+handleResized/handleInsetsControlChanged，否则发消息到 R 自己的
+Handler。不能把“窗口事务已经在 ActivityThread 执行”推成“所有 ViewRoot
+都在这个 Looper 上”。</p>
+<p>showInsets/hideInsets 等仍然有 mClient 直接调用；<strong>这里只讲现代
+resize/control 主链，不能推广成所有回调都走
+ClientTransaction</strong>。frame/insets 的源裁决、客户端状态更新、View
+布局和实际呈现，也不是同时完成的。</p>
+<div class="diagram"
+data-caption="反向更新按IApplicationThread运输、W本地定位；输入焦点是独立通道">
+<pre class="mermaid">sequenceDiagram
+    participant W as WindowState / WMS
+    participant P as WindowProcessController / ClientLifecycleManager
+    participant A as app ActivityThread
+    participant R as app W / ViewRootImpl
+    participant I as InputDispatcher / InputChannel
+    W-&gt;&gt;P: reportResized / 控制变化&lt;br/&gt;item携单窗mClient身份
+    P-&gt;&gt;A: 按进程调度ClientTransaction
+    A-&gt;&gt;R: item恢复owner本地W&lt;br/&gt;execute调用resized等
+    R-&gt;&gt;R: 按来源/Looper直接处理&lt;br/&gt;或转Root Handler
+    R-&gt;&gt;R: 更新frames/insets/config&lt;br/&gt;按需layout/draw
+    opt 普通窗口焦点变化
+        I-&gt;&gt;R: focus event经InputChannel&lt;br/&gt;onFocusEvent → windowFocusChanged
+        R-&gt;&gt;R: Handler分发窗口焦点
+    end
+    Note over W,R: 不是服务端直接修改Java View&lt;br/&gt;也不是所有回调统一走W Binder</pre>
+</div>
+<h1 data-number="4" id="退出与复用哪些对象先消失哪些可以暂存"><span
+class="header-section-number">4</span>
+退出与复用：哪些对象先消失，哪些可以暂存</h1>
+<h2 data-number="4.1"
+id="remove请求本地detach服务端最终撤账是三个边界"><span
+class="header-section-number">4.1</span>
+remove请求、本地detach、服务端最终撤账是三个边界</h2>
+<p>Global.removeView 按 D 找到 R 并让它 die。非 immediate、或正处于
+traversal 时，会发 MSG_DIE 延后处理；本地数组和 mDyingViews
+里因此可能暂存到 doRemoveView 才清。View 的 parent 已清、或已进入
+dying，既不等价于它还活跃，也不自动等价于泄漏。</p>
+<p>doDie/detach 清掉 View、renderer、Surface/BLAST 和队列，再调用
+Session.remove(W binder)，<strong>之后才 dispose 输入
+receiver</strong>。服务端的顺序是：removeClientToken 先经
+windowForClient 验证 W 和 Session，removeIfPossible
+先注销输入连接；退出动画允许时设置 removeOnExit，把 WS 和 surface
+先保下来。</p>
+<p>最终要等 removeImmediately 和 postWindowRemoveCleanupLocked，才撤掉
+mWindowMap 里的 W key，清容器/内容等。Session.remove
+返回了，也不保证退出动画和 SF 状态同步消失；删掉单个 WS，更不等同于
+ActivityRecord/Task/进程同时销毁。</p>
+<p>当前版本的进程失联清理，由 Session.binderDied 遍历 mAddedWindows
+等推进；不能照旧源码硬加一条“每个 W 都持独立
+DeathRecipient”的实现链。异常死亡和正常 remove
+分支，走的也不是同一套时序。</p>
+<h2 data-number="4.2" id="配置重建不必新建所有窗口对象"><span
+class="header-section-number">4.2</span>
+配置重建不必新建所有窗口对象</h2>
+<p>ActivityThread 的 preserve-window 路径可以暂存旧 Window，新
+PhoneWindow 复用 Decor 和属性 token；resume 时设置 windowAdded 并
+notifyChildRebuilt，跳过新的 addView。所以新的 Activity/PhoneWindow
+不一定产生新的 R、W 或 WS。反过来，退出/starting/replacement
+的暂存也可能让服务端某一时刻的窗口数比活跃 Activity 多。</p>
+<p>是否复用必须看实际relaunch条件，不能从生命周期回调次数推算WindowState数量。本文只解释对象关联边界，完整恢复策略见启动和AMS组件专篇。</p>
+<h2 data-number="4.3" id="把数量问题放回正确粒度"><span
+class="header-section-number">4.3</span> 把数量问题放回正确粒度</h2>
+<p>同一个 Activity 的主窗口、普通 Dialog 和默认 Popup，在正常普通 add
+路径下可以各有自己的根和 WS，但不会因此创建三个 ActivityRecord；Popup 和
+Dialog 的父容器关系还不一样。多个普通 View 不会各有
+WindowState；SurfaceView 倒是可以在同一个 Root 下面增加多层/队列。</p>
+<p>SCVH 有自己的 windowless Root 和本地 State，还可以有 embedded
+输入记录，不走普通 addWindow 新建 WS；TaskView 重挂已有 Task
+图层，不会改目标应用窗口的对象
+owner——目标应用启动时才按自己的正常生命周期建窗口；native 图层可以没有
+Java Root。<strong>所以数量要分别统计，不要建立全局的
+ViewRoot:WindowState:Layer 比例。</strong></p>
+<p>上面是执行主线。下方原理、对象表、首帧/销毁步骤与问答作为查阅补充；读代码时始终先确定“这个身份属于哪一粒度、在哪个进程、查哪份索引”。</p>
+<h1 data-number="5" id="第一性原理拆解窗口的双份世界"><span
+class="header-section-number">5</span> 🧱
+第一性原理拆解：窗口的双份世界</h1>
+<h2 data-number="5.1" id="一句话定义"><span
+class="header-section-number">5.1</span> 一句话定义</h2>
+<blockquote>
+<p>一个普通 WMS 管理的 View 窗口有<strong>两份账</strong>：客户端
+<strong>ViewRootImpl</strong> 管 View 树与遍历，服务端
+<strong>WindowState</strong>
+管窗口容器、frame、可见性和图层状态。<strong>IWindow</strong>（<code>ViewRootImpl.W</code>）标识这个客户端窗口，<strong>Session</strong>
+是通常按进程复用的请求接口；<strong>attrs.token</strong> 则按窗口 type
+表示所属 Activity/WindowToken 或父窗口，不能统称 activity 身份。两侧靠
+Binder 身份关联，而不是持有对方的 Java 对象。</p>
+</blockquote>
+<h2 data-number="5.2" id="它解决什么问题"><span
+class="header-section-number">5.2</span> 它解决什么问题？</h2>
+<p>延续 04 篇的核心矛盾（沙箱 vs
+全局记账），窗口层的特有矛盾是：<strong>画图的人在 app
+进程，裁决画面的人在
+system_server，双方必须对「同一个窗口」各持一份随时同步的账</strong>。没有这套对应关系时的替代做法和代价：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>替代做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>app 自管窗口层级/焦点</td>
+<td>任意 app 盖一层「假银行界面」窃取输入；Z 序、遮挡、分屏全部失控</td>
+</tr>
+<tr>
+<td>服务端直接操作 View 树</td>
+<td>不可能：View 对象无法跨进程，UI 体系只能住在 app 进程</td>
+</tr>
+<tr>
+<td>每次交互全量传窗口状态</td>
+<td>Binder 流量爆炸；服务端也没有渠道主动通知
+app（resize、焦点变化）</td>
+</tr>
+<tr>
+<td>允许 app 无边界地控制全局图层</td>
+<td>若没有权限与受控父子结构，app
+就能任意遮盖别的窗口；实际允许创建自己的子图层不等于允许控制全局</td>
+</tr>
+</tbody>
+</table>
+<p>所以系统给出的解是「<strong>双份世界 + Binder 身份 +
+管理权分离</strong>」：app 持 View 树和绘制资源，WMS
+裁决受它管理的窗口层级、尺寸与焦点，SurfaceFlinger 合成图层。<strong>SF
+不只接受 WMS 创建的 Layer</strong>：SurfaceView、windowless 内容和
+native 客户端也能创建图层；受控的父子关系与权限边界才是隔离机制，不能把
+SurfaceControl 副本理解成“只能写 buffer 的只读钥匙”。</p>
+<h2 data-number="5.3" id="基本事实first-principles"><span
+class="header-section-number">5.3</span> 基本事实（First
+Principles）</h2>
+<ol type="1">
+<li><strong>View 对象不跨进程</strong>：View 树、Canvas
+和遍历在拥有它们的进程内；跨界传的是 Binder、属性/配置、SurfaceControl
+句柄、buffer、InputChannel 等，而不是 Java View 引用。</li>
+<li><strong>system_server 内部可直接协作</strong>：AMS、ATMS、WMS、IMS
+的内部链路常用直接函数或 LocalService 调用；对 app 与 SurfaceFlinger
+的边界才需要 IPC，不能把它们画成四个互相跨进程的服务。</li>
+<li><strong>Binder 是可跨界保持的身份，不是跨进程 Java
+引用相等</strong>：WMS 在本进程以收到的 <code>client.asBinder()</code>
+索引 <code>mWindowMap</code>（→ <code>WindowState</code>），以 token
+索引 <code>DisplayContent.mTokenMap</code>（→
+<code>WindowToken</code>）。内核保持同一 Binder
+实体的身份，各进程持有的代理/实体对象并非同一个 Java 对象。</li>
+<li><strong>会话、activity、窗口是不同粒度</strong>：<code>Session</code>
+复用请求与调用方身份，但不等于
+<code>WindowProcessController</code>；<code>ActivityRecord extends WindowToken</code>；普通
+View 窗口以 <code>ViewRootImpl.W</code> 关联
+<code>WindowState</code>（不是 <code>ViewState</code>）。一个 activity
+可挂多个窗口，子窗口另有父 <code>WindowState</code>。</li>
+<li><strong>frame 与绘制目标需要收敛</strong>：WMS 把
+frames/配置通过注册结果、同步 relayout 或 resize
+事务传给客户端；客户端也可用 <code>WindowLayout.computeFrames</code>
+做已知状态下的本地计算。普通窗口的内容 SurfaceControl 由
+<code>createSurfaceLocked</code> 创建并传句柄，app 绑定
+BLASTBufferQueue；这不代表整个窗口只能有一个 Layer。</li>
+</ol>
+<h2 data-number="5.4" id="从零重建"><span
+class="header-section-number">5.4</span> 从零重建</h2>
+<p>如果你是设计者，从这 5 条事实倒推：</p>
+<ol type="1">
+<li><strong>跨进程要「身份证」→ 用 Binder
+关联对象</strong>。身份不等于权限：仍须校验 UID/PID、窗口 type、display
+访问权与 token 是否有效。</li>
+<li><strong>三层粒度缺一不可</strong>：默认进程级复用
+<code>Session</code>；按 activity 管窗口的锚是
+<code>ActivityRecord</code>（也是
+<code>WindowToken</code>）；普通单窗口的账是
+<code>WindowState</code>。会话复用不能省掉每次请求的权限与归属校验。</li>
+<li><strong>服务端要能主动通知</strong> →
+<code>WindowState.mClient</code> 保存客户端 <code>W</code>
+的身份。Android 16 普通窗口的 resize/insets 主链通过
+<code>WindowState*TransactionItem</code> 经进程事务送达，app 再本地调用
+<code>W</code>；窗口焦点则走 InputChannel 的 focus event，不能都画成 WMS
+直接 Binder 调 <code>W</code>。</li>
+<li><strong>WMS 要管理自己的窗口图层</strong> → 普通窗口 relayout 通过
+<code>WindowStateAnimator.createSurfaceLocked</code> 建内容图层，传
+SurfaceControl 句柄；子内容也可由 app 建，再受控地挂到窗口下。</li>
+<li><strong>需要时报告绘制与同步批次</strong> →
+首次绘制、系统请求重绘或同步条件下调用
+<code>finishDrawing</code>。<code>seqId</code>
+用来判定报告/缓冲是否满足当前请求，不是每帧 ACK，也不是通用幂等键；过期
+buffer 可能被丢弃。</li>
+<li><strong>交付输入通道客户端端点</strong> → dispatcher 保留 server
+端，WMS 把 client 端复制到 Binder 出参后 dispose 自己的临时引用；app
+receiver 持客户端 fd，服务端连接仍在。</li>
+</ol>
+<h1 data-number="6" id="费曼讲解窗口的双份世界"><span
+class="header-section-number">6</span> 🎓 费曼讲解：窗口的双份世界</h1>
+<h2 data-number="6.1" id="生活类比"><span
+class="header-section-number">6.1</span> 生活类比</h2>
+<blockquote>
+<p>把 system_server 想成一家<strong>连锁品牌的总部</strong>，每个 app
+进程是一家<strong>驻外办事处</strong>： - <strong>WindowState
+是总部的档案卡</strong>：这个窗口在几楼（Z
+序）、工位多大（frame）、有没有射灯（焦点）、展位押金（SurfaceControl）——法律事实全在总部。
+- <strong>ViewRootImpl
+是办事处里真正干活的经理</strong>：他手下管着整个装修队（View
+树），量尺寸、摆家具、画效果图，全部在本地完成，总部看不见也看不懂。 -
+<strong>Session
+是办事处与总部的专线电话</strong>：普通窗口复用默认专线；windowless
+还有自己的本地受理员，不能说全公司永远只有一条线。 -
+<strong><code>W</code>（IWindow）是档案卡上的回信地址</strong>：现代
+resize/insets 先由进程事务送到办事处，再按 W
+地址本地处理；焦点通知另走输入专线。 - <strong>token
+是工牌或父房间号</strong>：主应用窗口使用 ActivityRecord
+工牌，子窗口拿父 IWindow 的房间号；非应用窗口按 type 和许可用
+WindowToken，不能把几种号码混用。 - <strong>SurfaceControl
+是总部分配的展位</strong>：展位编号（图层
+handle）在总部名下，总部把展位<strong>钥匙的复印件</strong>（SurfaceControl
+副本）给你，你往展位里铺内容（buffer），商场物业（SurfaceFlinger）每帧统一巡场合成。</p>
+</blockquote>
+<div class="callout warn">
+<p><strong>类比局限</strong>：现实里「干活的」和「档案」会自然同步，Android
+里<strong>不会</strong>——服务端先改账（07
+篇：<code>setState(RESUMED)</code> 先于 app 收到
+ResumeActivityItem），客户端先画完再回执；两边短暂不一致是常态，靠
+seqId、frame hint、Transition 收敛。另外商场巡场（SF
+合成）有自己的节拍（vsync），你铺完内容不会立刻被看见，要等下一次巡场。</p>
+</div>
+<h2 data-number="6.2" id="通俗解释"><span
+class="header-section-number">6.2</span> 通俗解释</h2>
+<p>按时间顺序口语化过一遍「activity 已建好账、进程已 fork 出来（04
+篇）之后，窗口怎么长出来、怎么画第一帧」：</p>
+<ol type="1">
+<li><strong>拿到剧本</strong>。app 主线程收到
+<code>ClientTransaction</code>，里面有个
+<code>LaunchActivityItem</code>，它的字段 <code>mActivityToken</code>
+就是从 system_server 带回来的工牌（Binder
+代理）。<code>LaunchActivityItem.execute</code>
+以mActivityToken构造ActivityClientRecord，再调用handleLaunchActivity；后续ActivityThread.performLaunchActivity使用已有r.token，通过activity.attach(…,
+r.token, …)传给Activity。</li>
+<li><strong>造房本</strong>。<code>Activity.attach</code> 建
+<code>PhoneWindow</code> 并
+<code>setWindowManager(..., mToken, ...)</code>，先把 activity token
+保存为 <code>Window.mAppToken</code>；addView 时
+<code>adjustLayoutParamsForSubWindow</code> 按 type 补到
+<code>LayoutParams.token</code>。此刻通常还没有这个 Activity
+的客户端主窗口；服务端 ActivityRecord 和可能的 starting window
+是另一回事。</li>
+<li><strong>resume 后按条件挂主窗口</strong>。首次显示时
+<code>handleResumeActivity</code> 拿 <code>DecorView</code> 调
+<code>wm.addView(decor, l)</code>，创建
+<code>ViewRootImpl</code>。已添加的窗口再次 resume
+不会再建一份；“onResume 是任何窗口的唯一创建点”也不成立。</li>
+<li><strong>登记注册</strong>。<code>setView</code> 先
+<code>requestLayout()</code>，再携 W 和 attrs 调
+<code>addToDisplayAsUser</code>。主应用窗口的 token 解析到
+ActivityRecord，新 WindowState 登记进
+<code>mWindowMap</code>；需要输入通道时返回 client
+端。子窗口和非应用窗口用不同 token 规则。</li>
+<li><strong>等节拍、要绘制目标</strong>。首次可见遍历通常同步
+relayout，WMS 创建内容 SurfaceControl 并回
+frames、配置、insets；客户端把句柄接入
+BLASTBufferQueue。稳态满足本地计算/同步序号等条件时可改走
+<code>relayoutAsync</code>，不是每帧往返要画布。</li>
+<li><strong>铺第一块内容</strong>。app measure/layout，主线程
+<code>ThreadedRenderer.draw</code> 录制 DisplayList，RenderThread 渲染
+buffer，由 BLASTBufferQueue 提交到 SF。</li>
+<li><strong>按同步要求交报告</strong>。<code>reportDrawFinished</code> →
+<code>finishDrawing(W, transaction, seqId)</code> 是 oneway
+绘制报告；若处于
+Transition/BLASTSync，服务端还要等待组内条件、合并事务。它不等于“此刻已经显示”，也不独自保证旧画面马上撤。</li>
+<li><strong>此后进入稳态</strong>。invalidate 通常只重复「vsync → 画 →
+送 buffer」，不必 relayout 或 finishDrawing；resize/insets
+通过窗口事务更新客户端，focus event 通过输入通道到
+<code>WindowInputEventReceiver.onFocusEvent</code>。</li>
+</ol>
+<h2 data-number="6.3" id="难点标记"><span
+class="header-section-number">6.3</span> 🔴 难点标记</h2>
+<ol type="1">
+<li><strong>「窗口」这个词在两边指的不是同一类东西</strong>：app
+说窗口常指 PhoneWindow/DecorView（一个 View 树），WMS 说窗口指
+WindowState（一个记账节点）。<strong>PhoneWindow
+在服务端没有任何镜像</strong>——服务端只知道
+<code>LayoutParams</code>（一份可序列化的属性表）和 frame/surface，对
+View
+树一无所知。难点本质：<strong>两份账的信息集合刻意不同</strong>，重叠部分只有
+frame、可见性、insets 这些「裁决所需的最小集」。</li>
+<li><strong>Binder
+身份必须带上语义，极易混淆</strong>：Session（请求接口）、IWindow（客户端窗口）、attrs.token（按
+type 指所属 token 或父 IWindow）、InputChannel
+token（输入连接）。同一个“token”单词不代表同一对象。</li>
+<li><strong>relayout 有同步与异步分支</strong>：同步路径申请并收回
+frames/SurfaceControl；<code>relayoutAsync</code> 是 oneway、无 out
+结果，利用客户端已知状态减少往返。<code>finishDrawing</code>
+又是独立的绘制/同步状态报告（oneway），不是 relayout
+的同步返回，也不是上屏确认。</li>
+</ol>
+<h1 data-number="7" id="架构设计窗口双份世界的对象对照"><span
+class="header-section-number">7</span> 🏗️
+架构设计：窗口双份世界的对象对照</h1>
+<h2 data-number="7.1" id="组成与职责"><span
+class="header-section-number">7.1</span> 组成与职责</h2>
+<h3 data-number="7.1.1" id="app-进程侧画图的人"><span
+class="header-section-number">7.1.1</span> app 进程侧（画图的人）</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+<th>关键字段/方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityThread</code></td>
+<td>进程入口；按 ClientTransaction 执行生命周期</td>
+<td><code>performLaunchActivity</code>（<code>activity.attach</code>）、<code>handleResumeActivity</code></td>
+</tr>
+<tr>
+<td><code>ActivityClientRecord</code></td>
+<td>一个 activity 在 app 侧的账</td>
+<td><code>token</code>（工牌的代理）</td>
+</tr>
+<tr>
+<td><code>Activity</code> / <code>PhoneWindow</code> /
+<code>DecorView</code></td>
+<td>窗口的「内容」资格与 View 树</td>
+<td><code>attach</code>、<code>mWindow = new PhoneWindow</code>、<code>Window.setWindowManager</code></td>
+</tr>
+<tr>
+<td><code>WindowManagerGlobal</code></td>
+<td>进程级窗口管理入口（单例）</td>
+<td><code>getWindowSession</code>（开专线）、<code>addView</code>、<code>removeView</code></td>
+</tr>
+<tr>
+<td><code>ViewRootImpl</code></td>
+<td><strong>窗口在 app 侧的根</strong>：traversals 总指挥 + Binder
+客户端</td>
+<td><code>mWindow</code>（W）、<code>mWindowSession</code>、<code>mChoreographer</code>、<code>mWinFrame</code>、<code>mSurfaceControl</code>、<code>mBlastBufferQueue</code>、<code>setView</code>、<code>scheduleTraversals</code>、<code>performTraversals</code>、<code>relayoutWindow</code>、<code>reportDrawFinished</code>、<code>die</code></td>
+</tr>
+<tr>
+<td><code>ViewRootImpl.W</code></td>
+<td>IWindow 的 Stub：服务端反向回调的落点</td>
+<td><code>static class W extends IWindow.Stub</code></td>
+</tr>
+<tr>
+<td><code>BLASTBufferQueue</code></td>
+<td>buffer 队列 + 提交事务（native，住 app 进程）</td>
+<td><code>update</code>、<code>createSurfaceWithHandle</code></td>
+</tr>
+<tr>
+<td><code>ThreadedRenderer</code> / RenderThread</td>
+<td>硬件渲染：DisplayList 录制与 GPU 绘制</td>
+<td><code>draw</code>、<code>syncAndDrawFrame</code></td>
+</tr>
+<tr>
+<td><code>Choreographer</code></td>
+<td>帧节拍器（vsync 驱动）</td>
+<td><code>FrameDisplayEventReceiver</code>、<code>postCallback</code></td>
+</tr>
+<tr>
+<td><code>WindowInputEventReceiver</code></td>
+<td>从 InputChannel 读输入事件</td>
+<td>构造于 <code>setView</code> 成功后</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="7.1.2" id="system_server-侧记账的人"><span
+class="header-section-number">7.1.2</span> system_server
+侧（记账的人）</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>归属</th>
+<th>职责</th>
+<th>关键字段/方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ProcessRecord</code></td>
+<td>AMS</td>
+<td>进程的账：uid/pid/组件列表</td>
+<td>构造时 <code>new WindowProcessController</code></td>
+</tr>
+<tr>
+<td><code>WindowProcessController</code></td>
+<td>ATMS/WMS 视角</td>
+<td>进程在窗口世界的<strong>镜像</strong>：调度优先级、进程死了要撤哪些窗口</td>
+<td><code>setPid</code>、被 <code>ActivityRecord.setProcess</code>
+引用</td>
+</tr>
+<tr>
+<td><code>ActivityRecord</code></td>
+<td>ATMS</td>
+<td>activity 的账，<strong>本身 extends WindowToken</strong></td>
+<td>构造
+<code>super(..., new Token(), TYPE_APPLICATION, ...)</code>、<code>setProcess</code>、<code>forToken</code></td>
+</tr>
+<tr>
+<td><code>Task</code> / <code>TaskFragment</code></td>
+<td>ATMS</td>
+<td>容器树（07 篇）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Session</code></td>
+<td>WMS</td>
+<td>进程级会话实体：权限、mUid/mPid/mPackageName</td>
+<td><code>addToDisplayAsUser</code>、<code>relayout</code>、<code>finishDrawing</code>、<code>remove</code></td>
+</tr>
+<tr>
+<td><code>WindowState</code></td>
+<td>WMS</td>
+<td><strong>窗口的服务端账</strong>：Z 序、frame、可见性、焦点</td>
+<td><code>mClient</code>（IWindow
+代理）、<code>openInputChannel</code>、<code>finishDrawing</code></td>
+</tr>
+<tr>
+<td><code>WindowStateAnimator</code></td>
+<td>WMS</td>
+<td>持内容 SurfaceControl、绘制状态与窗口动画；此基线不再以独立
+WindowSurfaceController 类承载</td>
+<td><code>createSurfaceLocked</code>、<code>mSurfaceControl</code></td>
+</tr>
+<tr>
+<td><code>WindowToken</code></td>
+<td>WMS</td>
+<td>token → 窗口集合的锚；<code>DisplayContent.mTokenMap</code>
+索引</td>
+<td><code>WindowToken.Builder</code></td>
+</tr>
+<tr>
+<td><code>WindowManagerService</code></td>
+<td>WMS</td>
+<td>总账本与裁决</td>
+<td><code>openSession</code>、<code>addWindow</code>、<code>relayoutWindow</code>、<code>finishDrawingWindow</code>、<code>mWindowMap</code></td>
+</tr>
+<tr>
+<td>native <code>InputManager</code> / InputDispatcher</td>
+<td>WMS 进程内</td>
+<td>输入事件的分发</td>
+<td><code>createInputChannel</code></td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="7.1.3" id="surfaceflinger-进程合成的人"><span
+class="header-section-number">7.1.3</span> SurfaceFlinger
+进程（合成的人）</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Layer</code> / 图层快照</td>
+<td>SF 合成侧的图层状态与前端快照；窗口可以对应多个图层，细节见 <a
+href="09_Android_Layer_概念.html">09 Layer</a></td>
+</tr>
+<tr>
+<td>buffer 事务与 Layer 状态</td>
+<td>接收 app 侧 BLASTBufferQueue 送来的事务；BLASTBufferQueue
+不因列在此表就变成 SF 内部窗口对象</td>
+</tr>
+<tr>
+<td>EventThread</td>
+<td>vsync 事件广播源，Choreographer 直接向它订阅</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="7.2" id="对象关联表普通窗口的局部对应本篇核心"><span
+class="header-section-number">7.2</span>
+对象关联表（普通窗口的局部对应，本篇核心）</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>粒度</th>
+<th>app 进程</th>
+<th>system_server</th>
+<th>跨界关联身份（不表示 Java 引用相等）</th>
+<th>SF 进程</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>进程</strong></td>
+<td>ActivityThread及其ApplicationThread（IApplicationThread.Stub），不是ActivityThread本体继承Stub</td>
+<td>ProcessRecord及WindowProcessController，持应用线程接口</td>
+<td>IApplicationThread Binder：按进程运输生命周期/窗口事务</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>会话</strong></td>
+<td>WindowManagerGlobal.sWindowSession默认缓存代理，多Root可复用</td>
+<td>每次openSession可有独立Session，持UID/PID等会话信息</td>
+<td>IWindowSession Binder；不等单窗W或WPC</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>activity</strong></td>
+<td><code>Activity</code> +
+<code>ActivityClientRecord.token</code>（代理）</td>
+<td><code>ActivityRecord</code>（extends WindowToken；Token
+持弱引用）</td>
+<td>activity token；<code>forToken</code> 仅在服务端尝试转为本地
+Token，无效类型/已回收返回 null</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>窗口</strong></td>
+<td>普通窗口的 <code>ViewRootImpl</code> + <code>W</code>；根 View
+不一定是 DecorView，也不一定有 PhoneWindow</td>
+<td><code>WindowState</code>（+ WindowStateAnimator 持内容
+surface）</td>
+<td><code>W</code> 的 binder：<code>mWindowMap</code> 的
+key、<code>WindowState.mClient</code> 的身份</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>绘制目标</strong></td>
+<td>SurfaceControl 句柄 + BLASTBufferQueue + Surface；硬件路径有
+ThreadedRenderer</td>
+<td>服务端创建普通窗口内容 surface，并管理容器/leash 等其他图层</td>
+<td>句柄引用同一 SF 对象，handle 与数值 layer ID 不应混为一个概念</td>
+<td>内容 Layer 及可能的容器/子 Layer</td>
+</tr>
+<tr>
+<td><strong>输入</strong></td>
+<td><code>InputChannel</code> 副本 +
+<code>WindowInputEventReceiver</code></td>
+<td><code>WindowState.mInputChannelToken</code> → native
+InputDispatcher（<code>WMS.mInputToWindowMap</code>）</td>
+<td>InputChannel 的 token</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>节拍</strong></td>
+<td><code>Choreographer</code>（<code>FrameDisplayEventReceiver</code>）</td>
+<td>—（WMS 不经手）</td>
+<td>DisplayEventReceiver 直连 SF EventThread</td>
+<td>EventThread（vsync 源）</td>
+</tr>
+</tbody>
+</table>
+<div class="callout ok">
+<p><strong>记忆锚点</strong>：普通窗口以 <strong>IWindow</strong> 对
+<code>mWindowMap</code>，以所属 <strong>WindowToken</strong>
+对容器集合，以 <strong>InputChannel token</strong>
+对输入连接，通常共用默认 Session。窗口 IPC 同时有 app↔︎system_server
+与客户端↔︎SF
+两个边界。<strong>反例</strong>：<code>SurfaceControlViewHost</code>
+使用 <code>WindowlessWindowManager</code> 创建
+ViewRootImpl，其窗口在本地 <code>mStateForWindow</code> 记账，输入可由
+WMS 的 embedded-window 机制授予，未走普通 <code>addWindow</code> 新建
+WindowState；SurfaceView 在同一 ViewRootImpl
+下另建内容/背景等图层，不新增普通 WindowState。故
+ViewRootImpl、WindowState、Layer 数量不能全局按 1:1:1 数。</p>
+</div>
+<h2 data-number="7.3" id="结构图"><span
+class="header-section-number">7.3</span> 结构图</h2>
+<div class="diagram"
+data-caption="普通 WMS View 窗口：对象关联与进程边界">
+<pre class="mermaid">flowchart LR
+  subgraph APP["app 进程（画图的人）"]
+    AT["ActivityThread&lt;br/&gt;持ApplicationThread Stub"]
+    ACT["Activity + PhoneWindow + DecorView"]
+    WMG["WindowManagerGlobal（sWindowSession）"]
+    VRP["ViewRootImpl"]
+    W["W（IWindow.Stub）"]
+    BBQ["BLASTBufferQueue + Surface + ThreadedRenderer"]
+    CH["Choreographer（FrameDisplayEventReceiver）"]
+  end
+  subgraph SS["system_server（记账的人）"]
+    PR["ProcessRecord（AMS）"]
+    WPC["WindowProcessController"]
+    AR["ActivityRecord（extends WindowToken）"]
+    TK["Task（容器树，07 篇）"]
+    SES["Session（WMS）"]
+    WS["WindowState + WindowStateAnimator"]
+    ID["native InputDispatcher"]
+  end
+  subgraph SF["surfaceflinger（合成的人）"]
+    LY["Layer"]
+    ET["EventThread（vsync）"]
+  end
+  AT -- "IApplicationThread binder" --- PR
+  PR -- "构造时创建" --&gt; WPC
+  AR -- "setProcess" --&gt; WPC
+  ACT -- "token 代理（ActivityRecord.Token）" --- AR
+  TK --&gt; AR
+  WMG -- "IWindowSession binder（默认复用）" --- SES
+  VRP -- "IWindow binder（W，mWindowMap 的 key）" --- WS
+  W -- "服务端持代理 mClient" --&gt; WS
+  AR -- "窗口记账挂到 token 名下" --&gt; WS
+  SES -- "addWindow / relayout" --&gt; WS
+  BBQ -- "SurfaceControl 副本 + buffer 事务" --- LY
+  WS -- "createSurfaceLocked 建图层" --&gt; LY
+  CH -- "vsync 订阅（不经 WMS）" --- ET
+  ID -- "InputChannel 副本发还 app" --&gt; VRP</pre>
+</div>
+<h2 data-number="7.4" id="关键设计决策"><span
+class="header-section-number">7.4</span> 关键设计决策</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>为什么这样选</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>默认 Session 进程级共享（<code>sWindowSession</code>）</td>
+<td>每窗口开一条会话</td>
+<td>复用请求接口及会话身份；仍逐请求校验</td>
+<td>windowless 可注入自己的 IWindowSession，不保证进程仅有这一份</td>
+</tr>
+<tr>
+<td><code>W</code> 是客户端窗口身份</td>
+<td>WMS 轮询</td>
+<td>resize/insets 可按窗口事务主动推送；返回客户端再本地调用 W</td>
+<td>需区分进程事务投递、窗口本地执行和 InputChannel 焦点事件</td>
+</tr>
+<tr>
+<td>WMS 创建普通窗口内容 surface</td>
+<td>完全由 app 决定受控窗口结构</td>
+<td>WMS 可管理容器、动画、位置与可见性；客户端负责内容</td>
+<td>SurfaceControl 句柄不是只读权限标记，实际边界靠结构与校验</td>
+</tr>
+<tr>
+<td>会话、所属 token、IWindow、input token 分开</td>
+<td>单一全局 ID</td>
+<td>粒度与用途不同，尤其子窗口 token 指父 IWindow</td>
+<td>BadToken、找错输入连接等层级错配</td>
+</tr>
+<tr>
+<td><code>openInputChannel</code> 复制后 dispose 临时引用</td>
+<td>WMS 永久持 client fd</td>
+<td>减少临时客户端引用，dispatcher 仍持 server fd</td>
+<td>必须分清 fd 端点与 Binder connection token</td>
+</tr>
+<tr>
+<td>add 与 relayout 共用 <code>WindowRelayoutResult</code> 返回结构</td>
+<td>独立的 add 返回类型</td>
+<td>两者都要回 frames/配置/insets 控制器，复用一套打包结构（A16
+形态）</td>
+<td>读代码时容易误以为 setView 触发了 relayout</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="8" id="实现流程从-handleresumeactivity-到首帧"><span
+class="header-section-number">8</span> ⚙️ 实现流程：从
+handleResumeActivity 到首帧</h1>
+<h2 data-number="8.1" id="流程-0前置概览amsatms-先建好账"><span
+class="header-section-number">8.1</span> 流程 0（前置概览）：AMS/ATMS
+先建好账</h2>
+<p>窗口出现之前，04/07
+篇的链路已经完成（此处只列与「对象对应」直接相关的步骤）：</p>
+<ol type="1">
+<li><code>ActivityStarter</code> 解析
+Intent，<code>new ActivityRecord(...)</code>——构造函数里
+<code>super(_service.mWindowManager, new Token(), TYPE_APPLICATION, ...)</code>，然后
+<code>((Token) token).mActivityRef = new WeakReference&lt;&gt;(this)</code>：<strong>Token
+实体从此指向 ActivityRecord</strong>，挂进容器树（Task）。</li>
+<li>进程不存在 → AMS <code>ProcessList</code> 走 zygote
+fork；<code>ProcessRecord</code> 构造时
+<code>new WindowProcessController(...)</code>，进程起来后
+<code>mWindowProcessController.setPid(pid)</code>。<strong>WindowProcessController
+是同一个进程在 ATMS/WMS 世界的镜像</strong>，后续
+<code>ActivityRecord.setProcess(proc)</code> 把 activity
+的账挂到它名下。</li>
+<li><code>realStartActivityLocked</code> 把剧本发给
+app：<code>ClientTransaction</code> 携带
+<code>LaunchActivityItem</code>，其字段
+<code>mActivityToken</code>（另有
+<code>mAssistToken</code>、<code>mShareableActivityToken</code>、<code>mTaskFragmentToken</code>、<code>mInitialCallerInfoAccessToken</code>）就是
+ActivityRecord.Token 的<strong>代理</strong>——工牌过桥。</li>
+<li>app 侧 performLaunchActivity 通过 attach 建 PhoneWindow、保存
+mAppToken，addView 时再按 type 填
+LayoutParams.token。首次冷启动此刻通常还没有该客户端主窗口/ViewRootImpl；服务端已建
+ActivityRecord，starting window 或保留窗口是另一层生命周期。</li>
+</ol>
+<h2 data-number="8.2" id="流程-1窗口注册建立方向"><span
+class="header-section-number">8.2</span> 流程
+1：窗口注册（建立方向）</h2>
+<p><code>handleResumeActivity</code> → <code>addView</code> →
+<code>setView</code> → <code>Session.addToDisplayAsUser</code> →
+<code>WMS.addWindow</code> → <code>WindowState</code> 落账。</p>
+<div class="diagram"
+data-caption="窗口注册：ViewRootImpl.setView 到 WindowState 落账">
+<pre class="mermaid">sequenceDiagram
+  participant ATH as ActivityThread（app 主线程）
+  participant WMG as WindowManagerGlobal
+  participant VRP as ViewRootImpl
+  participant SES as Session（system_server）
+  participant WMS as WindowManagerService
+  ATH-&gt;&gt;WMG: handleResumeActivity → wm.addView(decor, attrs)
+  WMG-&gt;&gt;VRP: new ViewRootImpl(ctx, display) → root.setView(view, wparams)
+  VRP-&gt;&gt;VRP: mWindow = new W(this)；requestLayout()（先排上首帧 traversals）
+  VRP-&gt;&gt;SES: addToDisplayAsUser(W, attrs, visibility, displayId, userId,&lt;br/&gt;requestedVisibleTypes, inputChannel, addResult)
+  SES-&gt;&gt;WMS: addWindow(this, W, attrs, viewVisibility, ...)
+  WMS-&gt;&gt;WMS: token = displayContent.getWindowToken(attrs.token) → 命中 ActivityRecord
+  WMS-&gt;&gt;WMS: new WindowState(this, session, client, token, parentWindow, ...)
+  WMS-&gt;&gt;WMS: win.openInputChannel(outInputChannel)（建输入通道并拷给 app）
+  WMS-&gt;&gt;WMS: mWindowMap.put(client.asBinder(), win)
+  WMS--&gt;&gt;VRP: ADD_OKAY + InputChannel 副本 + frame hint + insets 控制器
+  VRP-&gt;&gt;VRP: new WindowInputEventReceiver(inputChannel, Looper)
+  VRP-&gt;&gt;VRP: view.assignParent(this)（尚非 attach 回调）
+  Note over VRP: 首次 performTraversals → dispatchAttachedToWindow</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法/调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ActivityThread.handleResumeActivity</code></td>
+<td>首次显示、未添加等条件成立时
+<code>wm.addView(decor, l)</code>；已有主窗口再次 resume 不新建</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>WindowManagerGlobal.addView</code></td>
+<td><code>new ViewRootImpl(view.getContext(), display)</code>，然后
+<code>root.setView(view, wparams, panelParentView, userId)</code>；已有同
+View 的 addView 抛 <code>IllegalStateException</code>（防重复）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ViewRootImpl</code> 构造</td>
+<td><code>mWindowSession = WindowManagerGlobal.getWindowSession()</code>（进程级专线，首次调用
+<code>IWindowManager.openSession</code>
+打开）；<code>mWindow = new W(this)</code>（对讲机）；<code>mChoreographer = Choreographer.getInstance()</code>；<code>mWinFrame = new Rect()</code>（空的，等
+WMS 回填）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ViewRootImpl.setView</code></td>
+<td>先 <code>requestLayout()</code> 把第一次 traversals
+排上队（实际执行要等 addToDisplay
+返回后）；<code>collectViewAttributes</code> /
+<code>adjustLayoutParamsForCompatibility</code> 整理窗口属性</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ViewRootImpl.setView</code></td>
+<td><code>inputChannel = new InputChannel()</code>（占位空壳，等服务端填），打包
+<code>WindowRelayoutResult</code>（含
+<code>ClientWindowFrames</code>、<code>MergedConfiguration</code>、insets
+控制器数组）作为返回容器</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>Session.addToDisplayAsUser</code></td>
+<td>Binder 跨界后委托 <code>mService.addWindow(this, …)</code>；WMS
+仍检查调用身份、type、display、重复注册和 policy</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>WMS.addWindow</code></td>
+<td>子窗口用 <code>attrs.token</code> 找父 IWindow，再使用父的
+WindowToken；应用主窗口要求有效 ActivityRecord
+token；非应用窗口仅在允许创建 token、权限/type 校验通过时现建
+WindowToken，亦可使用 window-context token，不是陌生 token 都获准</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>WMS.addWindow</code></td>
+<td>构造WindowState并检查policy；子窗口在构造中加入父WS，普通顶层的Token.addWindow则在后续addWindowInner中，不是所有节点立刻直接挂token</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>WMS.addWindow</code> →
+<code>WindowState.openInputChannel</code></td>
+<td><code>mWmService.mInputManager.createInputChannel(name)</code>
+建通道，<code>mInputChannelToken</code> 登记进
+<code>mInputToWindowMap</code>，<code>mInputWindowHandle.setToken</code>
+绑定输入窗口句柄，然后 <code>channel.copyTo(outInputChannel)</code>
+<strong>拷给 app 并 <code>channel.dispose()</code> 原件</strong></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>WMS.addWindow</code> → <code>addWindowInner</code></td>
+<td>onWindowAdded后以W登记mWindowMap，再经addWindowInner把普通顶层WS加入所属Token；子窗口跳过重复Token直接加入，最后返回结果</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>ViewRootImpl.setView</code></td>
+<td>成功后创建 receiver（若有
+channel）、<code>view.assignParent(this)</code>；真正
+<code>dispatchAttachedToWindow</code> 在首次
+<code>performTraversals</code>，不能把 assignParent 等同 attach
+回调</td>
+</tr>
+</tbody>
+</table>
+<p><strong>源码摘录：<code>WindowState.openInputChannel</code>（连续节选）</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">String</span> name <span class="op">=</span> <span class="fu">getName</span><span class="op">();</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>InputChannel channel <span class="op">=</span> mWmService<span class="op">.</span><span class="fu">mInputManager</span><span class="op">.</span><span class="fu">createInputChannel</span><span class="op">(</span>name<span class="op">);</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>mInputChannelToken <span class="op">=</span> channel<span class="op">.</span><span class="fu">getToken</span><span class="op">();</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>mInputWindowHandle<span class="op">.</span><span class="fu">setToken</span><span class="op">(</span>mInputChannelToken<span class="op">);</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>mWmService<span class="op">.</span><span class="fu">mInputToWindowMap</span><span class="op">.</span><span class="fu">put</span><span class="op">(</span>mInputChannelToken<span class="op">,</span> <span class="kw">this</span><span class="op">);</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>channel<span class="op">.</span><span class="fu">copyTo</span><span class="op">(</span>outInputChannel<span class="op">);</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>channel<span class="op">.</span><span class="fu">dispose</span><span class="op">();</span></span></code></pre></div>
+<p>这里 <code>channel</code> 是返回的 client 端点，server 端在
+dispatcher 的 Connection 中；<code>mInputChannelToken</code> 不是
+<code>mClient.asBinder()</code>，更不是 activity token。</p>
+<p><strong>身份边界速查</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>名称</th>
+<th>指向/用途</th>
+<th>不应替代什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>activity token</td>
+<td>ActivityRecord.Token；生命周期、应用主窗口归属</td>
+<td>子窗口父 IWindow、输入连接</td>
+</tr>
+<tr>
+<td><code>LayoutParams.token</code></td>
+<td>主应用窗口：activity token；子窗口：父 IWindow；其他 type：匹配的
+WindowToken/允许现建的 token</td>
+<td>不能不看 type 就强转 ActivityRecord</td>
+</tr>
+<tr>
+<td><code>View.getWindowToken()</code></td>
+<td>attach 后本窗口 W binder；<code>getApplicationWindowToken()</code>
+在 panel 中返回宿主 W，否则也是本窗口 W</td>
+<td>两个 API 都不等于 ActivityRecord.Token</td>
+</tr>
+<tr>
+<td><code>attrs.mWindowContextToken</code></td>
+<td>window context 的配置与归属关联，特定分支可用于建 WindowToken</td>
+<td>ActivityRecord.Token</td>
+</tr>
+<tr>
+<td>InputChannel token</td>
+<td>dispatcher Connection；WMS <code>mInputToWindowMap</code> 的
+key</td>
+<td>WMS <code>mWindowMap</code> 的 IWindow key</td>
+</tr>
+<tr>
+<td>shareable activity token</td>
+<td>ActivityRecord 单独创建的 Binder，供允许共享的 activity 识别 API
+使用</td>
+<td>不是 WindowToken 的注册键，也不是添加应用窗口的授权工牌</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.3" id="流程-2首帧生效方向"><span
+class="header-section-number">8.3</span> 流程 2：首帧（生效方向）</h2>
+<p>首次可见窗口的典型路径：<code>scheduleTraversals</code> → vsync →
+<code>performTraversals</code> → 同步 <code>relayoutWindow</code>（拿
+frames 与绘制目标）→ measure/layout/draw → buffer
+提交；有绘制/同步请求时 <code>finishDrawing</code>
+报告。后续稳态可只绘制或走异步 relayout。</p>
+<div class="diagram"
+data-caption="首帧链路：relayout 拿画布、画完交回执">
+<pre class="mermaid">sequenceDiagram
+  participant VRP as ViewRootImpl（app 主线程）
+  participant CH as Choreographer
+  participant SF as SurfaceFlinger
+  participant SES as Session（system_server）
+  participant WMS as WindowManagerService
+  participant RT as RenderThread
+  VRP-&gt;&gt;CH: scheduleTraversals → postCallback(CALLBACK_TRAVERSAL)
+  CH-&gt;&gt;SF: FrameDisplayEventReceiver 请求 vsync
+  SF--&gt;&gt;CH: onVsync
+  CH-&gt;&gt;VRP: doFrame → doTraversal → performTraversals
+  VRP-&gt;&gt;SES: relayout(attrs, viewVisibility, ...)（首次：还没有画布）
+  SES-&gt;&gt;WMS: relayoutWindow(session, client, attrs, ...)
+  WMS-&gt;&gt;WMS: winAnimator.createSurfaceLocked()（建图层，WMS 持所有权）
+  WMS--&gt;&gt;VRP: outSurfaceControl 副本 + mWinFrame 回填
+  VRP-&gt;&gt;VRP: updateBlastSurfaceIfNeeded → new BLASTBufferQueue → mSurface
+  VRP-&gt;&gt;VRP: performMeasure / performLayout / draw&lt;br/&gt;ThreadedRenderer.updateRootDisplayList（UI 线程录制）
+  VRP-&gt;&gt;RT: syncAndDrawFrame（同步场景状态并请求渲染）
+  RT-&gt;&gt;RT: RenderThread / HWUI 渲染到 buffer
+  RT-&gt;&gt;SF: buffer + transaction 经 BLASTBufferQueue 提交到 Layer
+  opt 首次/被请求绘制或同步需要报告
+    VRP-&gt;&gt;SES: oneway finishDrawing(W, transaction, seqId)
+    SES-&gt;&gt;WMS: finishDrawingWindow → win.finishDrawing（同步条件记账）
+  end
+  Note over WMS,SF: 同步组就绪后提交；SF latch/合成/present 不等于报告返回</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法/调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ViewRootImpl.scheduleTraversals</code></td>
+<td>加同步屏障，使屏障后的同步消息等待；异步消息/fd
+回调不是全部被停掉。向 Choreographer 排
+CALLBACK_TRAVERSAL，合并重复遍历请求并对齐帧调度</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Choreographer.FrameDisplayEventReceiver</code></td>
+<td>请求 vsync，收到后 <code>doFrame</code> 驱动已排好的回调；节拍和实际
+present 的边界见 08/09 篇</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ViewRootImpl.doTraversal</code> →
+<code>performTraversals</code></td>
+<td>撤屏障；首次、属性/可见性变化、尺寸要求或强制
+relayout/同步等条件可能发起
+relayout。不是每帧调用，也不是只有尺寸改变才调用</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ViewRootImpl.relayoutWindow</code></td>
+<td>需要返回状态时同步 <code>relayout</code>；条件允许时先
+<code>WindowLayout.computeFrames</code>，再 oneway
+<code>relayoutAsync</code>。可见性、配置、同步/报告序号、starting type
+以及位置/尺寸联动变化等会限制异步路径</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>WMS.relayoutWindow</code></td>
+<td>可见窗口需要绘制目标时调用 createSurfaceControl →
+winAnimator.createSurfaceLocked；已有内容 surface
+可复用，首次才创建。WMS 保留管理句柄，而非每次 relayout 都新建图层</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>WMS.createSurfaceControl</code></td>
+<td><code>winAnimator.getSurfaceControl(outSurfaceControl)</code>
+把句柄<strong>副本</strong>写进出参——app 拿到的是钥匙复印件</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>ViewRootImpl.updateBlastSurfaceIfNeeded</code></td>
+<td>无有效 SurfaceControl 时返回；同 surface
+则更新队列尺寸/格式，不同则销毁旧队列、建 BLASTBufferQueue 并设置 apply
+token，再 createSurfaceWithHandle →
+<code>mSurface.transferFrom(blastSurface)</code>；relayout
+相关路径将句柄/队列交给 renderer</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>performMeasure</code> / <code>performLayout</code> /
+<code>draw</code></td>
+<td>frame、LayoutParams 与配置/insets 共同决定根布局；硬件加速条件满足走
+ThreadedRenderer，否则有软件 Canvas 路径</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ThreadedRenderer.draw</code></td>
+<td><code>updateRootDisplayList</code>（DisplayList 录制）→
+<code>syncAndDrawFrame(frameInfo)</code>——渲染请求转交 RenderThread（08
+篇）</td>
+</tr>
+<tr>
+<td>10</td>
+<td>RenderThread / BLASTBufferQueue</td>
+<td>GPU 渲染进 buffer，transaction（buffer + damage + crop）提交到 SF 的
+Layer；<strong>注意提交不等于上屏</strong>，SF 要等自己的 vsync
+合成</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>ViewRootImpl.createSyncIfNeeded</code> /
+<code>reportDrawFinished</code></td>
+<td>首次或被请求的绘制/同步中，SurfaceSyncGroup 等路径汇合后 oneway
+<code>finishDrawing(mWindow, t, seqId)</code>；并非每次 invalidate
+都上报。<code>mRelayoutSeq</code> 是请求顺序，绘制报告的 seqId 则关联
+redraw/sync，不能混成一个批次号</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>Session.finishDrawing</code> →
+<code>WMS.finishDrawingWindow</code> →
+<code>WindowState.finishDrawing</code></td>
+<td>WMS 对非空事务做 <code>sanitize</code>，按当前请求序号处理过期
+buffer、draw handlers 和同步事务，再推进 animator 绘制状态。Transition
+仍需组内准备、事务提交与 SF present；此调用本身不是上屏 ACK</td>
+</tr>
+</tbody>
+</table>
+<p><strong>源码摘录：<code>IWindowSession</code>
+的异步接口（两处删节拼接）</strong></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>oneway <span class="dt">void</span> <span class="fu">relayoutAsync</span><span class="op">(</span>IWindow window<span class="op">,</span> in WindowManager<span class="op">.</span><span class="fu">LayoutParams</span> attrs<span class="op">,</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> requestedWidth<span class="op">,</span> <span class="dt">int</span> requestedHeight<span class="op">,</span> <span class="dt">int</span> viewVisibility<span class="op">,</span> <span class="dt">int</span> flags<span class="op">,</span> <span class="dt">int</span> seq<span class="op">,</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> lastSyncSeqId<span class="op">);</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">// ……省略其他接口……</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>oneway <span class="dt">void</span> <span class="fu">finishDrawing</span><span class="op">(</span>IWindow window<span class="op">,</span> in SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> postDrawTransaction<span class="op">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> seqId<span class="op">);</span></span></code></pre></div>
+<p><strong>源码摘录：<code>ViewRootImpl.relayoutWindow</code>（连续节选）</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">// If the position and the size of the frame are both changed, it will trigger a BLAST</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">// sync, and we still need to call relayout to obtain the syncSeqId. Otherwise, we just</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co">// need to send attributes via relayoutAsync.</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> Rect oldFrame <span class="op">=</span> mLastLayoutFrame<span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> Rect newFrame <span class="op">=</span> mTmpFrames<span class="op">.</span><span class="fu">frame</span><span class="op">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">boolean</span> positionChanged <span class="op">=</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        newFrame<span class="op">.</span><span class="fu">top</span> <span class="op">!=</span> oldFrame<span class="op">.</span><span class="fu">top</span> <span class="op">||</span> newFrame<span class="op">.</span><span class="fu">left</span> <span class="op">!=</span> oldFrame<span class="op">.</span><span class="fu">left</span><span class="op">;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">boolean</span> sizeChanged <span class="op">=</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        newFrame<span class="op">.</span><span class="fu">width</span><span class="op">()</span> <span class="op">!=</span> oldFrame<span class="op">.</span><span class="fu">width</span><span class="op">()</span> <span class="op">||</span> newFrame<span class="op">.</span><span class="fu">height</span><span class="op">()</span> <span class="op">!=</span> oldFrame<span class="op">.</span><span class="fu">height</span><span class="op">();</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>relayoutAsync <span class="op">=</span> <span class="op">!</span>positionChanged <span class="op">||</span> <span class="op">!</span>sizeChanged<span class="op">;</span></span></code></pre></div>
+<p>上述局部判断<strong>还包在外层条件里</strong>：可见性未变、非
+starting window、配置一致、当前
+sync/报告序号已满足等。<code>NoPreloadHolder.sAlwaysSeqId</code>
+对报告序号的使用还有新旧分支。所以要先看条件，不能把“只要位置不变就走异步”当成公开
+API 保证。</p>
+<p><strong>图层属性的兼容/flag
+边界</strong>：<code>setScPropertiesInClient()</code> 开启时，客户端
+ViewRootImpl 可以设置例如 color-space-agnostic
+这类属性；关闭时，WindowStateAnimator 在服务端有对应处理。传了句柄不代表
+app 只能填
+buffer，更不能把一条属性设置路径，套成“所有属性都在同一侧处理”。</p>
+<p><strong>反向更新的现代路径</strong>：<code>WindowState.reportResized</code>
+→ <code>WindowProcessController.scheduleClientTransactionItem</code> →
+<code>WindowStateResizeItem.execute</code> → 本地
+<code>W.resized</code>；insets 控制更新有对应的 transaction
+item。<code>W</code> 的 <code>TransactionListener</code>
+标记用来判别“正在执行窗口事务项”，不是 post-draw transaction
+的完成回环。如果调用来自 windowless 本地调用，或 ViewRoot 不在
+ActivityThread 的 Looper 上，W 仍会按条件复制参数/发 Handler
+消息；历史那种直接 IWindow
+IPC，不能套用到这条普通窗口主链。窗口焦点单独经 InputChannel 到
+<code>onFocusEvent</code>。</p>
+<h2 data-number="8.4" id="流程-3窗口移除清理方向"><span
+class="header-section-number">8.4</span> 流程
+3：窗口移除（清理方向）</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法/调用点</th>
+<th>做了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>WindowManagerGlobal.removeView</code> →
+<code>ViewRootImpl.die</code></td>
+<td><code>immediate &amp;&amp; !mIsInTraversal</code> 才直接
+<code>doDie()</code>，否则发
+<code>MSG_DIE</code>；<code>removeViewImmediate</code>
+也不能在遍历中强拆 View 树</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ViewRootImpl.doDie</code> →
+<code>dispatchDetachedFromWindow</code></td>
+<td>防重复、检查所属线程；detach View 树，销毁 renderer/surface（含
+BLASTBufferQueue）、清输入队列，再
+<code>mWindowSession.remove(W binder)</code>，最后 dispose
+receiver。<strong>先让服务端注销输入，再关客户端 fd</strong>，避免
+broken-channel 误报</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Session.remove</code> →
+<code>WMS.removeClientToken</code></td>
+<td>普通窗口查到 WindowState 后 <code>removeIfPossible()</code>：先
+disposeInputChannel，再视退出动画/过渡条件设置
+<code>mRemoveOnExit</code> 延迟移除；最终 <code>removeImmediately</code>
+与 <code>postWindowRemoveCleanupLocked</code>
+才撤容器/<code>mWindowMap</code>。embedded token 则另走
+EmbeddedWindowController 清理</td>
+</tr>
+<tr>
+<td>4</td>
+<td>activity 层清理</td>
+<td>窗口移除不是 ActivityRecord/Task/进程销毁的同义词；上层链见 04/07
+篇。退出动画中客户端已 detach 而服务端仍保留 surface/WindowState
+是正常暂态</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.5" id="生命周期线程与性能"><span
+class="header-section-number">8.5</span> 生命周期、线程与性能</h2>
+<ul>
+<li><strong>创建时机</strong>：普通 <code>WindowManager.addView</code>
+创建 ViewRootImpl，根可为 DecorView 或任意 View；Dialog/PopupWindow
+独立建根，不必有独立 PhoneWindow。默认入口复用进程
+<code>sWindowSession</code>，windowless 可注入其他会话；不能泛化为“一个
+PhoneWindow 一个根、每进程只有一个 Session”。</li>
+<li><strong>线程模型</strong>：ViewRootImpl
+绑定创建它的线程/Looper，普通 Activity 窗口在主线程；硬件 GPU 段交
+RenderThread，软件绘制是另一分支。跨进程的 WMS 请求经 Binder
+进入并在锁内更新账本，内部/同进程调用不必经 Binder
+线程池；SurfaceSyncGroup 的绘制报告也未必从 app 主线程发起。</li>
+<li><strong>首帧成本账</strong>：普通首次可见窗口通常需一次 add
+往返、一次同步 relayout、帧调度与绘制/同步/合成。60Hz 一帧约
+16.7ms，但不构成首帧最长等待保证；<code>finishDrawing</code>、<code>reportFullyDrawn</code>、SF
+首次 present 是不同观测点。</li>
+<li><strong>所有权边界</strong>：WMS 裁决窗口结构、可见性与
+frame/insets；客户端也缓存配置、按已知状态算
+frame、持绘制资源。两边靠同步结果、异步请求、窗口事务和输入事件保持收敛，销毁期间还可能刻意保留服务端图层。</li>
+</ul>
+<h1 data-number="9" id="应用与适用场景"><span
+class="header-section-number">9</span> 🛠️ 应用与适用场景</h1>
+<h2 data-number="9.1" id="api-速查"><span
+class="header-section-number">9.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WindowManager.addView(view, params)</code></td>
+<td>创建一个 ViewRootImpl 并注册窗口</td>
+<td>params 的 <code>token</code>/<code>type</code> 决定它挂到哪个
+WindowToken；token 不合法直接 <code>BadTokenException</code></td>
+</tr>
+<tr>
+<td><code>WindowManager.removeView(view)</code></td>
+<td>通常排 <code>MSG_DIE</code> 后移除</td>
+<td><code>removeViewImmediate</code> 在非 traversal 时立即
+detach；不保证服务端图层/退出动画已同步消失</td>
+</tr>
+<tr>
+<td><code>WindowManager.updateViewLayout</code></td>
+<td>改 LayoutParams（不重建 ViewRootImpl）</td>
+<td>触发服务端 <code>relayoutWindow</code> 的属性分支</td>
+</tr>
+<tr>
+<td><code>View.getViewRootImpl()</code></td>
+<td>从任意 View 拿到所属 ViewRootImpl</td>
+<td>attach 前为 null；非公开 API，反射慎用</td>
+</tr>
+<tr>
+<td><code>View.onAttachedToWindow()</code></td>
+<td>ViewRootImpl 建立后的回调</td>
+<td>此时 View 有了 parent 链和窗口参数（<code>getWindowToken</code>
+可用）</td>
+</tr>
+<tr>
+<td><code>View.postInvalidateOnAnimation()</code></td>
+<td>按帧调度安排重绘</td>
+<td>与动画帧调度协调，不保证每次一定少跳帧或满足帧时限</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="9.2" id="典型用法"><span
+class="header-section-number">9.2</span> 典型用法</h2>
+<p>利用 attach/detach 时机感知窗口世界（对应流程 1 的第 11 步与流程 3
+的第 2 步）：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FrameMetricsView<span class="op">(</span><span class="va">context</span><span class="op">:</span> <span class="dt">Context</span><span class="op">)</span> <span class="op">:</span> <span class="dt">View</span><span class="op">(</span><span class="va">context</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">val</span> <span class="va">choreographer</span> <span class="op">=</span> Choreographer<span class="op">.</span>getInstance<span class="op">()</span> <span class="co">// 在 UI Looper 上构造此 View</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">var</span> <span class="va">frameCallback</span><span class="op">:</span> Choreographer<span class="op">.</span>FrameCallback<span class="op">?</span> <span class="op">=</span> <span class="kw">null</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onAttachedToWindow</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span>onAttachedToWindow<span class="op">()</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 将回调生命周期绑定到 attach；Choreographer 本身不要求已有窗口</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        frameCallback <span class="op">=</span> <span class="kw">object</span> <span class="op">:</span> <span class="dt">Choreographer</span>.<span class="dt">FrameCallback</span> <span class="op">{</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>            <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">doFrame</span><span class="op">(</span><span class="va">frameTimeNanos</span><span class="op">:</span> <span class="dt">Long</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>                <span class="co">// 每帧节拍点：对应流程 2 的 onVsync → doFrame</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>                choreographer<span class="op">.</span>postFrameCallback<span class="op">(</span><span class="kw">this</span><span class="op">)</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        choreographer<span class="op">.</span>postFrameCallback<span class="op">(</span>frameCallback<span class="op">!!)</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onDetachedFromWindow</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 对应流程 3：ViewRootImpl 销毁前必须停掉节拍订阅，否则泄漏</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>        frameCallback<span class="op">?.</span>let <span class="op">{</span> choreographer<span class="op">.</span>removeFrameCallback<span class="op">(</span>it<span class="op">)</span> <span class="op">}</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>        frameCallback <span class="op">=</span> <span class="kw">null</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span>onDetachedFromWindow<span class="op">()</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>应用悬浮窗口（overlay）的注册——没有 activity
+工牌时的简化写法（对应流程 1 的允许现建 WindowToken 分支；调用前确认
+<code>Settings.canDrawOverlays(context)</code>，用户已授予权限）：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 需要 SYSTEM_ALERT_WINDOW 权限；type 用 TYPE_APPLICATION_OVERLAY</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> <span class="va">wm</span> <span class="op">=</span> context<span class="op">.</span>getSystemService<span class="op">(</span>WindowManager<span class="op">::</span><span class="kw">class</span>.java)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> params = WindowManager.LayoutParams<span class="op">(</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">WRAP_CONTENT</span><span class="op">,</span> <span class="va">WRAP_CONTENT</span><span class="op">,</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">WindowManager</span>.<span class="va">LayoutParams</span>.<span class="va">TYPE_APPLICATION_OVERLAY</span><span class="op">,</span>  <span class="co">// 应用悬浮 type；与特权系统窗口区分</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">WindowManager</span>.<span class="va">LayoutParams</span>.<span class="va">FLAG_NOT_FOCUSABLE</span><span class="op">,</span>        <span class="co">// 不抢键盘焦点；仍可有输入通道并接收触摸</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">PixelFormat</span>.<span class="va">TRANSLUCENT</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>wm.addView<span class="op">(</span><span class="va">overlayView</span><span class="op">,</span> <span class="va">params</span><span class="op">)</span>   <span class="co">// 服务端 new WindowToken.Builder 现建账</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co">// 用完必须移除：否则 ViewRootImpl → Context → Activity 整条链泄漏（见常见坑 3）</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>wm.removeView<span class="op">(</span><span class="va">overlayView</span><span class="op">)</span></span></code></pre></div>
+<h2 data-number="9.3" id="适用场景"><span
+class="header-section-number">9.3</span> 适用场景</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么适合</th>
+<th>真实使用者（框架/系统中的调用方）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>activity 主窗口</td>
+<td>生命周期与 ActivityRecord 同步，token 自动携带</td>
+<td><code>ActivityThread.handleResumeActivity</code>（本篇流程 1）</td>
+</tr>
+<tr>
+<td>Dialog / PopupWindow</td>
+<td>复用宿主的窗口上下文，独立 ViewRootImpl 但同 Session</td>
+<td><code>Dialog.show</code>、<code>PopupWindow.showAtLocation</code>（各自
+WindowManager.addView）</td>
+</tr>
+<tr>
+<td>非 Activity 窗口</td>
+<td>按 type/token/权限注册，不要求 Activity 生命周期</td>
+<td><code>ToastPresenter</code>、SystemUI 窗口管理；特权系统 type
+不应一律写成 TYPE_APPLICATION_OVERLAY</td>
+</tr>
+<tr>
+<td>启动/首帧性能排查</td>
+<td>区分注册、relayout、绘制报告与真正 present</td>
+<td>Activity 启动监控（<code>reportFullyDrawn</code>
+是应用内容准备度，不代替 SF 首帧）</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="9.4" id="不适用场景与替代方案"><span
+class="header-section-number">9.4</span> 不适用场景与替代方案</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么不适合</th>
+<th>改用什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>跨进程把View内容显示到别人窗口</td>
+<td>不把ViewRootImpl/Java View树直接跨进程搬走</td>
+<td>SCVH在内容提供进程渲染并导出SurfacePackage，接收宿主挂接显示；详见13号reparent文和版本对应的SCVH分析</td>
+</tr>
+<tr>
+<td>视频帧/相机预览</td>
+<td>UI 线程的 measure/draw 管道对逐帧 buffer 是浪费</td>
+<td><code>SurfaceView</code>：单独图层直接喂 buffer，绕开 ViewRootImpl
+的 draw 路径</td>
+</tr>
+<tr>
+<td>纯 native 自绘</td>
+<td>不需要 View 树</td>
+<td>直接 <code>SurfaceControl</code> + native
+BLASTBufferQueue（SurfaceFlinger 客户端）</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="9.5" id="常见坑与排查"><span
+class="header-section-number">9.5</span> 常见坑与排查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>android.view.WindowManager$BadTokenException: Unable to add window -- token null is not valid</code></td>
+<td>拿非窗口 Context（如 Application）建 Dialog，token 不是任何
+WindowToken</td>
+<td>用 activity 的 context；或改 TYPE_APPLICATION_OVERLAY（需权限）</td>
+</tr>
+<tr>
+<td>CalledFromWrongThreadException</td>
+<td>ViewRootImpl.checkThread核原创建线程，普通Activity根通常是主线程</td>
+<td>把此View树的操作投递到所属Root创建线程；不要靠新建Root绕过同一View的线程所有权，内部独立Root方案不是普通SDK修复手段</td>
+</tr>
+<tr>
+<td>Activity 泄漏且 LeakCanary 指向 ViewRootImpl</td>
+<td>overlay/Dialog 没移除，ViewRootImpl → mView → Context
+整条链存活</td>
+<td>成对调用 removeView；退出页面时清 overlay</td>
+</tr>
+<tr>
+<td>首帧前 <code>getWidth()</code> 为 0</td>
+<td>尚未 measure/layout，或实际布局就是 0</td>
+<td>用 layout listener / <code>doOnLayout</code> /
+<code>onPreDraw</code> 观察布局完成；焦点变化不保证尺寸已就绪</td>
+</tr>
+<tr>
+<td>改了 <code>WindowManager.LayoutParams</code> 不生效</td>
+<td>只改了本地对象</td>
+<td>调 <code>updateViewLayout</code> 让服务端
+<code>relayoutWindow</code> 感知</td>
+</tr>
+<tr>
+<td>窗口frame和View测量尺寸不同</td>
+<td>窗口frame、insets、分屏/letterbox约束和本地布局不是同一矩形</td>
+<td>分开查window
+frame/insets与View布局；getWindowVisibleDisplayFrame是可见区域，不直接代替完整frame，不能套物理屏全尺寸</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="10" id="苏格拉底提问窗口双份世界"><span
+class="header-section-number">10</span> 🤔
+苏格拉底提问：窗口双份世界</h1>
+<h2 data-number="10.1" id="基础检验"><span
+class="header-section-number">10.1</span> 基础检验</h2>
+<p><strong>Q1 [概念澄清/L1]</strong>：<code>ViewRootImpl</code> 和
+<code>WindowState</code> 到底谁持有谁？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>跨进程普通窗口谁也不直接持有对方的 Java 对象。ViewRootImpl 持 W
+和会话接口，WindowState 持 <code>mClient</code>，<code>mWindowMap</code>
+用 W binder 索引；共享的是 Binder 身份和状态数据，不是 View
+树。注册/relayout/绘制报告由客户端发起，resize/insets 经窗口事务回到
+W，focus 由 InputChannel 到 receiver。windowless
+则用本地会话记账，不能强行套同一跨进程映射。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：「app 的每个 View / 每个 Canvas 在
+WMS 都有对应记账」——这个隐藏假设成立吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不成立。普通 addWindow 路径的对应到窗口 W/WindowState
+为止，View、Canvas、DisplayList 没有逐个 WMS 镜像。普通 View
+多一百个不会多一百个
+WindowState，但会增加客户端布局/渲染成本；SurfaceView
+等特殊节点还可能增加图层。一个窗口自身也有容器、内容、动画 leash
+等，windowless ViewRoot 又没有普通 WindowState，故不能接着推出
+ViewRootImpl:WindowState:Layer 全局 1:1:1。</p>
+</details>
+<h2 data-number="10.2" id="进阶追问"><span
+class="header-section-number">10.2</span> 进阶追问</h2>
+<p><strong>Q3 [因果追问/L3]</strong>：如果去掉 <code>W</code>（IWindow
+回调通道），系统还能工作吗？会发生什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>现有普通注册协议离不开 W：<code>mWindowMap</code> 要客户端窗口的
+Binder 身份，窗口事务也需要明确投递给哪个窗口。若改成数值
+ID，必须重建身份校验和路由机制。注意 Android 16 的
+<code>WindowStateTransactionItem.TransactionListener</code>
+只是标记窗口事务项正在执行，W 由此选择直接执行或 Handler 派发；不是
+post-draw transaction 的完成确认。删除 W
+会破坏窗口状态路由，但不能据此把 focus event 也说成 W 回调——它有独立
+InputChannel 路径。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：什么样的 <code>addView</code>
+一定失败？<code>BadTokenException</code> 的判定边界在哪？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>先区分客户端重复 add、无效 display、权限与 token
+错误，它们不都是同一种异常。WMS 要求子窗口 token 找到合法父
+IWindow，应用主窗口 token 对应仍在容器中的 ActivityRecord；特定系统 type
+要匹配相应 WindowToken，overlay 还受权限/创建 token 条件控制。典型
+BadToken 是 Application Context 建无有效 activity token 的
+Dialog、持已失效 activity token 或子窗口父已撤账；<strong>不能把
+Activity.attach 未结束直接等同服务端 token
+尚未注册</strong>，两侧创建时序不同。实查 ADD_* 返回码，再解释异常。</p>
+</details>
+<p><strong>Q5
+[关联迁移/L5]</strong>：SurfaceView、SurfaceControlViewHost、Compose 和
+ViewRootImpl 是什么关系？能互相替代吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>它们不是同一层替代品：① SurfaceView 在既有 ViewRoot 下创建额外
+SurfaceControl/BLASTBufferQueue，并把图层挂到 ViewRoot 的 bounds
+层，视频 buffer 不必随普通 View draw 重画；不新增对应普通 WindowState。②
+SurfaceControlViewHost 在<strong>内容提供进程</strong>使用 windowless
+ViewRoot/会话，传 SurfacePackage
+供接收窗口挂载；跨界的是图层句柄/嵌入接口，不是 View 树。③ Android
+上通过 View 承载的 Compose 内容仍依托
+ViewRoot；组合/布局系统不同不意味着脱离窗口与输入框架，具体桥接类需另对照
+AndroidX 版本，不由本篇 AOSP 笔记断言其全部实现。</p>
+</details>
+<h3 data-number="10.2.1" id="思想实验"><span
+class="header-section-number">10.2.1</span> 思想实验 🧪</h3>
+<p><code>LaunchActivityItem</code> 里为什么同时有
+<code>mActivityToken</code> 和
+<code>mShareableActivityToken</code>？如果两个不同的进程各自
+addView、且都声称自己的 token 指向同一个
+ActivityRecord，窗口世界会发生什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>先拆掉隐藏前提：<code>ActivityRecord.token</code> 是持弱引用的
+Token；<code>shareableActivityToken</code> 是<strong>另外 new Binder()
+的对象</strong>，两者不同。后者随 LaunchActivityItem 进入
+Activity，并用于 ContentCapture 等允许共享的 activity 识别场景，不注册成
+DisplayContent 的应用 WindowToken，也不能直接拿来 add
+应用窗口。两个进程能持同一 Binder 的代理，不等于通过了 WMS 的窗口
+type、归属、权限和 display 校验。若将 shareable token 填到应用窗口
+attrs.token，不能把它当作有效 ActivityRecord
+工牌；若讨论跨进程展示内容，先看 SurfaceControlViewHost 的 windowless
+图层嵌入，而不要凭字段名推导多进程共同拥有 Activity 生命周期。</p>
+</details>
+<h3 data-number="10.2.2" id="终极问题"><span
+class="header-section-number">10.2.2</span> 终极问题 🏆</h3>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说「窗口本质上属于 app，WMS
+只是个协调服务，把所有权收归服务端是过度设计」。用本篇的实现细节反驳或支持这个说法。</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>应把“内容所有权”和“全局管理权”分开。WMS
+裁决受它管理的窗口层级、权限、焦点、frame 与可见性，并可用容器/leash
+管动画；app 拥有 View 树、绘制资源，也可创建自己的子图层。SurfaceControl
+副本只是同一底层对象的句柄，不自动限制为只能写
+buffer；隔离还靠受控父子结构与事务/请求校验。IWindow 的 W binder
+由客户端创建，activity token
+通常由服务端创建，也不能说所有索引键都由服务端发放。双账本不是过度设计，但代价确实是状态收敛与同步复杂度；现代异步
+relayout/事务投递正是在保留管理边界下减少无必要往返。</p>
+</details>
+<h1 data-number="11" id="知识地图"><span
+class="header-section-number">11</span> 🗺️ 知识地图</h1>
+<h2 data-number="11.1" id="一句话总结"><span
+class="header-section-number">11.1</span> 一句话总结</h2>
+<blockquote>
+<p>普通 View 窗口的两份账以 IWindow 对应，Session 通常按进程复用，所属
+token 必须按窗口 type 解释；通过注册、同步/异步 relayout、窗口事务、输入
+focus event 与按需绘制报告收敛。windowless 与多 Layer
+说明这种映射不是全系统 1:1。</p>
+</blockquote>
+<h2 data-number="11.2" id="核心要点记住这-3-点就够了"><span
+class="header-section-number">11.2</span> 核心要点（记住这 3
+点就够了）</h2>
+<ol type="1">
+<li><strong>先辨身份再找账本</strong>：IWindow→mWindowMap，所属
+token→mTokenMap，input token→输入
+Connection；activity、父窗口、window-context、shareable token
+不可互换。Session 是复用请求接口，不是窗口身份。</li>
+<li><strong>管理权与绘制资源分开</strong>：WMS 管普通窗口结构与裁决，app
+管 View 树/绘制并可建子图层；PhoneWindow
+无服务端镜像，ViewRootImpl/WindowState/Layer 也无全局 1:1:1 保证。</li>
+<li><strong>首帧报告不等于 present</strong>：注册与首次同步 relayout
+提供绘制目标；draw/buffer 提交、按需 finishDrawing、同步组就绪和 SF
+present 是不同阶段。稳态可异步 relayout，销毁也可先 detach
+后延迟撤服务端图层。</li>
+</ol>
+<h2 data-number="11.3" id="延伸学习"><span
+class="header-section-number">11.3</span> 延伸学习</h2>
+<ul>
+<li><strong>深入方向</strong>：<code>WMS.addWindow</code>
+的完整权限/Policy
+链（<code>DisplayPolicy.adjustWindowParamsLw</code>/<code>validateAddingWindowLw</code>）；<code>WindowState.finishDrawing</code>
+之后 Transition 如何用首帧闸门收尾（07 篇）；BLASTBufferQueue 的
+applyToken 与事务回环（08/09 篇）。</li>
+<li><strong>相关概念</strong>：<a
+href="07_Android_WMS_Task_管理机制.html">Task 容器树</a>（WindowState
+的父辈世界）；<a href="08_RenderThread_一帧渲染.html">RenderThread
+一帧</a>；<a href="09_Android_Layer_概念.html">Layer</a>；<a
+href="05_Android_输入事件分发全链路.html">输入分发</a>（input token 与
+focus event）；<a
+href="04_Android_应用启动全流程.html">应用启动</a>（ActivityRecord
+与客户端账）。SurfaceControlViewHost
+是跨进程内容嵌入的另一条窗口边界。</li>
+<li><strong>实践建议</strong>：用 <code>dumpsys window windows</code>
+对上 IWindow、Session、所属 token，再结合 <code>dumpsys input</code>
+的连接与窗口信息、SF 图层 dump 看 SurfaceView/容器/leash。比较普通
+Activity、PopupWindow 和 windowless
+嵌入，验证的是身份与生命周期边界，而不是期待三个对象数恒为 1:1:1。</li>
+</ul>
+<h1 data-number="12" id="源码路径参考"><span
+class="header-section-number">12</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>侧</th>
+<th>路径</th>
+<th>关键内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>app</td>
+<td><code>core/java/android/view/ViewRootImpl.java</code></td>
+<td>setView / W / relayoutWindow / updateBlastSurfaceIfNeeded /
+reportDrawFinished / dispatchDetachedFromWindow</td>
+</tr>
+<tr>
+<td>app</td>
+<td><code>core/java/android/view/WindowManagerGlobal.java</code> /
+<code>WindowlessWindowManager.java</code> /
+<code>SurfaceControlViewHost.java</code></td>
+<td>默认 Session、windowless 注入、addView / removeView /
+本地窗口账</td>
+</tr>
+<tr>
+<td>app</td>
+<td><code>core/java/android/view/Window.java</code> /
+<code>WindowManagerImpl.java</code></td>
+<td>setWindowManager / mAppToken / applyTokens / parentWindow /
+adjustLayoutParamsForSubWindow</td>
+</tr>
+<tr>
+<td>app</td>
+<td><code>core/java/com/android/internal/policy/PhoneWindow.java</code>
+/ <code>core/java/android/app/Dialog.java</code> /
+<code>core/java/android/widget/PopupWindow.java</code></td>
+<td>Decor安装、Dialog实际Context管理器、Popup父W token</td>
+</tr>
+<tr>
+<td>app</td>
+<td><code>core/java/android/app/Activity.java</code> /
+<code>ActivityThread.java</code></td>
+<td>attach / handleResumeActivity / performLaunchActivity</td>
+</tr>
+<tr>
+<td>app</td>
+<td><code>core/java/android/view/Choreographer.java</code> /
+<code>ThreadedRenderer.java</code></td>
+<td>FrameDisplayEventReceiver / draw / syncAndDrawFrame</td>
+</tr>
+<tr>
+<td>app</td>
+<td><code>core/java/android/app/servertransaction/LaunchActivityItem.java</code></td>
+<td>mActivityToken / mShareableActivityToken 等 token 族</td>
+</tr>
+<tr>
+<td>app/system_server</td>
+<td><code>core/java/android/app/servertransaction/WindowStateTransactionItem.java</code>
+/ <code>WindowStateResizeItem.java</code> /
+<code>WindowStateInsetsControlChangeItem.java</code></td>
+<td>窗口状态事务投递，客户端本地调用 W</td>
+</tr>
+<tr>
+<td>app</td>
+<td><code>core/java/android/view/IWindowSession.aidl</code> /
+<code>InputEventReceiver.java</code></td>
+<td>relayoutAsync / oneway finishDrawing / onFocusEvent</td>
+</tr>
+<tr>
+<td>system_server</td>
+<td><code>services/core/java/com/android/server/wm/WindowManagerService.java</code></td>
+<td>openSession / addWindow / relayoutWindow / createSurfaceControl /
+finishDrawingWindow / mWindowMap</td>
+</tr>
+<tr>
+<td>system_server</td>
+<td><code>services/core/java/com/android/server/wm/Session.java</code></td>
+<td>addToDisplayAsUser / relayout / finishDrawing / remove</td>
+</tr>
+<tr>
+<td>system_server</td>
+<td><code>services/core/java/com/android/server/wm/WindowState.java</code>
+/ <code>WindowStateAnimator.java</code></td>
+<td>mClient / openInputChannel / createSurfaceLocked</td>
+</tr>
+<tr>
+<td>system_server</td>
+<td><code>services/core/java/com/android/server/wm/ActivityRecord.java</code>
+/ <code>WindowToken.java</code> / <code>DisplayContent.java</code></td>
+<td>Token（WeakReference）/ forToken / mTokenMap</td>
+</tr>
+<tr>
+<td>system_server</td>
+<td><code>services/core/java/com/android/server/am/ProcessRecord.java</code></td>
+<td>WindowProcessController 的创建</td>
+</tr>
+<tr>
+<td>native（客户端/SF）</td>
+<td><code>frameworks/native/libs/gui/include/gui/BLASTBufferQueue.h</code>、<code>frameworks/native/services/surfaceflinger/Layer.h</code></td>
+<td>客户端 BLASTBufferQueue 与 SF Layer，分别处于两侧</td>
+</tr>
+<tr>
+<td>app/system_server</td>
+<td><code>services/core/java/com/android/server/wm/WindowProcessController.java</code>
+/ <code>ClientLifecycleManager.java</code> /
+<code>core/java/android/app/servertransaction/WindowStateResizeItem.java</code></td>
+<td>进程运输与owner本地W调用分开</td>
+</tr>
+<tr>
+<td>app/native</td>
+<td><code>core/jni/android_graphics_BLASTBufferQueue.cpp</code> /
+<code>frameworks/native/libs/gui/BLASTBufferQueue.cpp</code></td>
+<td>客户端native队列与producer Surface</td>
+</tr>
+<tr>
+<td>system_server</td>
+<td><code>services/core/java/com/android/server/wm/InputMonitor.java</code>
+/ <code>Session.java</code></td>
+<td>输入窗口身份、Session级死亡和添加窗口集合</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="12.1" id="变更记录"><span
+class="header-section-number">12.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-13</td>
+<td>v1.1</td>
+<td>普通窗口双账、注册/relayout/首帧与输入、销毁边界和对象表</td>
+</tr>
+<tr>
+<td>2026-11-18</td>
+<td>v1.2</td>
+<td>增加一个Activity窗口生长/更新/退出的连续叙事、3幅身份和反向路线图；细化WMImpl/Global数组/Session/W与Token，Dialog/Popup/匿名overlay同值不同义，内容container/BLAST及进程事务回owner
+W，现代Session级死亡与复用；保留原章节作对照，更新不精确API/计数表述</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

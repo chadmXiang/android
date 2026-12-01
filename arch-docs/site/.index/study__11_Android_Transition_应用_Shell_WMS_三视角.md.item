@@ -1,0 +1,1 @@
+2	学习笔记	study/11_Android_Transition_应用_Shell_WMS_三视角.md	2026-11-27	- [**11 - Android Transition 三视角：应用启动、退出与动画收尾**](study/11_Android_Transition_应用_Shell_WMS_三视角.html) [评审中]{.badge data-s="评审中"} · v1.1 · 2026-11-27 [把应用、WMS/ATMS 和 WM Shell 看成三条泳道，走通一次启动进入和一次 finish 退出：应用推进生命周期和内容，Core 收集并同步窗口变化，Shell 播放动画，最后三方分别完成归位、清理和生命周期处理。]{.doc-summary}

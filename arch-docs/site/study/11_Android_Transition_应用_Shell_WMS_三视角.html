@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>11 - Android Transition 三视角：应用启动、退出与动画收尾</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">11 - Android Transition
+三视角：应用启动、退出与动画收尾</h1>
+      <p class="summary">把应用、WMS/ATMS 和 WM Shell
+看成三条泳道，走通一次启动进入和一次 finish
+退出：应用推进生命周期和内容，Core 收集并同步窗口变化，Shell
+播放动画，最后三方分别完成归位、清理和生命周期处理。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.1</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责转场协作主线：应用请求变化，WMS 收集与同步，Shell
+播放入场、退出动画并完成收尾。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16。正文按
+<code>类名.方法名</code>
+定位，不使用源码行号；关键调用链和摘录对照实际源码，设备运行时开关与厂商定制策略未实测。</p>
+<p><strong>路径缩写</strong>：<code>app/</code> =
+<code>frameworks/base/core/java/android/app/</code>，<code>view/</code>
+=
+<code>frameworks/base/core/java/android/view/</code>，<code>window/</code>
+=
+<code>frameworks/base/core/java/android/window/</code>，<code>wm/</code>
+=
+<code>frameworks/base/services/core/java/com/android/server/wm/</code>，<code>shell/</code>
+=
+<code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/</code>。</p>
+<p><strong>阅读范围</strong>：常规 Shell Transition 下，启动目标
+Activity，以及可见、RESUMED Activity 正常 <code>finish()</code>
+返回下层页面。另列任务后台化、进程死亡、启动窗口与合并边界；不展开预测返回、PiP、旋转、Keyguard
+和 Recents 手势的完整专用协议。</p>
+<p><strong>前置阅读</strong>：<a
+href="04_Android_应用启动全流程.html">04 应用启动</a>、<a
+href="07_Android_WMS_Task_管理机制.html">07 Task 管理</a>、<a
+href="08_RenderThread_一帧渲染.html">08 RenderThread</a>、<a
+href="09_Android_Layer_概念.html">09 Layer</a>、<a
+href="10_Android_窗口对象映射_ViewRootImpl_WindowState.html">10
+窗口对象映射</a>。本篇不重复进程 fork
+或窗口注册全参数，而补上「变化怎样变成一场动画」的协作协议。</p>
+</div>
+<h1 data-number="1" id="第一性原理拆解transition"><span
+class="header-section-number">1</span> 🧱
+第一性原理拆解：Transition</h1>
+<h2 data-number="1.1" id="一句话定义"><span
+class="header-section-number">1.1</span> 一句话定义</h2>
+<blockquote>
+<p>Shell Transition
+是一次窗口场景切换的协作协议：<strong>应用请求变化并提供内容，WMS/ATMS
+收集变化、协调就绪并描述动画目标，WM Shell
+播放过渡，最后双方把窗口层级和资源收回稳定状态。</strong></p>
+</blockquote>
+<p>这里的 Transition 不是单个 View 的动画，也不是「Activity
+生命周期中的状态迁移」的别名。它组织的是一组窗口容器变化及其视觉过渡。</p>
+<h2 data-number="1.2" id="它解决什么问题"><span
+class="header-section-number">1.2</span> 它解决什么问题？</h2>
+<p>「打开 B」不是只让 B 从透明变不透明：旧页面可能退后，新 Task
+可能前移，壁纸和启动窗口可能参与，应用内容又在另一个线程、另一个进程里异步生成。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>没有统一协调时</th>
+<th>代价或风险</th>
+<th>为什么单个应用解决不了</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先改窗口几何，再等内容</td>
+<td>新尺寸配旧内容，或露出过渡中间状态</td>
+<td>应用不知道其他窗口何时改变</td>
+</tr>
+<tr>
+<td>每个窗口自己决定动画时机</td>
+<td>旧窗口退场与新窗口入场不同步</td>
+<td>不同进程没有统一的变化集合</td>
+</tr>
+<tr>
+<td>修改后再猜「发生了什么」</td>
+<td>难以分辨新建、前移、后移、移除</td>
+<td>需要变化前后的系统窗口账本</td>
+</tr>
+<tr>
+<td>动画永久改写父层、透明度</td>
+<td>动画完了窗口仍留在临时层级</td>
+<td>临时视觉状态必须回到稳定管理状态</td>
+</tr>
+<tr>
+<td>用 onResume/onDestroy 判断动画完成</td>
+<td>生命周期与屏幕观测对不上</td>
+<td>这些回调回答的是应用状态，不是合成状态</td>
+</tr>
+</tbody>
+</table>
+<p>不使用整场协作，可以逐个窗口安排动画和同步，但那相当于把「收集、排序、同步、恢复」的协议分散重做。Shell
+Transition 把这些职责明确拆开。</p>
+<h2 data-number="1.3" id="基本事实first-principles"><span
+class="header-section-number">1.3</span> 基本事实（First
+Principles）</h2>
+<ol type="1">
+<li><strong>应用状态和画面状态不是同一件事</strong>：一个 Activity
+可以已经进入 resumed
+状态，而窗口尚未画出主内容；画面也可能继续使用之前的 buffer。</li>
+<li><strong>一次切换涉及一组变化</strong>：打开新页面时，旧页面也可能后退。整体场景与单个窗口的进入、退出必须分别表达。</li>
+<li><strong>内容生成是异步的</strong>：应用 UI、RenderThread、WMS
+和合成器不共用一个同步调用栈，需要明确交汇点。</li>
+<li><strong>内容和摆放方式可以分开改变</strong>：应用产生像素，系统可以独立修改窗口表面的矩阵、位置、透明度和层级。</li>
+<li><strong>过渡结束必须交还控制权</strong>：把画面移到正确位置只是视觉责任结束，之后还有窗口账本、临时资源和应用生命周期的各自收尾。</li>
+</ol>
+<h2 data-number="1.4" id="从零重建"><span
+class="header-section-number">1.4</span> 从零重建</h2>
+<p>从这些事实推导出协议，而不是先背类名：</p>
+<ol type="1">
+<li><strong>先记变化前的状态</strong>：否则修改完看见 B，无法知道 B
+是新建还是从后台前移。于是有收集参与者及其初态的阶段。</li>
+<li><strong>由拥有窗口账本的一方执行变化</strong>：Task
+归属、可见性和生命周期不是动画执行器的权限。于是 WMS/ATMS
+继续拥有这些裁决。</li>
+<li><strong>把必要条件汇合起来</strong>：生命周期安排、后继页面确认、必要的绘制结果分别推进。于是有业务
+readiness 与绘制同步，而不是只等一个 onResume。</li>
+<li><strong>把初末差异翻译成动画目标</strong>：动画执行方不需要整套
+ActivityRecord，而需要目标、模式、边界、层级和 SurfaceControl。于是有
+TransitionInfo。</li>
+<li><strong>在显示层执行过渡</strong>：Shell 根据目标选择默认或专用
+handler，逐帧改变视觉属性；应用仍可独立更新内容。</li>
+<li><strong>先归位，再确认收尾</strong>：Shell 结束视觉责任、应用 finish
+事务；Core 再执行自身 cleanup
+与后续生命周期处理。否则临时动画层级会污染稳定窗口管理。</li>
+</ol>
+<div class="callout ok">
+<p><strong>最重要的分工</strong>：应用推进内容与生命周期，WMS/ATMS
+描述并同步场景变化，Shell
+执行视觉过渡。三者是协作关系，不是同一个「动画函数」的三个别名。</p>
+</div>
+<h1 data-number="2" id="费曼讲解像剧场换场"><span
+class="header-section-number">2</span> 🎓 费曼讲解：像剧场换场</h1>
+<h2 data-number="2.1" id="生活类比"><span
+class="header-section-number">2.1</span> 生活类比</h2>
+<p>把一次从 A 切到 B 想成剧场换场：</p>
+<blockquote>
+<ul>
+<li><strong>应用</strong>是演员和布景制作方：准备新场景的内容。</li>
+<li><strong>WMS/ATMS</strong>是舞台调度：登记谁退出、谁进入、舞台最终怎样组织，以及必要的上台条件有没有满足。</li>
+<li><strong>Shell</strong>是舞台执行：移动幕布、淡入新场景、淡出旧场景，最后把临时道具收回。</li>
+<li><strong>SurfaceFlinger</strong>是最终把舞台状态显示给观众的一侧：它消费提交的表面状态和内容，不是
+Activity 生命周期裁判。</li>
+</ul>
+</blockquote>
+<div class="callout warn">
+<p><strong>类比局限</strong>：真实系统不一定整场串行等待。不同轨道可并行，同轨道可排队或协商合并；「布景就绪」也不等于
+GPU
+已完成、屏幕已经呈现。启动窗口可以先撑住场面，不要求业务主内容已经全部完成。</p>
+</div>
+<h2 data-number="2.2" id="通俗解释"><span
+class="header-section-number">2.2</span> 通俗解释</h2>
+<h3 data-number="2.2.1" id="启动时三方怎么对话"><span
+class="header-section-number">2.2.1</span> 启动时，三方怎么对话？</h3>
+<ol type="1">
+<li>应用说：「打开 B。」公开的 startActivity 返回
+void；正常返回或异常反映请求阶段的处理，不是动画播放完成证书。</li>
+<li>WMS 说：「我先记住变化前的样子，再把 B 安排进
+Task、调整窗口和生命周期。」</li>
+<li>应用侧收到系统安排，执行 onCreate/onResume
+等适用的路径，建立窗口，按需绘制与报告。</li>
+<li>WMS
+说：「需要的操作、同步和依赖已经能交汇；这些目标进入，那些目标退出。」把
+info 和事务交给 Shell。</li>
+<li>Shell 说：「我选一个能处理这场景的
+handler，先摆好初态，再播放。」</li>
+<li>Shell 说：「视觉工作做完了，归位事务已应用。」Core 再继续清理。</li>
+</ol>
+<h3 data-number="2.2.2" id="退出为什么不是启动的倒放"><span
+class="header-section-number">2.2.2</span>
+退出为什么不是启动的倒放？</h3>
+<p>关闭方通常已经有可显示的旧内容，并不需要再画一张「退出帧」。真正可能需要等待的是：pause
+的交接，以及被揭露的下层 Activity/Home 是否满足自己的同步条件。</p>
+<p>点 <code>finish()</code> 也不意味着把整个进程搬走：当前 Activity
+可以关闭，同进程的其他 Activity、服务或其他组件仍然存在。</p>
+<h2 data-number="2.3" id="难点标记"><span
+class="header-section-number">2.3</span> 🔴 难点标记</h2>
+<ol type="1">
+<li><strong>“ready”不是一个万能完成信号</strong>：WM 操作
+readiness、绘制同步完成、Core PLAYING、Shell active/finish 和屏幕
+present 回答不同问题。</li>
+<li><strong>“退出”不是一种操作</strong>：关闭 Activity、后台化
+Task、删除任务与进程死亡必须分别分析。</li>
+<li><strong>“leash”不等于“新建
+Layer”</strong>：它首先是动画控制用途；目标可使用既有容器
+Surface，另外才有转场 root、固定旋转包装或 snapshot 等辅助对象。</li>
+<li><strong>收集合入与动画 merge 是不同层</strong>：前者发生在 Core
+还收集变化时，后者发生在 Shell 已有动画正在播放时。</li>
+</ol>
+<h1 data-number="3" id="架构设计三方的输入状态与输出"><span
+class="header-section-number">3</span> 🏗️
+架构设计：三方的输入、状态与输出</h1>
+<h2 data-number="3.1" id="先把三个观察边界钉住"><span
+class="header-section-number">3.1</span> 先把三个观察边界钉住</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>视角</th>
+<th>输入</th>
+<th>自己维护什么</th>
+<th>输出</th>
+<th>不能拿什么冒充自己的完成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>应用</strong></td>
+<td>启动/关闭操作、系统生命周期与窗口回调</td>
+<td>Activity/View 状态、应用内容、绘制同步事务</td>
+<td>启动/finish 请求、生命周期回执、按需绘制报告</td>
+<td>onResume 不是主窗口 first draw，更不是整场 Shell finish</td>
+</tr>
+<tr>
+<td><strong>WMS/ATMS（Core）</strong></td>
+<td>应用请求、Shell WCT、生命周期与绘制回执</td>
+<td>WindowContainer 初末状态、参与者、ready 条件、同步依赖、targets</td>
+<td>TransitionInfo、start/finish 事务及后续清理</td>
+<td>Core PLAYING 不是屏幕已开始动画</td>
+</tr>
+<tr>
+<td><strong>WM Shell</strong></td>
+<td>start request、ready 的 info/事务</td>
+<td>pending/ready/active、track、handler、Animator 与 merged 关系</td>
+<td>视觉变换、finish 事务应用、通知 Core finish</td>
+<td>finish callback 不是应用进程退出或 present fence</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三个视角不保证是三个独立进程。</strong> WM Shell
+是组件/逻辑侧，SystemUI 集成可从 <code>WMShell.start</code>
+找到调用点；进程与 executor 配置不能从名称直接推断。</p>
+<h2 data-number="3.2" id="组成与职责"><span
+class="header-section-number">3.2</span> 组成与职责</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>侧</th>
+<th>组件</th>
+<th>职责与已核实定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用</td>
+<td>Activity / ActivityOptions</td>
+<td><code>Activity.startActivity</code>、<code>finish</code>、<code>moveTaskToBack</code>
+提出请求；ActivityOptions 编码启动/动画参数</td>
+</tr>
+<tr>
+<td>应用</td>
+<td>Instrumentation / ActivityClient</td>
+<td><code>Instrumentation.execStartActivity</code>
+转发启动；<code>ActivityClient.finishActivity</code>、<code>moveActivityTaskToBack</code>
+转发关闭/后台化</td>
+</tr>
+<tr>
+<td>应用</td>
+<td>ActivityThread / TransactionExecutor</td>
+<td><code>executeTransactionItems</code>、<code>executeLifecycleItem</code>
+与各 handle 方法执行系统安排的客户端状态路径</td>
+</tr>
+<tr>
+<td>应用</td>
+<td>ViewRootImpl</td>
+<td><code>createSyncIfNeeded</code>、<code>registerCallbacksForSync</code>、<code>reportDrawFinished</code>
+协调按需绘制报告</td>
+</tr>
+<tr>
+<td>应用</td>
+<td>SurfaceSyncGroup</td>
+<td><code>addTransaction</code>、<code>markSyncReady</code>、<code>checkIfSyncIsComplete</code>
+汇合事务与成员</td>
+</tr>
+<tr>
+<td>Core</td>
+<td>ActivityStarter / ActivityRecord</td>
+<td><code>executeRequest</code>、<code>handleStartResult</code>、<code>finishIfPossible</code>、<code>completeResumeLocked</code>
+安排 Activity/Task 变化</td>
+</tr>
+<tr>
+<td>Core</td>
+<td>TransitionController</td>
+<td><code>createAndStartCollecting</code>、<code>requestStartTransition</code>、<code>requestCloseTransitionIfNeeded</code>、<code>setReady</code>、<code>finishTransition</code>
+管理转场记录</td>
+</tr>
+<tr>
+<td>Core</td>
+<td>Transition</td>
+<td><code>collect</code>、<code>start</code>、<code>onTransactionReady</code>、<code>calculateTargets</code>、<code>calculateTransitionInfo</code>、<code>finishTransition</code>
+保存变化并交付</td>
+</tr>
+<tr>
+<td>Core</td>
+<td>BLASTSyncEngine / SyncGroup</td>
+<td><code>onSurfacePlacement</code>、<code>tryFinish</code>、<code>finishNow</code>
+汇合 readiness、依赖与子树同步事务</td>
+</tr>
+<tr>
+<td>Core</td>
+<td>WindowOrganizerController</td>
+<td><code>startTransition</code> 接回 Shell
+start；<code>finishTransition</code> 接回完成与可选 WCT</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>Transitions</td>
+<td><code>requestStartTransition</code>、<code>onTransitionReady</code>、<code>processReadyQueue</code>、<code>playTransition</code>、<code>onFinish</code>
+组织调度闭环</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>DefaultTransitionHandler</td>
+<td><code>startAnimation</code>
+选择默认窗口动画；<code>mergeAnimation</code>
+在当前实现中加速结束既有动画，而非直接消费 incoming</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>DefaultSurfaceAnimator</td>
+<td><code>buildSurfaceAnimation</code> 构造逐帧 Animator 与事务执行</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>RemoteTransitionHandler</td>
+<td><code>startAnimation</code> 将视觉责任交给远端实现，并接回结果</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="应用、Core 与 WM Shell 的组件和协议关系">
+<pre class="mermaid">flowchart LR
+    subgraph APP
+        ActivityThread --&gt; Activity
+        ActivityThread --&gt; ViewRootImpl
+    end
+    subgraph WMS_ATMS
+        TransitionController --&gt; Transition
+        Transition --&gt; BLASTSyncEngine
+        BLASTSyncEngine --&gt; Transition
+    end
+    subgraph WM_SHELL
+        Transitions --&gt; DefaultTransitionHandler
+        Transitions --&gt; RemoteTransitionHandler
+    end
+    Activity --&gt; TransitionController
+    ViewRootImpl --&gt; BLASTSyncEngine
+    Transition --&gt; Transitions
+    Transitions --&gt; TransitionController</pre>
+</div>
+<p>图中的跨侧箭头表示<strong>协议关系</strong>，实际经过
+Binder、窗口会话、容器成员或线程投递，不表示 <code>ViewRootImpl</code>
+直接调用服务端 <code>BLASTSyncEngine</code>。</p>
+<h2 data-number="3.3" id="四种身份不要用错-token"><span
+class="header-section-number">3.3</span> 四种身份，不要用错 token</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>身份</th>
+<th>代表什么</th>
+<th>用来对齐什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity token</td>
+<td>服务端 ActivityRecord 的身份</td>
+<td>Activity 生命周期及相关窗口归属</td>
+</tr>
+<tr>
+<td>IWindow / 窗口客户端 Binder</td>
+<td>一个窗口的反向回调和窗口请求身份</td>
+<td>add/relayout、resize、finishDrawing 等窗口协议</td>
+</tr>
+<tr>
+<td>transition token</td>
+<td>一场 Core/Shell 转场的身份</td>
+<td>request、ready、handler/track、merge、finish</td>
+</tr>
+<tr>
+<td>SurfaceControl 句柄</td>
+<td>SF 表面身份/控制引用</td>
+<td>动画目标、父层关系、矩阵/alpha 与资源引用</td>
+</tr>
+</tbody>
+</table>
+<p>Activity token、IWindow、transition token 都可能是 Binder
+对象，但<strong>不是同一个编号体系，也不能互换</strong>。一个转场可有多个
+Activity/Task targets；一个 Activity 又可以在不同转场中反复参与。</p>
+<p><code>TransitionInfo.Change</code> 是传给 Shell
+的变化描述，不是把完整 ActivityRecord 对象交给 Shell。它的 parent
+描述参与者报告层级，不保证就是实际 Surface 父层。</p>
+<h2 data-number="3.4" id="两类发起入口"><span
+class="header-section-number">3.4</span> 两类发起入口</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>发起方向</th>
+<th>真实入口</th>
+<th>关键区别</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core 发现应用/窗口变化</td>
+<td><code>TransitionController.requestStartTransition</code> →
+<code>Transitions.requestStartTransition</code> →
+<code>WindowOrganizer.startTransition</code></td>
+<td>Shell 接回已有 token，询问 handler 是否补 WCT，再请求 Core
+start</td>
+</tr>
+<tr>
+<td>Shell 主动操作</td>
+<td><code>Transitions.startTransition</code> →
+<code>WindowOrganizer.startNewTransition</code></td>
+<td>不必先收到 Core 的 requestStartTransition；可指定 handler</td>
+</tr>
+</tbody>
+</table>
+<p>初始化也分两条路：非统一 Shell Binder
+的配置下，<code>Transitions.onInit</code> 自己注册一个独立的
+<code>ITransitionPlayer</code>；统一配置则改由
+<code>ShellTaskOrganizer.initializeDependencies/registerOrganizer</code>
+接入，回调再转给 Transitions。<strong>不能把「独立 player
+注册」写成所有设备唯一的必经路径。</strong></p>
+<h2 data-number="3.5" id="leash转场-root-与组织层"><span
+class="header-section-number">3.5</span> leash、转场 root 与组织层</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>对象/用途</th>
+<th>来源与责任</th>
+<th>容易误解的地方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>稳定组织层</td>
+<td>WindowContainer 管理的 SurfaceControl</td>
+<td>不是只有带 buffer 的层才能参与动画</td>
+</tr>
+<tr>
+<td>Change 的目标 leash</td>
+<td><code>Transition.getLeashSurface</code> 通常返回已有容器
+Surface；Display/固定旋转有特例</td>
+<td>每个 target 不必新建一个动画 Layer</td>
+</tr>
+<tr>
+<td>Transition root</td>
+<td><code>calculateTransitionRoots</code> 为转场组织动画层级</td>
+<td>不等于 Task 本身，也不等于应用 ViewRootImpl</td>
+</tr>
+<tr>
+<td>snapshot/特殊包装</td>
+<td>按场景创建或持有</td>
+<td>需各自清理，不能与目标稳定组织层一起笼统说成「全删」</td>
+</tr>
+</tbody>
+</table>
+<p>归位父层由 <code>Transition.getOrigParentSurface</code>
+读取<strong>当前 WM 层级</strong>。若转场期间发生 reparent，最终 parent
+不必等于收集时的 parent。</p>
+<h2 data-number="3.6" id="五份事务不要混四类-surface-事务与-wct"><span
+class="header-section-number">3.6</span> 五份事务不要混：四类 Surface
+事务与 WCT</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>名称</th>
+<th>产生/修改方</th>
+<th>正常路径由谁应用</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>startT</strong></td>
+<td>BLASTSyncEngine 汇合同步事务，Transition 补充，Shell
+可加初态/层级</td>
+<td>接受播放的 handler；默认 handler 先 apply 再启动 Animator</td>
+<td>把交付状态与动画初态投入表面系统</td>
+</tr>
+<tr>
+<td><strong>animT</strong></td>
+<td>DefaultSurfaceAnimator 从池取得并逐帧写入</td>
+<td>动画 executor</td>
+<td>矩阵、alpha、必要 crop/圆角与帧时间线</td>
+</tr>
+<tr>
+<td><strong>finishT</strong></td>
+<td>Core 构造归位操作，Shell/handler 可追加收尾</td>
+<td><code>Transitions.onFinish</code> 统一应用</td>
+<td>归位、最终 show/hide 与 Shell 侧收尾</td>
+</tr>
+<tr>
+<td><strong>cleanupT</strong></td>
+<td>Core 构造</td>
+<td><code>Transition.finishTransition</code> 的 Core 清理路径</td>
+<td>临时 root/snapshot 等对象与引用的兜底清理</td>
+</tr>
+<tr>
+<td><strong>WCT</strong></td>
+<td>Shell/organizer/handler 等提出容器操作</td>
+<td>WMS/ATMS 执行</td>
+<td>Task/窗口容器及配置操作，不是 SurfaceControl.Transaction</td>
+</tr>
+</tbody>
+</table>
+<p>这是常规成功路径的责任表。Core 保留 start/finish
+的副本作失败恢复，<code>cleanUpOnFailure</code>
+可兜底应用它们；<strong>正常 finish 不是 Core 再把 Shell 已应用的
+startT/finishT 重播一遍</strong>。</p>
+<p>远端的正常 finish 还可以返回 Surface 事务，由 RemoteTransitionHandler
+合入 finishT。但普通 remote finish 的这套双事务语义，不能照搬到 remote
+merge 回调上：当前 merge 路径处理返回内容的方式不一样。</p>
+<h2 data-number="3.7" id="状态没有一条万能时间轴"><span
+class="header-section-number">3.7</span> 状态没有一条万能时间轴</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>观察点</th>
+<th>回答什么</th>
+<th>不能推导什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core PENDING/COLLECTING</td>
+<td>记录已创建或正在收集初态和变化</td>
+<td>新应用主窗口已创建/已画完</td>
+</tr>
+<tr>
+<td>Core STARTED</td>
+<td>已接到 start，应进入条件汇合</td>
+<td>收集完全不能再增加；屏幕已播放</td>
+</tr>
+<tr>
+<td>WM readiness</td>
+<td>操作/生命周期条件满足，或相关 ready 条件汇合</td>
+<td>所有窗口产生了新 buffer</td>
+</tr>
+<tr>
+<td>绘制同步完成</td>
+<td>所需同步成员/依赖达到本轮完成条件</td>
+<td>所有应用主窗口首帧都完成</td>
+</tr>
+<tr>
+<td>Core PLAYING</td>
+<td>Core 停止本轮收集并移交动画控制</td>
+<td>Shell 已激活该 track 或已经呈现第一帧</td>
+</tr>
+<tr>
+<td>Shell ready/active/finish</td>
+<td>排队、播放、视觉责任结束</td>
+<td>客户端 onDestroy 已执行或进程已退出</td>
+</tr>
+<tr>
+<td>Core FINISHED</td>
+<td>收到 finish 并执行 Core 收尾</td>
+<td>后续生命周期、buffer release 全部瞬间结束</td>
+</tr>
+<tr>
+<td>present fence</td>
+<td>下游呈现同步</td>
+<td>应用业务数据加载完成或所有资源已 release</td>
+</tr>
+</tbody>
+</table>
+<p>Ready 还可能被重新置回未就绪，具体怎么跟踪由配置分支决定；SE
+超时也可以强制结束同步组。所以不能从「收到了 ready
+交付」反推出「所有正常等待条件一定逐项满足」。</p>
+<h2 data-number="3.8" id="关键设计决策"><span
+class="header-section-number">3.8</span> 关键设计决策</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>替代方案</th>
+<th>为什么这样选</th>
+<th>代价/边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core 收集，Shell 播放</td>
+<td>每窗口自行播放</td>
+<td>Core 有窗口账本，Shell 适合执行视觉策略</td>
+<td>多层异步协议，日志要跨侧对齐</td>
+</tr>
+<tr>
+<td>修改前保存初态</td>
+<td>修改后猜变化</td>
+<td>能区分进入、退出和前后移</td>
+<td>必须正确收集参与者及祖先</td>
+</tr>
+<tr>
+<td>readiness 与同步分别汇合</td>
+<td>只等 onResume</td>
+<td>生命周期安排不能证明内容可用</td>
+<td>要处理绘制序号、依赖和超时</td>
+</tr>
+<tr>
+<td>target 可提升到父容器</td>
+<td>每个 Activity 都单独动画</td>
+<td>可整组移动、避免对子层重复播放</td>
+<td>提升要满足父/兄弟变化及方向等限制</td>
+</tr>
+<tr>
+<td>初态、逐帧、归位、cleanup 分离</td>
+<td>一份事务管全部</td>
+<td>明确各阶段控制权与失败恢复</td>
+<td>同名变量不能当成同一份协议对象</td>
+</tr>
+<tr>
+<td>Shell handler 可拒绝/合并</td>
+<td>固定一种全局动画</td>
+<td>兼容默认、远端及专用场景</td>
+<td>merge 请求不代表已接受；默认实现有特殊行为</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="实现流程从启动进入到退出收尾"><span
+class="header-section-number">4</span> ⚙️
+实现流程：从启动进入到退出收尾</h1>
+<h2 data-number="4.1" id="主例与图例"><span
+class="header-section-number">4.1</span> 主例与图例</h2>
+<p>主例一：Launcher/应用 A 请求启动 B 的新任务或新实例。B
+可是新进程，也可是已有进程，进程创建细节见 04。</p>
+<p>主例二：可见、RESUMED 的 B 正常 <code>finish()</code>，恢复下面的
+Activity 或 Home。关闭最后一个 Activity 可让 Task 成为 CLOSE
+trigger，<strong>最终动画 target 是否提升到 Task
+仍要看条件</strong>。</p>
+<p>时序图为了保留三条视角泳道，把调用方、目标应用与后继页面合并在「应用侧」。它们实际可在不同进程；图是异步因果依赖，不是一个固定串行调用栈。</p>
+<h2 data-number="4.2" id="流程-1应用启动请求收集同步与入场"><span
+class="header-section-number">4.2</span> 流程
+1：应用启动——请求、收集、同步与入场</h2>
+<div class="diagram"
+data-caption="应用启动的三视角时序：start 应答与客户端准备异步交汇">
+<pre class="mermaid">sequenceDiagram
+    participant A as 应用侧
+    participant W as WMS / ATMS
+    participant S as WM Shell
+    A-&gt;&gt;W: Activity.startActivity(B)&lt;br/&gt;Instrumentation 发起 Binder 请求
+    W-&gt;&gt;W: 创建或加入收集&lt;br/&gt;保存初态、修改 Task / Activity
+    W-&gt;&gt;S: requestStartTransition(token, request)
+    par Shell start 应答
+        S-&gt;&gt;W: WindowOrganizer.startTransition&lt;br/&gt;已有 token + 可选 WCT
+        W-&gt;&gt;W: Transition.start → STARTED
+    and 客户端与 WM readiness 各自推进
+        W--&gt;&gt;A: 调度 Launch / Resume 等适用路径
+        W-&gt;&gt;W: completeResumeLocked / setReady&lt;br/&gt;不等于客户端 onResume 已返回
+        A-&gt;&gt;A: 生命周期、建立窗口、按需绘制
+        A--&gt;&gt;W: finishDrawing(postDrawT, seqId)&lt;br/&gt;需要报告时才发生
+    end
+    W-&gt;&gt;W: 汇合 readiness、依赖与子树同步&lt;br/&gt;正常满足或进入超时兜底
+    W-&gt;&gt;W: 计算 targets / TransitionInfo&lt;br/&gt;Core 进入 PLAYING
+    W-&gt;&gt;S: onTransitionReady&lt;br/&gt;info + startT + finishT
+    S-&gt;&gt;S: ready 队列 / track / handler&lt;br/&gt;摆初态、apply startT、播放
+    S-&gt;&gt;S: 动画结束、apply finishT
+    S-&gt;&gt;W: finishTransition(token, WCT)
+    W-&gt;&gt;W: Core cleanup 与后续处理</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 应用请求</td>
+<td><code>Activity.startActivity</code> →
+<code>startActivityForResult</code> →
+<code>Instrumentation.execStartActivity</code> →
+<code>ActivityTaskManager.getService</code></td>
+<td>编码目标和 options，向 ATMS 请求启动；调用返回不是动画完成</td>
+</tr>
+<tr>
+<td>L2 建立收集</td>
+<td><code>ActivityStarter.executeRequest</code> →
+<code>TransitionController.createAndStartCollecting</code> →
+<code>moveToCollecting</code> →
+<code>Transition.startCollecting</code></td>
+<td>条件成立时尝试创建 OPEN
+并建立同步组；已有收集、队列/同步冲突会改变路径</td>
+</tr>
+<tr>
+<td>L3 保存初态</td>
+<td><code>ActivityStarter.startActivityUnchecked</code> →
+<code>TransitionController.collect</code> →
+<code>Transition.collect</code></td>
+<td>在修改前保存 AR 与祖先状态，将参与者加入同步；祖先状态用于后续
+target 提升</td>
+</tr>
+<tr>
+<td>L4 修改账本</td>
+<td><code>ActivityStarter.startActivityInner</code> →
+<code>Task.startActivityLocked</code> →
+<code>RootWindowContainer.resumeFocusedTasksTopActivities</code></td>
+<td>选择/复用 Task、加入与排序；后台启动、不可聚焦等条件不保证走前台
+resume</td>
+</tr>
+<tr>
+<td>L5 请求 start</td>
+<td><code>ActivityStarter.handleStartResult</code> →
+<code>TransitionController.collectExistenceChange/requestStartTransition</code></td>
+<td>成功结果或 task-to-front 等按实际变化处理；纯 delivered-to-top
+且无状态/顺序变化可 abort</td>
+</tr>
+<tr>
+<td>L6 Shell 接回</td>
+<td><code>Transitions.requestStartTransition</code> →
+<code>WindowOrganizer.startTransition</code> →
+<code>WindowOrganizerController.startTransition</code> →
+<code>Transition.start</code></td>
+<td>询问 handler、接回已有 token；STARTED 不等于画完，Core
+仍能继续收集</td>
+</tr>
+<tr>
+<td>L7 WM readiness</td>
+<td><code>ActivityRecord.completeResumeLocked</code> →
+<code>RootWindowContainer.executeAppTransitionForAllDisplay</code> →
+<code>DisplayContent.executeAppTransition</code> →
+<code>TransitionController.setReady</code></td>
+<td>常规 resume 路径推进业务就绪。此步可先于 start
+应答，真正同步放行还须等 start</td>
+</tr>
+<tr>
+<td>L8 客户端内容</td>
+<td><code>TransactionExecutor.executeTransactionItems/executeLifecycleItem</code>
+→ <code>ActivityThread.handleLaunchActivity/handleResumeActivity</code>
+→
+<code>ViewRootImpl.createSyncIfNeeded/registerCallbacksForSync/reportDrawFinished</code></td>
+<td>按当前客户端状态执行适用路径，按需汇合绘制事务；不是每次都重新建
+Activity 或报告每一帧</td>
+</tr>
+<tr>
+<td>L9 同步完成</td>
+<td><code>BLASTSyncEngine.onSurfacePlacement</code> →
+<code>SyncGroup.tryFinish/finishNow</code></td>
+<td>正常须 ready、无未完成依赖且根子树
+isSyncFinished；合并容器同步事务，超时有兜底</td>
+</tr>
+<tr>
+<td>L10 交付</td>
+<td><code>Transition.onTransactionReady</code> →
+<code>calculateTargets/calculateTransitionInfo</code> →
+<code>TransitionController.moveToPlaying</code></td>
+<td>生成 targets 和 info，退出本轮收集并进入 Core PLAYING，交给
+Shell</td>
+</tr>
+<tr>
+<td>L11 动画</td>
+<td><code>Transitions.onTransitionReady/dispatchReady/processReadyQueue/playTransition</code>
+→ <code>DefaultTransitionHandler.startAnimation</code></td>
+<td>Shell 排队选 handler；默认分支先 apply startT，再启动 Animator</td>
+</tr>
+<tr>
+<td>L12 收尾</td>
+<td><code>Transitions.onFinish</code> →
+<code>WindowOrganizer.finishTransition</code> →
+<code>WindowOrganizerController.finishTransition</code> →
+<code>TransitionController.finishTransition/Transition.finishTransition</code></td>
+<td>Shell 先应用 finishT，Core 再处理自己的 cleanup、引用与后续状态</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="4.2.1"
+id="应用视角我提交请求但没有整场动画的完成票"><span
+class="header-section-number">4.2.1</span>
+应用视角：「我提交请求，但没有整场动画的完成票」</h3>
+<p>启动请求使用
+<code>Activity.startActivity(Intent, Bundle)</code>；实际客户端执行由系统派发的
+ClientTransaction
+推进。<code>TransactionExecutor.executeLifecycleItem</code>
+会先补到目标状态前，再执行具体生命周期 item：</p>
+<!-- source: frameworks/base/core/java/android/app/servertransaction/TransactionExecutor.java | TransactionExecutor.executeLifecycleItem -->
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Cycle to the state right before the final requested state.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>        <span class="fu">cycleToPath</span><span class="op">(</span>r<span class="op">,</span> lifecycleItem<span class="op">.</span><span class="fu">getTargetState</span><span class="op">(),</span> <span class="kw">true</span> <span class="co">/* excludeLastState */</span><span class="op">,</span> transaction<span class="op">);</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Execute the final transition with proper parameters.</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        lifecycleItem<span class="op">.</span><span class="fu">execute</span><span class="op">(</span>mTransactionHandler<span class="op">,</span> mPendingActions<span class="op">);</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        lifecycleItem<span class="op">.</span><span class="fu">postExecute</span><span class="op">(</span>mTransactionHandler<span class="op">,</span> mPendingActions<span class="op">);</span></span></code></pre></div>
+<p>这里注释中的「final
+transition」是<strong>客户端生命周期状态迁移</strong>，不是 Shell
+Transition 开始动画。</p>
+<p><code>ActivityThread.handleResumeActivity</code> 先执行
+resume，再按可见性、finishing、已有窗口及 preserveWindow 等条件添加
+DecorView。复用可能走 <code>handleNewIntent</code>；不是每次启动都
+onCreate、建窗口或 fork 进程。</p>
+<p>普通 Activity 公共 API 不交付整场 <code>TransitionInfo</code>、目标
+leash 与统一 Shell 完成 token。但是不能扩大成「app 进程永远拿不到任何
+leash」：Splash 迁移中，框架可经
+<code>TransferSplashScreenViewStateItem</code> →
+<code>ActivityThread.handleAttachSplashScreenView</code> 收到
+startingWindowLeash，这是另一条子协议。</p>
+<h3 data-number="4.2.2" id="应用绘制怎样接入同步"><span
+class="header-section-number">4.2.2</span> 应用绘制怎样接入同步？</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>定位</th>
+<th>关键条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>按报告请求创建同步组</td>
+<td><code>ViewRootImpl.createSyncIfNeeded</code></td>
+<td>消费已有绘制报告请求并按条件建组；首次 relayout、resize/redraw
+等可触发报告标志。已有对应 WMS sync 或不需报告时不新建</td>
+</tr>
+<tr>
+<td>捕获同步事务</td>
+<td><code>ViewRootImpl.registerCallbacksForSync</code></td>
+<td>硬件绘制按是否需要 buffer 调用 BLAST 的
+syncNextTransaction，捕获事务后加入组；无
+buffer/软件绘制有其他收尾分支</td>
+</tr>
+<tr>
+<td>汇合</td>
+<td><code>SurfaceSyncGroup.addTransaction/markSyncReady/checkIfSyncIsComplete</code></td>
+<td>组内事务与成员完成条件汇合，不等于 GPU 已呈现</td>
+</tr>
+<tr>
+<td>回报</td>
+<td><code>ViewRootImpl.reportDrawFinished</code> →
+<code>IWindowSession.finishDrawing</code></td>
+<td>按需 oneway 回报；稳态 invalidate 不必每帧调用</td>
+</tr>
+<tr>
+<td>服务端接入</td>
+<td><code>WindowManagerService.finishDrawingWindow</code> →
+<code>WindowState.finishDrawing</code> →
+<code>WindowContainer.onSyncFinishedDrawing</code></td>
+<td>根据有效绘制序号更新本轮同步状态，不把旧回执当成新完成</td>
+</tr>
+</tbody>
+</table>
+<p>原样的绘制报告方法（15 行）：</p>
+<!-- source: frameworks/base/core/java/android/view/ViewRootImpl.java | ViewRootImpl.reportDrawFinished -->
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">void</span> <span class="fu">reportDrawFinished</span><span class="op">(</span><span class="at">@Nullable</span> Transaction t<span class="op">,</span> <span class="dt">int</span> seqId<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>        <span class="fu">logAndTrace</span><span class="op">(</span><span class="st">&quot;reportDrawFinished seqId=&quot;</span> <span class="op">+</span> seqId<span class="op">);</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>            mWindowSession<span class="op">.</span><span class="fu">finishDrawing</span><span class="op">(</span>mWindow<span class="op">,</span> t<span class="op">,</span> seqId<span class="op">);</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RemoteException</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>            Log<span class="op">.</span><span class="fu">e</span><span class="op">(</span>mTag<span class="op">,</span> <span class="st">&quot;Unable to report draw finished&quot;</span><span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>t <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>                t<span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">finally</span> <span class="op">{</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>t <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>                t<span class="op">.</span><span class="fu">clear</span><span class="op">();</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>这里的 <code>t</code> 是该报告携带的绘制事务，<strong>不是 Shell
+的整场 startT/finishT</strong>。异常分支的本地 apply 不能解读成应用接管
+Shell 动画。</p>
+<p><code>mRelayoutSeq</code>
+与绘制/同步报告序号也不是同一个字段。报告使用的 seqId 在配置分支中可取
+mSeqId 或 mSyncSeqId；不要统一写成「等于 relayout 编号」或「就是 buffer
+frameNumber」。</p>
+<h3 data-number="4.2.3"
+id="wms-视角我要知道谁真的变了不能只看启动-intent"><span
+class="header-section-number">4.2.3</span> WMS
+视角：「我要知道谁真的变了，不能只看启动 Intent」</h3>
+<p>整体 <code>TransitionInfo.type</code> 描述请求场景；每个 Change.mode
+来自参与者初末状态和 existence
+标记。<code>Transition.ChangeInfo.getTransitMode</code>
+的可见性分支如下（方法还有其他特殊判定）：</p>
+<!-- source: frameworks/base/services/core/java/com/android/server/wm/Transition.java | Transition.ChangeInfo.getTransitMode -->
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>            <span class="dt">final</span> <span class="dt">boolean</span> nowVisible <span class="op">=</span> wc<span class="op">.</span><span class="fu">isVisibleRequested</span><span class="op">();</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>nowVisible <span class="op">==</span> mVisible<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> TRANSIT_CHANGE<span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>mExistenceChanged<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> nowVisible <span class="op">?</span> TRANSIT_OPEN <span class="op">:</span> TRANSIT_CLOSE<span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> nowVisible <span class="op">?</span> TRANSIT_TO_FRONT <span class="op">:</span> TRANSIT_TO_BACK<span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span></code></pre></div>
+<p>因此：</p>
+<ul>
+<li>整体 OPEN 可以有旧页面 TO_BACK、新页面 OPEN。</li>
+<li>恢复已有任务可能有 TO_FRONT，而应用进程完全不用新建。</li>
+<li>纯顺序、reparent 或其他变化可以报告
+CHANGE；不能只看可见性片段概括完整方法。</li>
+<li><code>convertToTranslucent/convertFromTranslucent</code>
+在条件成立时也可请求
+TO_FRONT/TO_BACK，所以类型本身不能唯一证明「启动/退出」。</li>
+</ul>
+<h3 data-number="4.2.4"
+id="target-为什么可能是-task而不是每个-activity"><span
+class="header-section-number">4.2.4</span> target 为什么可能是
+Task，而不是每个 Activity？</h3>
+<p><code>Transition.calculateTargets</code> 通过
+<code>tryPromote/canPromote</code>
+尝试把目标提升到父容器。提升不是无条件的：父级必须可动画且有变化，可见的兄弟不能漏掉，参与的兄弟经
+reduceMode 归并后方向要一致，还要满足 reparent、wallpaper 等限制。</p>
+<p>OPEN/TO_FRONT 可以归并成进入方向，CLOSE/TO_BACK
+可以归并成退出方向；不要求原始 mode
+字面完全相同。<code>populateParentChanges</code>
+再建立报告用的参与者层级。</p>
+<p><strong>Shell 不在默认动画 helper 中执行这次 Core
+promotion。</strong> 它消费 Core 给出的 targets，并通过
+<code>TransitionInfo.isIndependent</code> 避免给已由父目标整体带动的子
+Activity 再播重复动画。</p>
+<h3 data-number="4.2.5" id="ready-不是b-主窗口-first-draw"><span
+class="header-section-number">4.2.5</span> Ready 不是「B 主窗口 first
+draw」</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>可提前完成同步的场景</th>
+<th>已核实条件</th>
+<th>不能扩大成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared starting window</td>
+<td><code>ActivityRecord.isSyncFinished</code> 在 Task 有 shared
+starting data、顶部启动窗口同步已 ready、unknown-app visibility
+已解析时可完成</td>
+<td>任何 Splash 显示都代表业务主窗口已画完</td>
+</tr>
+<tr>
+<td>已有绘制状态</td>
+<td><code>WindowState.isSyncFinished</code> 对最新配置已报告、窗口已
+drawn 且相关绘制/同步序号满足时可完成</td>
+<td>任意旧 buffer 都可以复用</td>
+</tr>
+<tr>
+<td>不可见/透明窗口</td>
+<td>WindowState/WindowContainer
+的同步判定可跳过不可见或完全透明路径</td>
+<td>关闭窗口无条件立即完成；pausing 的 AR 仍可能要等待 pause</td>
+</tr>
+<tr>
+<td>覆盖父级的已完成子节点</td>
+<td>WindowContainer 子树同步可由已完成的覆盖节点挡住下层等待</td>
+<td>所有子窗口都必须再画一帧</td>
+</tr>
+<tr>
+<td>超时兜底</td>
+<td>BLASTSyncEngine 可强制 finishNow</td>
+<td>收到 ready 证明所有正常条件都满足</td>
+</tr>
+</tbody>
+</table>
+<p>使用 BLASTSyncEngine 这个类，也不等于始终同步所有应用
+buffer：同步方式和 ready
+跟踪存在配置分支。本篇没有检查设备运行时属性值。</p>
+<h3 data-number="4.2.6"
+id="shell-视角请求到了不等于目标已经-readyready-到了也可能排队"><span
+class="header-section-number">4.2.6</span> Shell
+视角：「请求到了不等于目标已经 ready，ready 到了也可能排队」</h3>
+<ol type="1">
+<li><code>Transitions.requestStartTransition</code> 按逆序询问各 handler
+的 handleRequest；只要拿到非 null 的 WCT（空 WCT 也算），就能确定优先
+handler，然后接回已有的 token。</li>
+<li><code>onTransitionReady</code> 收到 info、startT、finishT 后，按
+track 排入 ready 队列；它不等于马上在屏幕上播放。</li>
+<li><code>processReadyQueue/playTransition</code>
+激活队首，布置动画层级；先试预选的 handler，被拒绝再按顺序尝试其他
+handler。Default 是兜底，不是所有转场都固定走它。</li>
+<li><code>DefaultTransitionHandler.startAnimation</code>
+选择动画，<code>DefaultSurfaceAnimator.buildSurfaceAnimation</code> 建
+Animator；<strong>先 apply startT，再投递 Animator.start</strong>。</li>
+<li><code>DefaultAnimationAdapter.applyTransformation</code>
+将矩阵、alpha 与必要的 crop/圆角写入目标
+leash。应用可以同时继续出内容，不必每帧重新绘制整场窗口过渡。</li>
+</ol>
+<h2 data-number="4.3"
+id="流程-2应用退出finishpause-交接与关闭动画"><span
+class="header-section-number">4.3</span> 流程 2：应用退出——finish、pause
+交接与关闭动画</h2>
+<div class="diagram"
+data-caption="普通 finish 退出的三视角时序：关闭方与被揭露页面分别推进">
+<pre class="mermaid">sequenceDiagram
+    participant A as 应用侧
+    participant W as WMS / ATMS
+    participant S as WM Shell
+    A-&gt;&gt;W: ActivityClient.finishActivity(token)
+    W-&gt;&gt;W: 校验、标 finishing、选择 trigger
+    alt 本次需要新建 CLOSE
+        W-&gt;&gt;W: 创建 CLOSE、建立收集与同步组
+        W-&gt;&gt;S: requestStartTransition（新 token）
+    else 加入已有正在收集的转场
+        W-&gt;&gt;W: 复用当前收集&lt;br/&gt;本次 finish 不补发 start request
+    end
+    W-&gt;&gt;W: collectClose 保存 trigger 初态&lt;br/&gt;再修改 visibleRequested、按条件延迟 commitVisibility
+    par 本场的 start 握手
+        opt 本场尚待 Shell start 应答
+            S-&gt;&gt;W: startTransition(token, WCT)
+            W-&gt;&gt;W: Transition.start
+        end
+    and pause 与后继页面
+        W--&gt;&gt;A: 调度关闭方 pause（适用时）
+        A--&gt;&gt;W: activityPaused
+        W-&gt;&gt;W: completePause / completeFinishing&lt;br/&gt;可能继续等待而非立即 destroy
+        W--&gt;&gt;A: 恢复下层 Activity / Home
+        A--&gt;&gt;W: 下层页面按需绘制报告
+        W-&gt;&gt;W: readiness 与同步条件汇合
+    end
+    W-&gt;&gt;S: onTransitionReady&lt;br/&gt;关闭与被揭露目标的 info / 事务
+    S-&gt;&gt;S: 退出 / 进入动画&lt;br/&gt;整体 type 和单个 mode 分别选策略
+    S-&gt;&gt;S: 动画责任结束、apply finishT
+    S-&gt;&gt;W: finishTransition(token, WCT)
+    W-&gt;&gt;W: Core cleanup / 条件式停止与销毁安排
+    W--&gt;&gt;A: 后续 stop / destroy（适用时）
+    A--&gt;&gt;W: 生命周期回执（进程死亡时可能没有）</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1 请求关闭</td>
+<td><code>Activity.finish</code> →
+<code>ActivityClient.finishActivity</code> →
+<code>ActivityClientController.finishActivity</code></td>
+<td>校验 token/history、lock-task 与 controller；特殊 finishTask
+值另有任务移除分支</td>
+</tr>
+<tr>
+<td>F2 标 finishing</td>
+<td><code>ActivityRecord.finishIfPossible/makeFinishingLocked</code></td>
+<td>重复 finish、不在 root task 等可取消；计算 endTask：没有非 finishing
+Activity 且不是 clearing-to-reuse 时，trigger 可是 Task</td>
+</tr>
+<tr>
+<td>F3 建立/加入关闭收集</td>
+<td><code>TransitionController.requestCloseTransitionIfNeeded</code> →
+<code>Transition.collectClose/collectExistenceChange</code></td>
+<td>没有全局收集且 trigger visibleRequested 才新建
+CLOSE；已有收集则加入，不保证独立 CLOSE</td>
+</tr>
+<tr>
+<td>F4 改可见请求</td>
+<td><code>ActivityRecord.setVisibility/setVisibilityInner</code></td>
+<td>先 collect 再改 visibleRequested；collecting 时可延迟
+commitVisibility，使退出画面仍可被组织</td>
+</tr>
+<tr>
+<td>F5 pause 交接</td>
+<td><code>TaskFragment.startPausing</code> →
+<code>TransitionController.setReady(false)</code></td>
+<td>主例为 RESUMED 且尚无 pausing
+Activity；等待交接以避免漏收后继页面</td>
+</tr>
+<tr>
+<td>F6 接回 pause</td>
+<td><code>ActivityClientController.activityPaused</code> →
+<code>ActivityRecord.activityPaused</code> →
+<code>TaskFragment.completePause</code> →
+<code>ActivityRecord.completeFinishing</code></td>
+<td>确认 PAUSED；替代页面未可见或仍 inTransition 时可进入
+STOPPING/等待列表，不立即销毁</td>
+</tr>
+<tr>
+<td>F7 恢复下层</td>
+<td><code>RootWindowContainer.resumeFocusedTasksTopActivities</code> →
+后继 <code>ActivityRecord.completeResumeLocked</code> →
+<code>DisplayContent.executeAppTransition</code></td>
+<td>恢复下层 Activity/Home，沿常规 readiness 路径推进</td>
+</tr>
+<tr>
+<td>F8 start/同步交汇</td>
+<td><code>WindowOrganizerController.startTransition</code> →
+<code>Transition.start</code>；<code>BLASTSyncEngine.onSurfacePlacement</code>
+→ <code>SyncGroup.tryFinish/finishNow</code></td>
+<td>start 应答、pause
+与下层同步不是一条串行调用栈；关闭方不必再产一帧退出内容</td>
+</tr>
+<tr>
+<td>F9 交付和播放</td>
+<td><code>Transition.onTransactionReady</code> →
+<code>Transitions.onTransitionReady/playTransition</code> →
+<code>DefaultTransitionHandler.startAnimation</code></td>
+<td>计算关闭/揭露变化；targets 可以是 Task 或
+Activity，取决于提升和独立性</td>
+</tr>
+<tr>
+<td>F10 Shell 收尾</td>
+<td><code>Transitions.onFinish</code> →
+<code>WindowOrganizer.finishTransition</code></td>
+<td>汇总、应用 finishT，再回 Core；若已合并其他转场，随后逐 token 通知
+finish</td>
+</tr>
+<tr>
+<td>F11 Core 收尾</td>
+<td><code>WindowOrganizerController.finishTransition</code> →
+<code>TransitionController.finishTransition</code> →
+<code>Transition.finishTransition</code></td>
+<td>可选 WCT
+先应用，再清理自身事务/引用、提交符合条件的不可见状态、安排后续处理并标
+FINISHED</td>
+</tr>
+<tr>
+<td>F12 生命周期清理</td>
+<td><code>ActivityTaskSupervisor.scheduleProcessStoppingAndFinishingActivitiesIfNeeded/processStoppingAndFinishingActivities</code>
+→ <code>ActivityRecord.destroyIfPossible/destroyImmediately</code> →
+<code>ActivityClientController.activityDestroyed</code> →
+<code>ActivityRecord.destroyed/removeFromHistory</code></td>
+<td>正常客户端回报后移除记录；Task.removeChild/removeIfPossible
+再按保留与延迟规则处理空 Task</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="4.3.1"
+id="应用视角finish-调用返回不等于整场退出完成"><span
+class="header-section-number">4.3.1</span> 应用视角：「finish
+调用返回，不等于整场退出完成」</h3>
+<p>请求被接受后，客户端可标记 mFinished，但清理由系统安排。不要把
+onPause、onStop、onDestroy 强行写成每条退出路径都依次发生：</p>
+<ul>
+<li>已停止或非前台的 Activity 可以省去重复阶段。</li>
+<li>destroy 路径可以补必要的 pause/stop，配置重建又不等于关闭服务端
+ActivityRecord。</li>
+<li>进程死亡可能根本没有后续 Java 生命周期回调。</li>
+<li>正常主例中，stop/destroy
+处理可以晚于动画；不能把这个典型顺序推广到所有退出/失败路径。</li>
+</ul>
+<p><code>finishAfterTransition()</code> 指 Activity Scene transition
+的退出协调，不是普通应用用来「等整场 Shell Transition finish」的
+API。</p>
+<h3 data-number="4.3.2"
+id="wms-视角关闭-trigger不等于已经删除整个-task"><span
+class="header-section-number">4.3.2</span> WMS 视角：「关闭
+trigger，不等于已经删除整个 Task」</h3>
+<ol type="1">
+<li>先记录初态，后改 visibleRequested，才能计算正确的 CLOSE/TO_BACK
+等模式。</li>
+<li>最后一个 Activity 可提前让 Task 成为 CLOSE trigger，但 Task
+实际移除还受 reuse、organizer、延迟移除等规则控制。</li>
+<li>pause 还在交接时，关闭方 AR
+的同步完成可能继续等待；不可见窗口免重画，并不免除所有业务等待。</li>
+<li>后继页面若已有满足条件的绘制状态，不必每次重画一帧；若需新内容则应等它自己的同步路径。</li>
+<li>finish 转场、移除 WindowState/ActivityRecord、移除 Task、删除
+Recents、杀进程是不同操作。</li>
+</ol>
+<p>退出过程中，Core 构造归位事务交给
+Shell；<code>Transition.buildFinishTransaction</code>
+的原样片段如下。它准备的操作要由后续 Shell finish
+路径按契约应用，而不是在这里宣告 Activity 已销毁：</p>
+<!-- source: frameworks/base/services/core/java/com/android/server/wm/Transition.java | Transition.buildFinishTransaction -->
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>            <span class="dt">final</span> WindowContainer<span class="op">&lt;?&gt;</span> target <span class="op">=</span> mTargets<span class="op">.</span><span class="fu">get</span><span class="op">(</span>i<span class="op">).</span><span class="fu">mContainer</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>target<span class="op">.</span><span class="fu">getParent</span><span class="op">()</span> <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>            <span class="dt">final</span> SurfaceControl targetLeash <span class="op">=</span> <span class="fu">getLeashSurface</span><span class="op">(</span>target<span class="op">,</span> <span class="kw">null</span> <span class="co">/* t */</span><span class="op">);</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>            <span class="dt">final</span> SurfaceControl origParent <span class="op">=</span> <span class="fu">getOrigParentSurface</span><span class="op">(</span>target<span class="op">);</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>            <span class="co">// Ensure surfaceControls are re-parented back into the hierarchy.</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>targetLeash<span class="op">,</span> origParent<span class="op">);</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">setLayer</span><span class="op">(</span>targetLeash<span class="op">,</span> target<span class="op">.</span><span class="fu">getLastLayer</span><span class="op">());</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">setCornerRadius</span><span class="op">(</span>targetLeash<span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">setShadowRadius</span><span class="op">(</span>targetLeash<span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">setAlpha</span><span class="op">(</span>targetLeash<span class="op">,</span> <span class="dv">1</span><span class="op">);</span></span></code></pre></div>
+<h3 data-number="4.3.3"
+id="shell-视角我播的是目标变化不是播放-ondestroy"><span
+class="header-section-number">4.3.3</span> Shell
+视角：「我播的是目标变化，不是播放 onDestroy」</h3>
+<p>默认动画策略同时看整体 type、单个 Change.mode 和 target
+类型。<code>enter</code> 通常由 mode 是否 OPEN/TO_FRONT 决定：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>整体 type</th>
+<th>常规 Task 目标</th>
+<th>常规 Activity/non-task 目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OPEN</td>
+<td>taskOpenEnter/ExitAnimation</td>
+<td>activityOpenEnter/ExitAnimation</td>
+</tr>
+<tr>
+<td>CLOSE</td>
+<td>taskCloseEnter/ExitAnimation</td>
+<td>activityCloseEnter/ExitAnimation</td>
+</tr>
+<tr>
+<td>TO_FRONT</td>
+<td>taskToFrontEnter/ExitAnimation</td>
+<td>常规分支同左</td>
+</tr>
+<tr>
+<td>TO_BACK</td>
+<td>taskToBackEnter/ExitAnimation</td>
+<td>常规分支同左</td>
+</tr>
+</tbody>
+</table>
+<p>定位：<code>DefaultTransitionHandler.loadAnimation</code> →
+<code>TransitionAnimationHelper.loadAttributeAnimation</code>；后者根据整体
+type、Change.mode 与 task/non-task 等条件选择表中的 WindowAnimation
+属性。<code>loadCustomActivityTransition</code> 则消费已选择的 custom
+Activity enter/exit 资源，不是此表常规属性选择的入口。</p>
+<p>表格排除 remote、专用 handler、freeform、壁纸/梦境及 translucent
+等特例。不能据此断言动画有统一的滑动方向或固定时长；本篇没有读动画
+XML，也没有测设备动画配置。</p>
+<p>父 Task 本身若是可见性 change，子 Activity 通常就不
+independent，不会再重复播放；Activity 也可以独立动画。Shell
+并不是「无论什么退出都只播 Task」。</p>
+<h2 data-number="4.4" id="流程-3视觉结束怎样回到稳定状态"><span
+class="header-section-number">4.4</span> 流程
+3：视觉结束怎样回到稳定状态？</h2>
+<div class="diagram"
+data-caption="视觉完成闭环：Shell finishT、Core cleanup 与应用生命周期分别收尾">
+<pre class="mermaid">sequenceDiagram
+    participant A as 应用侧
+    participant W as WMS / ATMS
+    participant S as WM Shell
+    S-&gt;&gt;S: Animator end / cancel 去重&lt;br/&gt;默认分支结束前补到终态
+    S-&gt;&gt;S: 全部 Animator 完成&lt;br/&gt;TransitionFinishCallback
+    S-&gt;&gt;S: Transitions.onFinish&lt;br/&gt;合并收尾、apply finishT
+    S-&gt;&gt;W: WindowOrganizer.finishTransition&lt;br/&gt;token + 可选 WCT
+    W-&gt;&gt;W: 应用 WCT（若有）&lt;br/&gt;TransitionController.finishTransition
+    W-&gt;&gt;W: Transition.finishTransition&lt;br/&gt;Core cleanup / 引用释放 / 不可见提交
+    W--&gt;&gt;A: 后续生命周期安排（需要时）
+    A--&gt;&gt;W: stop / destroy 等回执
+    Note over A,S: 三方事件都不能替代 SurfaceFlinger present fence&lt;br/&gt;也不能替代 buffer release 完成</pre>
+</div>
+<h3 data-number="4.4.1" id="shell-整体完成回调是什么"><span
+class="header-section-number">4.4.1</span> Shell
+整体完成回调是什么？</h3>
+<p>本基线的 <code>Transitions.TransitionFinishCallback</code> 只有一个
+WCT 参数：</p>
+<!-- source: frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/Transitions.java | Transitions.TransitionFinishCallback.onTransitionFinished -->
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">onTransitionFinished</span><span class="op">(</span><span class="at">@Nullable</span> WindowContainerTransaction wct<span class="op">);</span></span></code></pre></div>
+<p>这是可选的<strong>容器操作事务</strong>。不要把它叫作 start/finish
+Surface 事务。</p>
+<p>默认实现里，<code>onAnimationEnd</code> 和
+<code>onAnimationCancel</code> 都进入同一个去重的
+finisher；动画从列表里移除之后，要等整个列表空了才调用 finish
+callback。回调之后不能再继续操纵这些动画
+surfaces，否则可能污染后继转场，或污染已归还的控制状态。</p>
+<h3 data-number="4.4.2" id="finisht-怎么归位"><span
+class="header-section-number">4.4.2</span> finishT 怎么归位？</h3>
+<p>退出流程中给出的 <code>Transition.buildFinishTransaction</code>
+摘录展示 parent、layer、圆角、阴影和 alpha 的恢复。还有最终
+show/hide、transform 恢复等操作；config-at-end
+有延后恢复的例外。要点不是「所有属性硬重置就行」，而是遵守 Core
+提供的最终组织状态和本场契约。</p>
+<p>Core 发出 info 之后会释放自己那部分动画表面引用，这不等于销毁 Shell
+手里的副本。release、清理临时 root、关闭 Activity、旧 buffer
+被消费者释放——这是几件不同的事，不是同一个事件。</p>
+<h2 data-number="4.5"
+id="并发补充启动中又退出先分清-core-合入与-shell-merge"><span
+class="header-section-number">4.5</span> 并发补充：启动中又退出——先分清
+Core 合入与 Shell merge</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>第二次变化发生时</th>
+<th>所在层</th>
+<th>需要检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core 仍在 collecting/started 收集</td>
+<td>WMS/ATMS</td>
+<td>新变化是否加入已有 Transition，初态和 existence 是否正确记录</td>
+</tr>
+<tr>
+<td>第一场已交付，Shell 同 track 正在播放</td>
+<td>Shell</td>
+<td>incoming ready 是否向 active handler 请求 merge、handler
+是否真的接回 callback</td>
+</tr>
+<tr>
+<td>handler 接受 merge</td>
+<td>Shell</td>
+<td>incoming 进入 active 的 merged 列表，不另调用
+incoming.startAnimation；最终一起汇总收尾并逐 token 通知 Core</td>
+</tr>
+<tr>
+<td>handler 没有回 merge callback</td>
+<td>Shell</td>
+<td>未接受；incoming 保留 ready，等前一场结束再独立播放</td>
+</tr>
+<tr>
+<td>不同 track</td>
+<td>Shell</td>
+<td>可并行，但 onMerged 不允许跨 track；强同步/SLEEP
+等还有汇合与强制收尾策略</td>
+</tr>
+</tbody>
+</table>
+<p>特别注意默认实现。<code>DefaultTransitionHandler.mergeAnimation</code>
+并未应用 incoming 事务或调用 incoming 的 finish callback，它只加速结束
+mergeTarget 的 Animator：</p>
+<!-- source: frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java | DefaultTransitionHandler.mergeAnimation -->
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">mergeAnimation</span><span class="op">(</span><span class="at">@NonNull</span> IBinder transition<span class="op">,</span> <span class="at">@NonNull</span> TransitionInfo info<span class="op">,</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>            <span class="at">@NonNull</span> SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> startT<span class="op">,</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">@NonNull</span> SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> finishT<span class="op">,</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">@NonNull</span> IBinder mergeTarget<span class="op">,</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">@NonNull</span> Transitions<span class="op">.</span><span class="fu">TransitionFinishCallback</span> finishCallback<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="bu">ArrayList</span><span class="op">&lt;</span>Animator<span class="op">&gt;</span> anims <span class="op">=</span> mAnimations<span class="op">.</span><span class="fu">get</span><span class="op">(</span>mergeTarget<span class="op">);</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>anims <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> anims<span class="op">.</span><span class="fu">size</span><span class="op">()</span> <span class="op">-</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&gt;=</span> <span class="dv">0</span><span class="op">;</span> <span class="op">--</span>i<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>            <span class="dt">final</span> Animator anim <span class="op">=</span> anims<span class="op">.</span><span class="fu">get</span><span class="op">(</span>i<span class="op">);</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>            mAnimExecutor<span class="op">.</span><span class="fu">execute</span><span class="op">(</span>anim<span class="op">::</span>end<span class="op">);</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>所以「看到 merge
+请求」不能作为「第二场已融合成第一场」的证据。默认实现通常促使旧场结束，incoming
+随后独立播放。</p>
+<p>无可见动画、空 root、完全 occluded 这类情况，可以走 abort/no-op
+或即时 finish；这些路径同样要遵守收尾顺序。Default
+会因禁动画等条件立即回调，但这不一定等于 Core/Shell 所有层都标了
+aborted。</p>
+<p>深入细节见 <a href="../android-shell-transition-merge.html">Shell
+Transition 请求组合与动画合并</a>。</p>
+<h2 data-number="4.6" id="生命周期线程与性能"><span
+class="header-section-number">4.6</span> 生命周期、线程与性能</h2>
+<ul>
+<li><strong>应用侧</strong>：Activity/View
+生命周期和录制主要在主线程；内容绘制还涉及
+RenderThread。绘制报告只在需要时发生，不能把每帧 invalidate
+当作转场同步请求。</li>
+<li><strong>Core</strong>：Binder
+请求进入服务端后，窗口账本在自身同步/锁约束下推进；surface placement
+汇合本轮同步结果。start 应答、业务 ready、pause
+回执和绘制回执可能异步交汇。</li>
+<li><strong>Shell</strong>：player/organizer 回调投递 main
+executor，ready/track/handler 在这侧调度；默认 Animator 的启动与逐帧
+Surface 事务在动画 executor 推进，结束再回 main executor。</li>
+<li><strong>等待成本</strong>：pause、后继页面、配置与绘制序号、同步依赖都可能延长收集；但可见动画时长和
+ready 超时不是同一个计时器。</li>
+<li><strong>默认动画时长</strong>：加载的 Animation 可被限制 duration
+后再乘 animation scale，不能把某次观测时长当作固定协议常量。</li>
+<li><strong>版本/配置</strong>：统一 Shell Binder、ready
+跟踪、同步方式、preserveWindow、软件/硬件绘制和 starting window
+分支会改变具体路径；文中没有声称这些设备开关已实测。</li>
+<li><strong>故障兜底</strong>：同步超时、远端异常或 player
+失败可以走恢复/收尾路径。看到 finish 不证明所有正常动画帧都播放了。</li>
+</ul>
+<div class="callout ok">
+<p><strong>四类“完成”分别查</strong>：应用生命周期回执、WMS
+同步交付、Shell 视觉 finish、SF
+present/release。任何一个都不能冒充另外三个。</p>
+</div>
+<h1 data-number="5" id="应用与适用场景怎么请求怎么观察怎么排查"><span
+class="header-section-number">5</span> 🛠️
+应用与适用场景：怎么请求、怎么观察、怎么排查</h1>
+<h2 data-number="5.1" id="api-速查"><span
+class="header-section-number">5.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>层</th>
+<th>API / 定位</th>
+<th>作用</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通应用</td>
+<td><code>Activity.startActivity</code>、<code>ActivityOptions.makeScaleUpAnimation/toBundle</code></td>
+<td>请求启动并提供动画参数</td>
+<td>参数不代表拿到整场 TransitionInfo/leash，也不保证所有 handler
+按该效果播放</td>
+</tr>
+<tr>
+<td>普通应用</td>
+<td><code>Activity.finish</code></td>
+<td>请求关闭当前 Activity</td>
+<td>不等于杀进程、清空 Task 或删除 Recents</td>
+</tr>
+<tr>
+<td>普通应用</td>
+<td><code>Activity.moveTaskToBack</code></td>
+<td>请求后台化所在 Task</td>
+<td>false 参数限根 Activity；true 允许非根 Activity 发起。返回 true
+不是动画/present 完成</td>
+</tr>
+<tr>
+<td>普通应用</td>
+<td><code>Activity.finishAfterTransition</code></td>
+<td>Activity Scene transition 退出协调</td>
+<td>不是等待整场 Shell Transition finish 的公共 API</td>
+</tr>
+<tr>
+<td>平台 Core</td>
+<td><code>TransitionController.requestStartTransition/requestCloseTransitionIfNeeded</code></td>
+<td>创建/接续转场协作</td>
+<td>不是普通应用可直接调用的 SDK API</td>
+</tr>
+<tr>
+<td>平台 Shell</td>
+<td><code>Transitions.startTransition</code>、<code>WindowOrganizer.startNewTransition/startTransition</code></td>
+<td>Shell 主动发起或接回 Core 的 start</td>
+<td>平台组件接口；已有 token 与新建 token 入口不同</td>
+</tr>
+<tr>
+<td>动画 handler</td>
+<td><code>DefaultTransitionHandler.startAnimation/mergeAnimation</code></td>
+<td>接受播放或响应 merge</td>
+<td>接受后要遵守事务与 finish 契约；merge 请求不等于接受</td>
+</tr>
+<tr>
+<td>描述对象</td>
+<td><code>TransitionInfo.Change.getMode/getLeash</code>、<code>TransitionInfo.isIndependent</code></td>
+<td>读取变化模式、目标表面和动画独立性</td>
+<td>整体 type、mode、报告 parent、实际 Surface parent 分别判断</td>
+</tr>
+<tr>
+<td>完成协议</td>
+<td><code>Transitions.TransitionFinishCallback.onTransitionFinished</code></td>
+<td>交还视觉责任，携带可选 WCT</td>
+<td>正常 handler 不自行 apply finishT；callback 不是 Activity
+销毁回执</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2" id="典型用法一普通应用请求启动"><span
+class="header-section-number">5.2</span>
+典型用法一：普通应用请求启动</h2>
+<p>下面两类放同一包并在 manifest 注册；LauncherActivity
+配置启动入口。普通 Kotlin Android 项目，相关 ActivityOptions API 需 API
+16+。</p>
+<p>示例只演示请求接入，不强行模拟冷启动、新 Task
+或整套预测返回；点击时源 View 已布局，系统仍可因场景/handler
+决策改变实际效果。</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">app</span><span class="op">.</span><span class="im">Activity</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">app</span><span class="op">.</span><span class="im">ActivityOptions</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">content</span><span class="op">.</span><span class="im">Intent</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">os</span><span class="op">.</span><span class="im">Bundle</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">widget</span><span class="op">.</span><span class="im">Button</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LauncherActivity <span class="op">:</span> <span class="dt">Activity</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onCreate</span><span class="op">(</span><span class="va">state</span><span class="op">:</span> <span class="dt">Bundle</span><span class="op">?)</span> <span class="op">{</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span>onCreate<span class="op">(</span>state<span class="op">)</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">open</span> <span class="op">=</span> Button<span class="op">(</span><span class="kw">this</span><span class="op">).</span>apply <span class="op">{</span> text <span class="op">=</span> <span class="st">&quot;打开详情&quot;</span> <span class="op">}</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">open</span><span class="op">.</span>setOnClickListener <span class="op">{</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            <span class="kw">val</span> <span class="va">options</span> <span class="op">=</span> ActivityOptions<span class="op">.</span>makeScaleUpAnimation<span class="op">(</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>                <span class="kw">open</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="kw">open</span><span class="op">.</span>width<span class="op">,</span> <span class="kw">open</span><span class="op">.</span>height<span class="op">)</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>            startActivity<span class="op">(</span>Intent<span class="op">(</span><span class="kw">this</span><span class="op">,</span> DetailActivity<span class="op">::</span><span class="kw">class</span>.java), options.toBundle<span class="op">()</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        setContentView<span class="op">(</span><span class="kw">open</span><span class="op">)</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>对应 L1：应用提供 intent/options。后续转场类型、target 和 handler
+不由这几行代码直接指定。</p>
+<h2 data-number="5.3" id="典型用法二明确关闭当前-activity"><span
+class="header-section-number">5.3</span> 典型用法二：明确关闭当前
+Activity</h2>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">app</span><span class="op">.</span><span class="im">Activity</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">os</span><span class="op">.</span><span class="im">Bundle</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">android</span><span class="op">.</span><span class="im">widget</span><span class="op">.</span><span class="im">Button</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DetailActivity <span class="op">:</span> <span class="dt">Activity</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onCreate</span><span class="op">(</span><span class="va">state</span><span class="op">:</span> <span class="dt">Bundle</span><span class="op">?)</span> <span class="op">{</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span>onCreate<span class="op">(</span>state<span class="op">)</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">close</span> <span class="op">=</span> Button<span class="op">(</span><span class="kw">this</span><span class="op">).</span>apply <span class="op">{</span> text <span class="op">=</span> <span class="st">&quot;关闭详情&quot;</span> <span class="op">}</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        close<span class="op">.</span>setOnClickListener <span class="op">{</span> finish<span class="op">()</span> <span class="op">}</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        setContentView<span class="op">(</span>close<span class="op">)</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>对应 F1：明确关闭按钮请求 finish，不是模拟系统 Back。</p>
+<p>若业务要把<strong>整个所在 Task 后台化而保留 Activity</strong>，可在
+Activity 中按需调用 <code>moveTaskToBack(true)</code>；它允许非根
+Activity 发起，仍受系统策略约束，不能说等价于 Home
+键的完整策略入口。</p>
+<p>示例已核对对应公开 API 签名，未运行 Android 编译或设备测试。</p>
+<h2 data-number="5.4" id="退出方式对照不能都写成-close"><span
+class="header-section-number">5.4</span> 退出方式对照：不能都写成
+CLOSE</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>操作</th>
+<th>应用/账本语义</th>
+<th>转场观察</th>
+<th>清理边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>finish 单个 Activity</td>
+<td>标当前 AR finishing</td>
+<td>可新建 CLOSE，也可加入已有收集</td>
+<td>Task 还有 Activity 时不等于关闭 Task</td>
+</tr>
+<tr>
+<td>finish 最后 Activity</td>
+<td>endTask 可选择 Task trigger</td>
+<td>target 可提升到 Task，仍有条件</td>
+<td>Task 移除、Recents 保留/删除与进程存活另判</td>
+</tr>
+<tr>
+<td>moveTaskToBack / 返回 Home</td>
+<td>主要改变排序、可见性，不等于标 finishing</td>
+<td>Task.moveTaskToBack 路径可请求 TO_BACK，已有 OPEN 时可合入</td>
+<td>Activity/Task/进程不因此必然删除；Home 策略入口未在此展开</td>
+</tr>
+<tr>
+<td>系统 Back</td>
+<td>受返回策略、根 Launcher Activity 与预测返回影响</td>
+<td>不保证等于明确 finish 按钮的协议</td>
+<td>根 Launcher Activity 默认 Back
+可后台化；预测返回另有准备/提交协议</td>
+</tr>
+<tr>
+<td>进程死亡</td>
+<td>客户端对象消失，AR.handleAppDied 可保留记录供重启或移除</td>
+<td>可能产生窗口变化，但不是正常 finish 证明</td>
+<td>onDestroy 可不调用；不保证整个 Task 关闭</td>
+</tr>
+<tr>
+<td>复用/配置变化</td>
+<td>可能 onNewIntent、relaunch 或 preserveWindow</td>
+<td>是否有可见 targets 取决于实际状态变化</td>
+<td>客户端实例销毁不等于服务端 AR 删除</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.5" id="适用场景真实框架调用方"><span
+class="header-section-number">5.5</span> 适用场景：真实框架调用方</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么适合这套模型</th>
+<th>真实使用者（类名.方法名）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用启动进入</td>
+<td>汇合目标 Activity、旧页面和必要内容</td>
+<td><code>ActivityStarter.executeRequest/handleStartResult</code></td>
+</tr>
+<tr>
+<td>当前页面关闭返回</td>
+<td>组织关闭方、pause 交接与被揭露页面</td>
+<td><code>ActivityRecord.finishIfPossible</code>、<code>TaskFragment.completePause</code></td>
+</tr>
+<tr>
+<td>任务前后移</td>
+<td>排序/可见性变化不需要新建进程</td>
+<td><code>Task.moveTaskToBack/moveTaskToBackInner</code>、<code>ActivityTaskSupervisor.findTaskToMoveToFront</code></td>
+</tr>
+<tr>
+<td>常规窗口入场/退场动画</td>
+<td>消费 Core targets 并按独立性播放</td>
+<td><code>DefaultTransitionHandler.startAnimation/loadAnimation</code></td>
+</tr>
+<tr>
+<td>自定义 Activity 动画资源消费</td>
+<td>对符合条件的 Activity 变化加载 app 动画</td>
+<td><code>TransitionAnimationHelper.loadCustomActivityTransition</code></td>
+</tr>
+<tr>
+<td>远端/专门视觉实现</td>
+<td>视觉责任可交给专门实现，Core 账本仍留服务端</td>
+<td><code>RemoteTransitionHandler.startAnimation</code></td>
+</tr>
+<tr>
+<td>快速启动后退出</td>
+<td>必须区分 Core 合入、Shell 排队与 merge 接受</td>
+<td><code>Transitions.processReadyQueue/onMerged/onFinish</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.6" id="不适用场景与替代方案"><span
+class="header-section-number">5.6</span> 不适用场景与替代方案</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么不适合</th>
+<th>替代方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单个 View 的点击/展开动画</td>
+<td>没有整场 WindowContainer 变化，不需要 Core/Shell token</td>
+<td>View 属性动画、View 内 transition 或 Compose 动画</td>
+</tr>
+<tr>
+<td>等业务数据完整加载</td>
+<td>starting window/已有绘制可使同步早于业务内容完成</td>
+<td>应用自己的加载状态与首屏完成定义</td>
+</tr>
+<tr>
+<td>保证退出前保存成功</td>
+<td>进程死亡可能不调用 onDestroy，finish 也不是持久化事务</td>
+<td>独立持久化协议，在合适业务时机提交</td>
+</tr>
+<tr>
+<td>判断像素已上屏</td>
+<td>Shell finish 与事务 apply 不等于 present fence signal</td>
+<td>图形帧时间线、present fence/合成侧证据，参见 08</td>
+</tr>
+<tr>
+<td>普通 app 直接操作所有窗口 leash</td>
+<td>公共 API 不交付整场控制权，平台接口有权限/集成边界</td>
+<td>使用公开 Activity/窗口 API；系统组件按平台契约接入</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.7" id="常见坑与排查"><span
+class="header-section-number">5.7</span> 常见坑与排查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>可能的误读或原因</th>
+<th>排查方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>onResume 之后仍显示启动画面</td>
+<td>生命周期、starting window 与主内容混为一谈</td>
+<td>分查客户端窗口/绘制、StartingWindow 同步、业务加载，不用 onResume
+代替 first draw</td>
+</tr>
+<tr>
+<td>Core 已 PLAYING，Shell 没有明显动画</td>
+<td>Core 交付不等于 Shell active；可能排队、专用 handler 或 no-op</td>
+<td>对齐 transition token，看 ready/track/handler 与 executor</td>
+</tr>
+<tr>
+<td>收到 ready，但主窗口还没画完</td>
+<td>starting window、已有状态、覆盖子树或超时放行</td>
+<td>看同步成员、绘制序号和放行原因，不反推所有应用都已重画</td>
+</tr>
+<tr>
+<td>app 只报了一次 finishDrawing</td>
+<td>它不是每帧 ACK</td>
+<td>先看是否需要本轮 report/sync，稳态出帧走 buffer 管线</td>
+</tr>
+<tr>
+<td>发出 merge 请求，后来又播了一场</td>
+<td>merge 未被接受；Default 只加速结束旧动画</td>
+<td>必须看到 incoming merge callback/onMerged，不能只看 request</td>
+</tr>
+<tr>
+<td>动画结束后位置、alpha 或 parent 异常</td>
+<td>finishT 未按契约应用，或回调后继续修改 leash</td>
+<td>看 Transitions.onFinish、Core 当前父层及目标归位，别重复应用旧
+startT</td>
+</tr>
+<tr>
+<td>finish 后进程仍在</td>
+<td>把 Activity、Task 和进程当同一生命周期</td>
+<td>看剩余组件与任务策略，正常 finish 不要求杀进程</td>
+</tr>
+<tr>
+<td>onDestroy 日志缺失</td>
+<td>进程可直接死亡或走不同客户端路径</td>
+<td>对照进程/AR 清理证据，不把持久化仅放 onDestroy</td>
+</tr>
+<tr>
+<td>把 Splash exit listener 当整场 finish</td>
+<td>它是启动窗迁移/退出子协议</td>
+<td>分开 Splash、副本 pre-draw、主内容绘制和 Shell 完成</td>
+</tr>
+<tr>
+<td>一个 Activity 一定对应一个动画 target</td>
+<td>忽略父级 promotion 和 independent 判定</td>
+<td>查看实际 TransitionInfo changes、parent 与 TaskInfo</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.8" id="三侧日志怎样对齐"><span
+class="header-section-number">5.8</span> 三侧日志怎样对齐？</h2>
+<p>不要先按 onResume 时间戳猜「动画开始」。先找同一个 <strong>transition
+token</strong>，再补 type、参与者、同步身份和窗口身份。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>侧</th>
+<th>先回答的问题</th>
+<th>对齐材料</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用</td>
+<td>请求了什么？执行了哪些生命周期？是否需要绘制报告？</td>
+<td>Activity/窗口 token、客户端状态、reportDrawFinished
+的序号、内容绘制证据</td>
+</tr>
+<tr>
+<td>Core</td>
+<td>谁被收集？初末状态是什么？ready/同步为何完成？</td>
+<td>transition token、type、参与者与 targets、同步组/依赖、可见请求与
+finish 状态</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>收到 request/ready 后排在哪？谁接受播放或 merge？</td>
+<td>同 token、track、pending/ready/active、handler、merge
+callback、onFinish</td>
+</tr>
+<tr>
+<td>合成侧</td>
+<td>事务/内容什么时候实际呈现和释放？</td>
+<td>对应 Layer/buffer/帧时间线、present/release
+fence，而非生命周期推测</td>
+</tr>
+</tbody>
+</table>
+<p>可从设备支持的
+<code>dumpsys activity activities</code>、<code>dumpsys window</code>、Shell/WM
+日志和 Winscope
+记录入手；日志开关、字段与输出内容依版本配置而异，不保证默认 dump
+一定打印表中全部材料。</p>
+<div class="callout danger">
+<p><strong>不要只凭单侧日志下结论</strong>：onResume 不证明 ready，Core
+PLAYING 不证明 Shell 首帧，Shell finish 不证明 app
+销毁，更不证明进程死亡或当前 buffer 已 release。</p>
+</div>
+<h1 data-number="6" id="苏格拉底提问三侧时钟与控制权"><span
+class="header-section-number">6</span> 🤔
+苏格拉底提问：三侧时钟与控制权</h1>
+<h2 data-number="6.1" id="基础检验"><span
+class="header-section-number">6.1</span> 基础检验</h2>
+<p><strong>Q1 [概念澄清/L1]</strong>：<code>onResume</code>、WM
+readiness、绘制同步完成、Shell finish 分别回答什么问题？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>onResume 回答客户端生命周期；WM readiness
+回答操作/生命周期安排是否满足交付条件；绘制同步回答本轮需要等待的成员/依赖能否完成；Shell
+finish 回答视觉责任是否结束。它们都不能单独替代 present fence。参照
+<code>ActivityThread.handleResumeActivity</code>、<code>Transition.setReady</code>、<code>BLASTSyncEngine.onSurfacePlacement</code>
+和 <code>Transitions.onFinish</code>。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：整体 type 是
+OPEN，为什么里面可以有 TO_BACK？为什么不能凭 CLOSE
+就证明应用进程退出？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>整体 type 描述请求场景；Change.mode
+描述某个参与者初末状态。新页进入时旧页可能后移；<code>Transition.ChangeInfo.getTransitMode</code>
+看 visibleRequested 和 existence 等状态，不看 fork 或进程是否存活。CLOSE
+是窗口变化/动画组织语义，Activity/Task/进程生命周期分别判断。</p>
+</details>
+<h2 data-number="6.2" id="进阶追问"><span
+class="header-section-number">6.2</span> 进阶追问</h2>
+<p><strong>Q3 [因果追问/L3]</strong>：如果去掉同步，WM
+修改几何后直接播放，会怎样？如果仍有启动窗口，结论是否相同？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>[推断] 可能让新几何与旧内容组合，或暴露没有准备好的中间状态。源码用
+<code>Transition.collect</code>、<code>BLASTSyncEngine</code> 与
+<code>ViewRootImpl.reportDrawFinished</code>
+等节点汇合必要结果。但真实等待有条件：shared starting
+window、已有绘制状态、不可见/覆盖子树都可能改变等待；有启动窗口时观众可能先看见它而非业务主窗口。因此不能推导「没有新主帧一定白屏」或「正确同步一定等业务
+UI 完整」。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：按 Home、点 finish 按钮、根
+Launcher Activity 返回和进程崩溃，是否都必须新建一个独立 CLOSE？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不是。任务后台化主要改变排序与可见性，不标 finishing；明确 finish
+请求关闭当前 AR；根 Launcher
+默认返回可后台化，预测返回有专用协议；进程死亡还可保留 AR
+供重启。已有收集、不可见变化或无可见 targets
+又会改变独立转场是否存在。<code>Task.moveTaskToBack</code>、<code>ActivityRecord.finishIfPossible/handleAppDied</code>
+与 Shell no-op 收尾不能混同。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：为什么一个已经存在的
+WindowContainer Surface 也能叫 leash？转场 root 和最终 parent
+又是什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>leash 先描述动画控制用途，不承诺新建
+Layer。<code>Transition.getLeashSurface</code>
+通常返回已有容器表面，特殊场景可返回包装层；转场 root
+用来组织动画层级。finish 时 <code>getOrigParentSurface</code> 读取当前
+WM 应有的父关系，不一定是收集时 parent。对应 09
+的「身份、层级、句柄与用途分离」，而不是把所有 leash
+都当临时像素层删除。</p>
+</details>
+<h2 data-number="6.3" id="思想实验-b-正在进入时立刻-finish"><span
+class="header-section-number">6.3</span> 思想实验 🧪：B 正在进入时立刻
+finish</h2>
+<p>先不要回答「两个动画同时播放」或「退出一定合并进入」。依次问：</p>
+<ol type="1">
+<li>第二次请求时，Core 还在 collecting/started
+收集吗？若是，可能加入同一变化集合。</li>
+<li>若已经交付，第二场是否进入同一 Shell track 的 ready 队列？</li>
+<li>当前 handler 是否真正回了 incoming merge callback？</li>
+<li>如果是 Default，只结束旧动画而未消费
+incoming，第二场何时独立播放？</li>
+<li>最终每个 token 是否被 Core finish，finish/cleanup
+是否按各自责任完成？</li>
+</ol>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>把 Core 合入、Shell 排队、merge 请求、merge 接受和最终 finish
+逐一对齐。已接受的 incoming 不另调 startAnimation，而随 active
+汇总收尾；未接受的 incoming 留
+ready。<code>DefaultTransitionHandler.mergeAnimation</code>
+原样代码没有调用 incoming finish
+callback，因此不能把请求日志当成功合并。最终要看
+<code>Transitions.onMerged/onFinish</code> 与 Core 各 token
+的完成记录。</p>
+</details>
+<h2 data-number="6.4" id="终极问题"><span
+class="header-section-number">6.4</span> 终极问题 🏆</h2>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说「Shell finish
+就说明应用已经彻底退出，onDestroy
+必定完成，最后一帧也已上屏」，如何反驳？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>先拆“退出”的对象。Shell callback
+只交还一场视觉责任；<code>Transitions.onFinish</code> 应用归位后才通知
+Core。<code>Transition.finishTransition</code> 继续做
+cleanup、状态提交与停止/销毁安排；<code>ActivityRecord.destroyed</code>
+属于客户端生命周期回报及记录移除，不是同一个方法。Task 移除与 Recents
+策略又独立，同进程其他组件仍可存活，直接进程死亡甚至不保证
+onDestroy。最后，事务 apply 和动画 end 都不等于 present fence
+signal，更不等于 buffer
+release。只有把这些节点分别拿出证据，才能回答各自的问题。</p>
+</details>
+<h1 data-number="7" id="知识地图"><span
+class="header-section-number">7</span> 🗺️ 知识地图</h1>
+<h2 data-number="7.1" id="一句话总结"><span
+class="header-section-number">7.1</span> 一句话总结</h2>
+<blockquote>
+<p><strong>应用推进内容与生命周期，WMS 描述并同步场景变化，Shell
+执行视觉过渡，最后通过独立的归位和清理协议收尾。</strong></p>
+</blockquote>
+<h2 data-number="7.2" id="核心要点记住这-3-点就够了"><span
+class="header-section-number">7.2</span> 核心要点（记住这 3
+点就够了）</h2>
+<ol type="1">
+<li><strong>对象和模式分开</strong>：整体 type、Change.mode、动画
+target、Activity token、transition token 与进程状态不是同一套含义。</li>
+<li><strong>完成各有时钟</strong>：WM readiness、条件式绘制同步、Core
+PLAYING、Shell finish、SF present/release 不能互相替代。</li>
+<li><strong>控制权成对交接</strong>：收集/修改、交付/播放、归位/cleanup
+逐阶段负责；startT、animT、finishT、cleanupT 与 WCT 不混用。</li>
+</ol>
+<h2 data-number="7.3" id="延伸学习"><span
+class="header-section-number">7.3</span> 延伸学习</h2>
+<ul>
+<li><strong>进程和 Activity 如何启动</strong>：<a
+href="04_Android_应用启动全流程.html">04
+应用启动全流程</a>。本篇只从启动变化接入转场开始，不重复
+fork/attach。</li>
+<li><strong>Task、resume、焦点与可见性</strong>：<a
+href="07_Android_WMS_Task_管理机制.html">07 WMS Task
+管理</a>。这些账本状态是转场输入，不等于视觉 finish。</li>
+<li><strong>内容如何出帧、何时呈现</strong>：<a
+href="08_RenderThread_一帧渲染.html">08 RenderThread 一帧</a>。区分
+buffer 生产、提交、present 和 release。</li>
+<li><strong>动画操纵的 Layer 与句柄</strong>：<a
+href="09_Android_Layer_概念.html">09 Layer 概念</a>。leash
+用途不能代替前端存活/可见性/资源生命周期判断。</li>
+<li><strong>应用窗口与服务端记录如何对上</strong>：<a
+href="10_Android_窗口对象映射_ViewRootImpl_WindowState.html">10
+窗口对象映射</a>。用于串起 relayout、finishDrawing 和销毁暂态。</li>
+<li><strong>并发及合并深入</strong>：<a
+href="../android-shell-transition-merge.html">Shell Transition
+请求组合与动画合并</a>。本篇仅解释主闭环与 merge
+不能冒充完成的边界。</li>
+<li><strong>实践建议</strong>：抓“启动 B → 等稳定 → finish”和“启动中立即
+finish”两组记录，按 transition token 分开 Core 收集/ready、Shell
+track/handler、应用生命周期与绘制，再观察最终归位和清理；不只截取一条
+onResume/onDestroy 日志。</li>
+</ul>
+<h1 data-number="8" id="源码路径参考"><span
+class="header-section-number">8</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>AOSP 相对路径</th>
+<th>主要定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用请求</td>
+<td><code>frameworks/base/core/java/android/app/Activity.java</code>、<code>frameworks/base/core/java/android/app/ActivityOptions.java</code>、<code>frameworks/base/core/java/android/app/ActivityClient.java</code>、<code>frameworks/base/core/java/android/app/Instrumentation.java</code></td>
+<td>startActivity、finish、moveTaskToBack、options 与客户端转发</td>
+</tr>
+<tr>
+<td>客户端状态机</td>
+<td><code>frameworks/base/core/java/android/app/ActivityThread.java</code>、<code>frameworks/base/core/java/android/app/servertransaction/TransactionExecutor.java</code></td>
+<td>lifecycle
+handlers、executeTransactionItems/executeLifecycleItem、Splash 迁移</td>
+</tr>
+<tr>
+<td>应用绘制同步</td>
+<td><code>frameworks/base/core/java/android/view/ViewRootImpl.java</code>、<code>frameworks/base/core/java/android/view/IWindowSession.aidl</code>、<code>frameworks/base/core/java/android/window/SurfaceSyncGroup.java</code></td>
+<td>createSyncIfNeeded、registerCallbacksForSync、reportDrawFinished、finishDrawing、组汇合</td>
+</tr>
+<tr>
+<td>启动/关闭/后台化</td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/ActivityStarter.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/ActivityClientController.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/ActivityRecord.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/Task.java</code></td>
+<td>executeRequest、handleStartResult、finishActivity、finishIfPossible、moveTaskToBack</td>
+</tr>
+<tr>
+<td>生命周期交接</td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/TaskFragment.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/RootWindowContainer.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/DisplayContent.java</code></td>
+<td>pause/resume、后继页面、ready 推进、停止/销毁安排</td>
+</tr>
+<tr>
+<td>转场 Core</td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/TransitionController.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/Transition.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/WindowOrganizerController.java</code></td>
+<td>collect/start/ready/targets/info、事务构建与 finish</td>
+</tr>
+<tr>
+<td>Core 同步成员</td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/BLASTSyncEngine.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/WindowContainer.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/WindowState.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/WindowManagerService.java</code></td>
+<td>SyncGroup、isSyncFinished、绘制回执接入</td>
+</tr>
+<tr>
+<td>转场 IPC/描述</td>
+<td><code>frameworks/base/core/java/android/window/ITransitionPlayer.aidl</code>、<code>frameworks/base/core/java/android/window/TransitionInfo.java</code>、<code>frameworks/base/core/java/android/window/WindowOrganizer.java</code></td>
+<td>request/ready、Change、independent、startNewTransition/startTransition/finishTransition</td>
+</tr>
+<tr>
+<td>Shell 调度与默认动画</td>
+<td><code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/Transitions.java</code>、<code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java</code>、<code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultSurfaceAnimator.java</code>、<code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/TransitionAnimationHelper.java</code></td>
+<td>ready/track/handler、start/end/merge、逐帧变换与动画选择</td>
+</tr>
+<tr>
+<td>远端与统一接入</td>
+<td><code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/RemoteTransitionHandler.java</code>、<code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/ShellTaskOrganizer.java</code></td>
+<td>remote 播放/回执、统一 Shell Binder 分支</td>
+</tr>
+<tr>
+<td>SystemUI 集成</td>
+<td><code>frameworks/base/packages/SystemUI/src/com/android/systemui/wmshell/WMShell.java</code></td>
+<td>WMShell.start 与 Shell 组件交互；不据此推断所有设备固定进程布局</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.1" id="变更记录"><span
+class="header-section-number">8.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-13</td>
+<td>v1.0</td>
+<td>初稿：应用/Core/Shell 三视角启动与 finish 退出，同步与 starting
+window 边界，type/mode/target、五份事务、视觉完成闭环及 merge 区分</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

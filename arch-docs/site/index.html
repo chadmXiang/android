@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的文档</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">我的文档</h1>
+      <p class="summary">共 29 篇</p>
+      <div class="meta">
+        
+        
+        
+        
+      </div>
+    </header>
+    <article id="content">
+<h1 id="架构文档">架构文档</h1>
+<div class="doc-list">
+<ul>
+<li><a href="android-accessibility-service.html"><strong>Android
+无障碍服务实现原理与 UI 扫描实践</strong></a> <span class="badge"
+data-s="评审中">评审中</span> · v1.4 · 2026-11-27 <span
+class="doc-summary">无障碍（Accessibility）服务是怎么工作的：事件推送、节点拉取、输入注入三条主链，加上一层层的能力授权模型；在此之上讲怎么基于
+AccessibilityService / UiAutomation 实现一个扫描任意应用 UI
+结构的工具（含 Compose 虚拟树与车机多屏要点）</span></li>
+<li><a href="android-ams-components-recovery.html"><strong>Android AMS
+组件管理与恢复：Service、Broadcast、Provider 与后台约束</strong></a>
+<span class="badge" data-s="评审中">评审中</span> · v1.1 · 2026-11-27
+<span class="doc-summary">对照 Android 16 源码讲
+Service、Broadcast、Provider 三类组件：AMS 在 system_server
+里用需求、连接、交付与引用几本账本管理它们。两条核心边界：回调结束不等于业务完成；宿主死亡后能不能恢复、怎么恢复，取决于组件语义、剩余需求与系统策略。</span></li>
+<li><a href="android-animation-mechanisms.html"><strong>Android
+动画机制全景：时钟基座、应用内动画、启动与转场、前后台混合场景</strong></a>
+<span class="badge" data-s="评审中">评审中</span> · v0.3 · 2026-11-27
+<span
+class="doc-summary">用「动画值谁产生、作用在什么载体、按谁的节拍生效」三个维度，串起
+Android 四类动画：应用内动画（View / 属性 / Compose / 过渡框架）、WMS
+窗口动画、A12+ Transitions 转场，以及前后台混合场景（冷启动
+splash、recents 手势、PIP、分屏、旋转折叠、预测返回、输入法
+inset）；附场景→机制速查表、同步机制专题与排查决策树；文末以第一性原理 /
+费曼 / 苏格拉底三个学习视角复盘</span></li>
+<li><a href="android-binder-ipc-concurrency.html"><strong>Android Binder
+IPC 架构与初始化：framework、JNI、native、驱动与并发</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.2 · 2026-11-27 <span
+class="doc-summary">从底层初始化讲到一次真实事务：先分清 framework
+Java、JNI、libbinder
+与驱动各在哪一层，再串起进程/线程状态、fd/mmap、对象桥接、服务注册和业务调用；说清
+Java Stub/BinderProxy 与 native JavaBBinder/BpBinder
+的对应关系；并发、重入、oneway 和死亡恢复的边界也都保留。</span></li>
+<li><a href="android-boot-system-service-lifecycle.html"><strong>Android
+开机与关键系统服务启动：init、AMS/PMS/IMS/WMS 与生命周期</strong></a>
+<span class="badge" data-s="评审中">评审中</span> · v1.2 · 2026-11-27
+<span class="doc-summary">从 PID 1 的 init、rc 事件、Zygote 一路讲到
+SystemServer，沿 ATMS/AMS、Power、DMS、PMS、IMS/WMS 的创建、发布、回接和
+ready，按实际源码解释顺序与依赖；分清原生进程、Java
+服务对象、用户服务和异步完成，而不只是列一张服务表。</span></li>
+<li><a
+href="android-display-user-occupant-architecture.html"><strong>Android
+DMS 多屏与用户/乘员映射：显示生命周期、输入归属与 AAOS</strong></a>
+<span class="badge" data-s="评审中">评审中</span> · v1.1 · 2026-11-27
+<span
+class="doc-summary">从输出设备到逻辑显示、窗口与输入，再到用户可见性和
+AAOS 乘员分配，建立分层的多屏归属模型。</span></li>
+<li><a
+href="android-permission-security-architecture.html"><strong>Android
+权限管理架构设计与实现：Permission、应用身份、AppOps 与
+SELinux</strong></a> <span class="badge" data-s="评审中">评审中</span> ·
+v1.1 · 2026-11-27 <span class="doc-summary">Android
+权限管理不是一张权限等级表：它按每条访问路径分别验证调用身份、应用授权、操作策略和资源约束。本文把普通/system/privileged
+APK、签名、UID/PID/GID、运行时权限、AppOps、Binder 身份、SELinux
+标签与策略分开讲清，再解释授予、检查、进程建立和代理访问的真实实现。</span></li>
+<li><a href="android-pms-install-ota-app-data.html"><strong>Android PMS
+安装与 OTA：应用代码、包状态和数据的处理架构</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.1 · 2026-11-27 <span
+class="doc-summary">PMS
+安装时先验证再切换应用代码，同时更新包状态、协调数据准备；系统 OTA
+则是先更新镜像，下次开机再由 PMS 扫描调和 factory APK、data
+里的更新包和旧设置。本文把代码、包身份/用户状态、DE/CE 业务数据、ART
+产物分开讲，解释新装、更新、OTA、卸载更新和回滚各自会保留或清理哪些东西。</span></li>
+<li><a href="android-process-memory-anr-watchdog.html"><strong>Android
+进程优先级与稳定性：OOM、LMKD、冻结、ANR 与 Watchdog</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.3 · 2026-11-27 <span
+class="doc-summary">从组件和依赖的变化一路追到优先级怎么算出来；再往后各管一段：LMKD
+管内存压力下的回收，Binder/cgroup 冻结和页面整理管后台的持有成本，ANR
+分源取证，Watchdog
+盯系统关键线程。状态、执行、内存和故障处置各有边界，本文分别讲清。</span></li>
+<li><a href="android-rendering-pipeline.html"><strong>Android
+渲染实现：三级 buffer、窗口管理分工、SurfaceFlinger 与
+VSYNC</strong></a> <span class="badge" data-s="评审中">评审中</span> ·
+v1.4 · 2026-11-27 <span class="doc-summary">基于 AOSP Android 17
+源码，自底向上拆开一帧的一生：buffer
+在几个进程之间怎么流转、「三级」里的「三」由谁算出来、VSYNC 怎么把应用和
+SF 两条流水线对齐、WMS / Shell / SystemUI 各管哪一段、SurfaceFlinger
+一帧内部做了什么</span></li>
+<li><a href="android-shell-transition-merge.html"><strong>Shell
+Transition 多进程请求组合、动画合并与 ready group</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.2 · 2026-11-27 <span
+class="doc-summary">用应用 A 点返回、后排按键把 display 3
+置顶这两件事同时发生的例子，把四件容易混的事拆开讲：WM
+怎么把多个请求合并进同一场 transition、ready
+为什么能被撤销、同步完成到底在等什么、Shell
+又怎么合并动画；并解释这轮页面切换为什么等了约 5 秒。</span></li>
+<li><a href="android-transition-end-to-end-guide.html"><strong>Android
+Transition 全链路：串起应用启动、窗口、首帧、动画、merge 与
+reparent</strong></a> <span class="badge" data-s="评审中">评审中</span>
+· v1.3 · 2026-11-27 <span
+class="doc-summary">拿一次应用启动（以及启动到一半就退出）当例子，把整条链走完：Core
+怎么收集与同步、窗口和内容首帧怎么建立、Shell
+怎么调度和播动画、第二场请求怎么
+merge、图层怎么重挂、最后怎么收尾；每个阶段都给出专题入口。</span></li>
+<li><a href="android-window-layout-insets-ime.html"><strong>Android
+窗口布局、Insets 与 IME：frame计算、控制权和输入连接</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.1 · 2026-11-27 <span
+class="doc-summary">以 Android 16 源码贯通窗口 frame
+计算与布局收敛、Insets 状态和动画控制权、IME
+会话建立与编辑协议，区分焦点、layering、control、input target
+及多屏边界。</span></li>
+<li><a href="handler-aidl-messagesender.html"><strong>Handler
+消息机制、AIDL 与 Messenger：实现原理与使用场景</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.3 · 2026-11-27 <span
+class="doc-summary">讲三条通信链的源码级原理与选型：同进程消息投递看
+Handler + MessageQueue（四个实现与 DeliQueue
+修改前后对比）；跨进程强类型接口调用看 AIDL（Stub/Proxy 生成模板与
+Binder 线程模型）；只想跨进程发消息、不想定义接口时看 Messenger /
+AsyncChannel</span></li>
+<li><a
+href="mask-transition-first-frame-signals.html"><strong>遮罩转场中的应用首帧判断：信号清单、实现过程与适用边界</strong></a>
+<span class="badge" data-s="评审中">评审中</span> · v1.5 · 2026-11-27
+<span class="doc-summary">完整展开遮罩覆盖、WCT/SSG 同步、事务回执、硬件
+fence、独立内容帧、厂商封装和一次性揭幕门，说明每个信号由谁产生、能证明什么、如何处理超时取消及迟到事务。</span></li>
+<li><a
+href="surface-control-view-host.html"><strong>SurfaceControlViewHost
+实现原理与焦点 / BACK 问题</strong></a> <span class="badge"
+data-s="评审中">评审中</span> · v2.1 · 2026-11-27 <span
+class="doc-summary">基于 AOSP Android 17 源码讲清
+SurfaceControlViewHost：跨进程嵌入 View 的渲染、输入、焦点与 BACK
+各自怎么走，并回答三个典型问题——首次进不去焦点 / 点一下就好 / 怎么响应
+BACK。</span></li>
+</ul>
+</div>
+<h1 id="学习笔记">学习笔记</h1>
+<div class="doc-list">
+<ul>
+<li><a href="study/01_Android_ViewGroupOverlay.html"><strong>01 -
+Android ViewGroupOverlay 实现原理</strong></a> <span class="badge"
+data-s="评审中">评审中</span> · v1.3 · 2026-11-27 <span
+class="doc-summary">ViewGroupOverlay：挂在 ViewGroup 上、在所有子 View
+之后绘制的一层「只画不管」的临时图层，可以放 Drawable 和
+View</span></li>
+<li><a href="study/02_Android_TouchMode_触摸模式.html"><strong>02 -
+Touch Mode 实现原理与切换机制（触摸、按键与焦点）</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.6 · 2026-11-27 <span
+class="doc-summary">Touch Mode
+是系统按显示屏维护、每个窗口自己缓存一份的焦点策略开关：现在是触摸态还是导航态。本文把请求、广播、初始化与后台对账四条链路逐阶段讲清楚，并区分开几件容易混为一谈的事：焦点资格、按键消费、默认高亮，以及车机上的历史焦点和
+idle-wake 扩展。</span></li>
+<li><a href="study/03_Android_onHoverEvent_悬停事件链路.html"><strong>03
+- Android onHoverEvent 悬停事件链路</strong></a> <span class="badge"
+data-s="已定稿">已定稿</span> · v1.8 · 2026-11-27 <span
+class="doc-summary">onHoverEvent 是「指针悬停」输入相位落在 View
+树上的回调入口；硬件只报位置流，ENTER/EXIT 是系统在窗口级和 View
+级各合成一层得出的边沿</span></li>
+<li><a href="study/04_Android_应用启动全流程.html"><strong>04 - Android
+应用启动全流程：从 startActivity 到首帧上屏</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.4 · 2026-11-27 <span
+class="doc-summary">以冷启动为主线，把进程创建、Activity
+新建与复用分开讲清楚：system_server 负责裁决任务和进程，app 进程按
+ClientTransaction
+依次执行生命周期并注册窗口；首帧画完之后还要经过合成与呈现，才算真正上屏。</span></li>
+<li><a href="study/05_Android_输入事件分发全链路.html"><strong>05 -
+Android 输入事件分发全链路：从 /dev/input 到 onClick</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.6 · 2026-11-27 <span
+class="doc-summary">一条输入事件从内核 /dev/input 走到 View.onClick
+的完整链路：设备怎么读、事件怎么翻译成标准通知，应用怎么和系统建立
+socketpair 通道，系统怎么选目标窗口、排队派发，应用侧七级 Stage 责任链和
+IME 异步续派怎么接力，ViewGroup 多指 target 怎么分，pressed/click
+状态机怎么算，以及 FINISHED 回执和 ANR 的记账清理协议。</span></li>
+<li><a
+href="study/06_Android_setCornerRadius_圆角实现链路.html"><strong>06 -
+Android setCornerRadius 圆角实现全链路</strong></a> · v1.5 · 2026-11-27
+<span class="doc-summary">Android 16 圆角全链路：SurfaceView
+的独立图层和宿主挖洞是两条路；事务要绑到帧上；SF
+里父子半径怎么继承、三份半径各管什么；客户端自画怎么和 SF 协商；opaque
+有两个通道。</span></li>
+<li><a href="study/07_Android_WMS_Task_管理机制.html"><strong>07 - WMS
+的 Task 管理：容器层级、创建、前后台、焦点与 Resume</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.4 · 2026-11-27 <span
+class="doc-summary">Task
+是窗口树上的任务容器。这篇按阶段把它的机制讲清楚：Task
+的创建与复用、pause/resume 和 top-resumed
+的握手、三条焦点链、可见性事务、进程调度，以及 Home/Recents/销毁和
+Organizer 的清理边界。</span></li>
+<li><a href="study/08_RenderThread_一帧渲染.html"><strong>08 -
+RenderThread 一帧：录制、同步、绘制与提交</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.4 · 2026-11-27 <span
+class="doc-summary">Android 16 HWUI 一帧的完整链路：UI 线程把绘图录制进
+staging，RenderThread 同步成正式树后按条件双放行并推进动画与
+damage，GL/Vulkan 把结果提交给客户端 BLAST，FrameInfo 共 24
+槽记录全程，统计与 release 走两条回程，最后覆盖 WMS
+同步和性能排障。</span></li>
+<li><a href="study/09_Android_Layer_概念.html"><strong>09 - Android 的
+Layer：和 WindowState、Surface、Buffer 什么关系</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.4 · 2026-11-27 <span
+class="doc-summary">Android 16 的 Layer 机制详解：统一 Layer
+与五种前端表示，WindowState/SurfaceControl/Surface/Buffer
+各自的边界，Layer 的创建与销毁、可变的窗口层级、buffer
+的双落点、多输出合成、relative Z 与事务屏障，最后覆盖效果类 API
+与资源排障。</span></li>
+<li><a
+href="study/10_Android_窗口对象映射_ViewRootImpl_WindowState.html"><strong>10
+- Android 窗口对象如何串联：Window、ViewRootImpl、Session 与
+WindowState</strong></a> <span class="badge"
+data-s="评审中">评审中</span> · v1.3 · 2026-11-27 <span
+class="doc-summary">跟着同一个 Activity 窗口走全程：客户端
+PhoneWindow/DecorView/ViewRootImpl 怎么长出来，W 和 Session
+怎么跨界，服务端 WindowState 怎么落账，之后
+Surface、输入和反向窗口事务怎么更新，退出时又按什么顺序撤账；本地数组与
+WMS 的几份索引怎么对上、各种 token 各管什么，再对照
+Dialog/Popup/overlay/嵌入的区别，提醒别把对象数量当成全局
+1:1。</span></li>
+<li><a
+href="study/11_Android_Transition_应用_Shell_WMS_三视角.html"><strong>11
+- Android Transition 三视角：应用启动、退出与动画收尾</strong></a> <span
+class="badge" data-s="评审中">评审中</span> · v1.1 · 2026-11-27 <span
+class="doc-summary">把应用、WMS/ATMS 和 WM Shell
+看成三条泳道，走通一次启动进入和一次 finish
+退出：应用推进生命周期和内容，Core 收集并同步窗口变化，Shell
+播放动画，最后三方分别完成归位、清理和生命周期处理。</span></li>
+<li><a
+href="study/12_Android_起始窗_StartingWindow_机制.html"><strong>12 -
+起始窗（APPLICATION_STARTING）机制：显示、移除与启动调度</strong></a>
+<span class="badge" data-s="评审中">评审中</span> · v1.2 · 2026-11-27
+<span
+class="doc-summary">应用还没画好时，屏幕上先显示什么？答案是起始窗：WM
+core 决定要不要建、建成什么类型，WM Shell
+负责真正创建，再和应用首帧绘制、转场同步协作。本文分清普通
+splash、snapshot、windowless 三种创建方式，分清
+draw/ready/commit/present 四个观察点的边界，分清系统原窗和应用手里的
+SplashScreenView
+副本两套资源，最后梳理常规、同步和转交三条移除路径。</span></li>
+<li><a
+href="study/13_Android_窗口与图层_reparent_场景与原理.html"><strong>13 -
+Android 窗口与图层 reparent：嵌入、动画、覆盖层与任务迁移</strong></a>
+<span class="badge" data-s="评审中">评审中</span> · v1.1 · 2026-11-27
+<span class="doc-summary">reparent
+就是把已有对象从一个父节点换到另一个父节点；Android 里要先分清换的是
+View 树、WMS 逻辑容器树还是 SurfaceFlinger 图层树。本文对照
+SCVH、TaskView、动画、IME、拖拽、镜像、分屏、跨屏、PiP 与 Activity
+Embedding，讲清换父前后的关系、效果、输入、同步和资源边界。</span></li>
+</ul>
+</div>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

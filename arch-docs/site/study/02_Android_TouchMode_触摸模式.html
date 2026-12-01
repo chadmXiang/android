@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 - Touch Mode 实现原理与切换机制（触摸、按键与焦点）</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">02 - Touch Mode
+实现原理与切换机制（触摸、按键与焦点）</h1>
+      <p class="summary">Touch Mode
+是系统按显示屏维护、每个窗口自己缓存一份的焦点策略开关：现在是触摸态还是导航态。本文把请求、广播、初始化与后台对账四条链路逐阶段讲清楚，并区分开几件容易混为一谈的事：焦点资格、按键消费、默认高亮，以及车机上的历史焦点和
+idle-wake 扩展。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.6</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。本篇解释输入抵达客户端之后，模式和
+View
+焦点如何参与窗口切换。输入完成、窗口获焦、画面上屏是三个不同时刻的事，本文不把它们当成同一事件。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16。正文按<strong>类名 +
+方法名</strong>定位。<strong>普通机制</strong>指 Android
+View/WMS/InputDispatcher
+的基础协议；<strong>项目扩展</strong>指当前车机源码中的厂商补丁；<strong>运行时待验证</strong>指必须由具体设备、资源覆盖、flags
+或窗口配置确认的行为。</p>
+<p><strong>路径缩写</strong>：<code>view/</code> =
+<code>frameworks/base/core/java/android/view/</code>，<code>widget/</code>
+=
+<code>frameworks/base/core/java/android/widget/</code>，<code>wm/</code>
+=
+<code>frameworks/base/services/core/java/com/android/server/wm/</code>，<code>dispatcher/</code>
+=
+<code>frameworks/native/services/inputflinger/dispatcher/</code>，<code>libinput/</code>
+=
+<code>frameworks/native/libs/input/</code>。路径均为源码相对位置，不是运行环境说明。</p>
+</div>
+<h1 data-number="1" id="touch-mode-到底是什么"><span
+class="header-section-number">1</span> Touch Mode 到底是什么</h1>
+<p>先看一个具体场景：车机上，用户先用手指在地图上点了几下——界面上没有任何焦点框，点哪个控件哪个直接响应。接着他拿起遥控器按了一下方向键。这一瞬间至少有三个问题要有人回答：</p>
+<ol type="1">
+<li>屏幕上的控件还能不能拿焦点？按键导航的前提是「焦点当前在某个 View
+上」，否则收到 RIGHT 不知道从哪往右找；</li>
+<li>刚按下的这第一个方向键，是先把焦点框找回来，还是直接当普通移动键用；</li>
+<li>同屏的对话框、背后的 Activity，要不要知道「操作方式变了」。</li>
+</ol>
+<p>回答这三个问题的，就是 Touch
+Mode：系统<strong>按显示屏</strong>维护的一个布尔值。</p>
+<h2 data-number="1.1" id="它是什么一个焦点策略开关"><span
+class="header-section-number">1.1</span> 它是什么：一个焦点策略开关</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>值</th>
+<th>名称</th>
+<th>普通按钮/列表项的焦点</th>
+<th>怎么进入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>true</code></td>
+<td>触摸态</td>
+<td>不持有焦点、不画焦点框——点按直接命中，不需要「先选中再确认」</td>
+<td>手指按下、鼠标按下，或代码请求</td>
+</tr>
+<tr>
+<td><code>false</code></td>
+<td>导航态</td>
+<td>允许持有焦点，方向键靠当前焦点定位「下一个」</td>
+<td>按下按键（导航键/字符键），或无障碍、代码请求</td>
+</tr>
+</tbody>
+</table>
+<p>它描述的是「这一轮交互按哪种焦点规则走」，<strong>不是</strong>「这块屏有没有贴触摸膜」，也<strong>不只是</strong>「最近一次输入是什么」。三个高频误解：</p>
+<ul>
+<li><strong><code>true</code> ≠ 刚摸过屏幕</strong>：鼠标 pointer DOWN
+同样进入触摸态；带特殊 flags（如
+<code>FLAG_KEEP_TOUCH_MODE</code>）的软件按键可能保留当前模式；</li>
+<li><strong><code>false</code> ≠
+检测到了遥控器</strong>：无障碍服务或应用代码可以在没有任何物理按键时请求退出；</li>
+<li><strong>模式只是五件事之一</strong>：模式、输入设备种类、窗口输入焦点、View
+焦点、焦点框是否可见，互相独立，排查时分开核对，后文逐一展开。</li>
+</ul>
+<h2 data-number="1.2" id="为什么需要这个开关"><span
+class="header-section-number">1.2</span> 为什么需要这个开关</h2>
+<p>一句话：<strong>触摸自带坐标，按键没有。</strong></p>
+<p>手指点第十五个按钮，事件里带着
+x/y，直接命中第十五个，焦点框纯属多余。方向键只有一个「RIGHT」，必须先知道焦点在哪个
+View，才能往右找下一个。两套操作方式对焦点的需求天然不同。</p>
+<p>麻烦在于两种输入会交替：用户用遥控器把列表选到第三项 →
+伸手点了另一块区域 →
+又拿起遥控器。此刻「全保留」和「全清掉」都不对：</p>
+<ul>
+<li>全保留焦点：触摸期间界面上挂着不合语义的焦点框，列表还停在导航选中态；</li>
+<li>全清掉焦点：正在打字的输入框丢光标、列表丢恢复位置，键盘操作被破坏。</li>
+</ul>
+<p>Touch Mode
+的解法是<strong>按资格清焦点</strong>：进入触摸态时，「触摸态也允许持有焦点」的
+View（如 <code>EditText</code>，光标必须连续）保留，普通导航型 View
+的焦点被移走或清除；退出时再恢复。资格由
+<code>View.isFocusableInTouchMode()</code> 等接口控制，详见后文「View
+焦点资格」。</p>
+<p>应用当然可以自己管这套逻辑，但同屏多个窗口（对话框 + 背后页面 +
+输入法 +
+系统弹窗）各管各的，就会对「现在是哪种规则」各执一词。所以系统提供逐屏统一状态
++
+每窗口缓存；代价是要处理同步请求、异步广播和缓存过时——这正是本文主体。</p>
+<h2 data-number="1.3" id="六个基本事实"><span
+class="header-section-number">1.3</span> 六个基本事实</h2>
+<p>后面所有流程都建立在这六条上：</p>
+<ol type="1">
+<li><strong>状态存了三份</strong>：WMS 的 <code>DisplayContent</code>
+存一份（按屏区分，Java 层）；InputDispatcher 的
+<code>mTouchModePerDisplay</code> 存一份（按屏区分，native
+层）；每个窗口的 <code>View.AttachInfo.mInTouchMode</code>
+再缓存一份（本地）。切换的瞬间，这三份会短暂对不上。</li>
+<li><strong>切换由客户端判定</strong>：常见的输入事件，是在
+<code>ViewRootImpl.EarlyPostImeInputStage</code>
+里判断要不要进/出模式；不是 InputReader 一看到事件就全局翻开关。</li>
+<li><strong>请求走同步 Binder</strong>：<code>ensureTouchMode</code>
+同步调用 WMS。但 WMS 那边的方法是
+void，正常返回只说明「调用结束了」，不说明 native 已经接受。</li>
+<li><strong>逐屏处理</strong>：WMS 先选出目标屏集合，再一块屏一块屏地调
+native。两块屏可能一块成功、一块被拒绝，没有跨屏的原子提交。</li>
+<li><strong>通知走异步广播</strong>：native 接受后生成
+<code>TouchModeEntry</code> 放进队列，经现有的 InputChannel
+发到各有效输入窗口；客户端收到后再 post 给 Handler
+消化。传输有序，不等于所有 View 同时换值。</li>
+<li><strong>缓存会过时</strong>：窗口退出输入窗口集合、通知还没执行、初始化竞争、native
+正常拒绝，都会让某个窗口的本地值和系统值分叉。当前项目在窗口重新获焦时查系统对账，但也不保证一定对得上。</li>
+</ol>
+<h2 data-number="1.4" id="这六条如何拼出整个设计"><span
+class="header-section-number">1.4</span> 这六条如何拼出整个设计</h2>
+<ul>
+<li><strong>为什么逐屏一个值，而不是全局一个？</strong>
+车机多屏：主驾在用按键，副驾屏正在被摸，各屏规则必须独立。</li>
+<li><strong>为什么每个窗口还缓存一份？</strong>
+<code>isInTouchMode()</code> 在焦点搜索、selector
+刷新、绘制准备中被高频调用，每次都跨进程查 WMS
+不可接受。缓存救了热路径，也带来「如何纠偏」的问题（事实 6）。</li>
+<li><strong>为什么由客户端判定切换？</strong>
+退出触摸态后，当前这个方向键要不要被消费，取决于应用能否把 View
+焦点放好。InputDispatcher 只知道窗口，看不到应用 View
+树，所以判定和焦点整理留在 ViewRoot。</li>
+<li><strong>为什么先请求系统、再改本地？</strong>
+让发起窗口别抢在系统前面换规则，缩小「窗口已用新策略、系统还没记录」的窗口期。但
+void
+返回意味着这只是意图传递、不是提交证明——后续流程会反复用到这个缺口，不能把设计意图写成更强的协议。</li>
+<li><strong>为什么广播复用 InputChannel？</strong>
+不为模式单独建一套跨进程推送。代价是通知只覆盖有效输入窗口集合，且消息要过各窗口
+Handler，生效有先后。</li>
+</ul>
+<h1 data-number="2" id="一个类比会议室的两种操作规则"><span
+class="header-section-number">2</span>
+一个类比：会议室的两种操作规则</h1>
+<p>会议室里有一块触摸大屏，还有一支只能发「上、下、确认」的遥控器。触摸相当于直接「点那个人」；遥控器相当于「把点名移到下一位」。<strong>Touch
+Mode 是会议室当前的点名规则，View
+焦点是当前被点名的人</strong>——规则和被点名者是两回事。</p>
+<p>WMS 像登记册（每间会议室一条规则），InputDispatcher
+像把通知送到各桌的协调员，各窗口的 <code>AttachInfo</code>
+像桌上的本地规则卡。某桌想改规则：先打电话给登记处（同步
+Binder），电话挂断后先换自己桌上的卡（本地应用）；协调员稍后再把消息送到其他桌（异步广播）。暂时离开会议室的桌可能漏听，回来时重新核对（获焦对账）。</p>
+<div class="callout warn">
+<p><strong>类比局限</strong>：电话挂断 ≠ 每桌都换好了卡（void
+返回没有接受清单）；其他桌也不是听到消息立刻换卡，要等本桌任务队列执行到那条消息（Handler）。另外，「被点名的人」（View
+焦点）、「谁拿着麦克风」（窗口输入焦点）、「投影上画不画框」（高亮绘制）是三件独立的事。</p>
+</div>
+<p>排查时最该问的不是「true 还是
+false」，而是<strong>谁已经拿到新值</strong>：日志说「进入模式」时，要分清是
+WMS 字段已变、native 已入队、还是某个窗口的 Handler 已改完
+AttachInfo。另一个高频误读：<code>ensureTouchMode()</code>
+的返回值是本地焦点整理的结果，不是「服务端切换成功」。</p>
+<h1 data-number="3" id="三层状态两条通路"><span
+class="header-section-number">3</span> 三层状态，两条通路</h1>
+<p>一次切换走两条路，<strong>完成时刻不同</strong>——后面所有时序问题都源于此：</p>
+<ul>
+<li><strong>同步路（发起窗口走）</strong>：UI 线程同步调 WMS → WMS 转调
+native → native 校验所有权、写状态、入队通知 → 一路带结果返回；</li>
+<li><strong>异步路（其他窗口走）</strong>：native 接受后把
+<code>TouchModeEntry</code> 入队，经 InputChannel
+发到同屏所有有效输入窗口，各窗口收到后 post Handler 自己消化。</li>
+</ul>
+<p>下图实线是同步路，虚线是异步路：</p>
+<div class="diagram"
+data-caption="三层状态：同步发起与异步广播有不同完成点">
+<pre class="mermaid">flowchart TB
+  subgraph A["窗口 A：UI 线程"]
+    E["EarlyPostImeInputStage&lt;br/&gt;判定本次事件"]
+    L["AttachInfo.mInTouchMode&lt;br/&gt;本地策略缓存"]
+    F["enterTouchMode / leaveTouchMode&lt;br/&gt;整理 View 焦点"]
+  end
+  subgraph S["系统侧"]
+    W["WMS.setInTouchMode&lt;br/&gt;选择屏幕、保存原调用身份"]
+    J["DisplayContent&lt;br/&gt;逐屏 Java 状态"]
+    D["InputDispatcher.setInTouchMode&lt;br/&gt;检查状态与所有权"]
+    N["mTouchModePerDisplay&lt;br/&gt;逐屏 native 状态"]
+    Q["TouchModeEntry&lt;br/&gt;进入 inbound 队列"]
+  end
+  E --&gt;|同步 Binder| W
+  W --&gt; D
+  D --&gt;|接受才写| N
+  D --&gt;|接受才入队| Q
+  D --&gt;|bool：本屏接受结果| W
+  W --&gt;|true 才更新本屏| J
+  W --&gt;|void 正常返回，无接受清单| E
+  E --&gt;|返回后本地处理| L --&gt; F
+  Q -.-&gt; R["各有效窗口 InputEventReceiver&lt;br/&gt;收到 TOUCH_MODE 消息"]
+  R -.-&gt; H["touchModeChanged&lt;br/&gt;保存 upcoming 值、post Handler"]
+  H -.-&gt; B["ensureTouchModeLocally&lt;br/&gt;修改各自缓存与焦点"]</pre>
+</div>
+<h2 data-number="3.1" id="参与方"><span
+class="header-section-number">3.1</span> 参与方</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>此阶段已经存在的对象</th>
+<th>职责和关键字段</th>
+<th>不负责什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>View.AttachInfo</code></td>
+<td>窗口 View 树共享的附着信息</td>
+<td><code>mInTouchMode</code>，供 <code>View.isInTouchMode()</code>
+本地读取</td>
+<td>不自行查询屏幕，不证明 native 已接受</td>
+</tr>
+<tr>
+<td><code>ViewRootImpl</code></td>
+<td>根 View、Handler、输入 Stage</td>
+<td>请求系统、本地应用、广播接收与获焦对账</td>
+<td>不决定整个系统的焦点窗口</td>
+</tr>
+<tr>
+<td><code>EarlyPostImeInputStage</code></td>
+<td>当前 <code>QueuedInputEvent</code></td>
+<td>按 source/action/flags 判定切换；消费结果由焦点整理决定</td>
+<td>不负责读取硬件节点</td>
+</tr>
+<tr>
+<td><code>DisplayContent</code></td>
+<td>WMS 中目标 display</td>
+<td><code>isInTouchMode/setInTouchMode</code>，逐屏 Java 状态</td>
+<td>不拥有应用 View 的焦点节点</td>
+</tr>
+<tr>
+<td><code>InputDispatcher</code></td>
+<td>逐屏窗口快照、connection、最近交互集合</td>
+<td>校验所有权、写 map、生成 <code>TouchModeEntry</code></td>
+<td>不执行应用的 <code>requestFocus()</code></td>
+</tr>
+<tr>
+<td><code>WindowInputEventReceiver</code></td>
+<td>client InputChannel 与所属 Looper</td>
+<td>把 TOUCH_MODE 消息交给 ViewRoot</td>
+<td>收到通知不等于 Handler 已应用</td>
+</tr>
+<tr>
+<td><code>ViewTreeObserver</code></td>
+<td>窗口树的监听器集合</td>
+<td><code>dispatchOnTouchModeChanged</code>，通知列表/应用等观察者</td>
+<td>不是服务端提交回执</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="3.2" id="三层值各管各的读者"><span
+class="header-section-number">3.2</span> 三层值各管各的读者</h2>
+<p>三份值各有自己的读者，谁也不能替代谁：</p>
+<ul>
+<li><code>View.isInTouchMode()</code>：读本窗口 <code>AttachInfo</code>
+缓存，纯本地内存读取，不走跨进程；</li>
+<li><code>WMS.isInTouchMode(displayId)</code>：读
+<code>DisplayContent</code>，系统侧 Java 的「真相」；display
+已移除时返回资源默认值；</li>
+<li>InputDispatcher 的 <code>mTouchModePerDisplay</code>：native
+分发协议自己用的那份。</li>
+</ul>
+<p>所以分析日志时必须先标明「看到的是哪一份」：某个 View 读到
+<code>true</code>，不能证明整屏系统值是 <code>true</code>。</p>
+<p>写入有先后：native 校验通过才写 map、把通知入队；返回 true 之后，WMS
+才更新 <code>DisplayContent</code>；发起窗口要等 WMS void
+正常返回之后，才改自己的
+<code>AttachInfo</code>。这个顺序是故意的——系统先行、客户端随后，避免发起方抢跑。但
+native 正常返回却拒绝时，WMS
+不更新该屏，客户端却照常做了本地应用，客户端与系统就此分叉。其他窗口更晚，要经通道和
+Handler 才生效。</p>
+<h1 data-number="4" id="流程-1按方向键离开触摸模式"><span
+class="header-section-number">4</span> 流程
+1：按方向键，离开触摸模式</h1>
+<p>下面先走<strong>需要恢复 View
+焦点、系统接受请求</strong>的正常路径。开始时窗口已添加、InputChannel
+已建立，根 View 和各 Stage
+已创建，<code>mAttachInfo.mInTouchMode=true</code>。硬件如何到达此处见
+<a href="05_Android_输入事件分发全链路.html">05 输入事件分发</a>。</p>
+<h2 data-number="4.1" id="阶段-1当前-keyevent-抵达-earlypostime"><span
+class="header-section-number">4.1</span> 阶段 1：当前 KeyEvent 抵达
+EarlyPostIme</h2>
+<p><code>EarlyPostImeInputStage.processKeyEvent()</code> 拿到的是同一个
+<code>QueuedInputEvent</code> 里的 KeyEvent。pre-IME 和 IME
+已经有机会处理它；事件能走到这里，说明前面没有把它结束掉。这一阶段调用
+<code>checkForLeavingTouchModeAndConsume(event)</code>，先检查本地是否仍处于
+touch mode；不是 touch mode，就不发起退出。</p>
+<p>接着检查 action：只考虑 DOWN 或 MULTIPLE，不因为 UP 改模式。再检查
+<code>FLAG_KEEP_TOUCH_MODE</code>，命中就保持现状。普通的无修饰导航键走导航分支；打字键走字符分支。顺序是有讲究的：如果先按「它是方向键」退出了模式，再读
+KEEP 标志，就已经破坏了 IME 明确要求保留的策略。</p>
+<p>到这一步，事件还没有分派给 View 树，本键是否 handled
+也还没定。下面焦点整理的结果，才决定它是不是只用来建立焦点。</p>
+<h2 data-number="4.2" id="阶段-2ensuretouchmode-发起同步请求"><span
+class="header-section-number">4.2</span> 阶段 2：ensureTouchMode
+发起同步请求</h2>
+<p><code>ensureTouchMode(false)</code> 先拿目标值和 AttachInfo
+里的当前值比，相同就直接返回 false。不同，才从
+<code>WindowManagerGlobal</code> 取得 IWindowManager，调用
+<code>setInTouchMode(false, getDisplayId())</code>。UI 线程在这段同步
+Binder 调用期间一直在等；它不是先改缓存再等广播。</p>
+<p>以下是原样源码节选，<strong>没有服务端成功返回值可判断</strong>：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>        <span class="co">// tell the window manager</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>            IWindowManager windowManager <span class="op">=</span> WindowManagerGlobal<span class="op">.</span><span class="fu">getWindowManagerService</span><span class="op">();</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>            windowManager<span class="op">.</span><span class="fu">setInTouchMode</span><span class="op">(</span>inTouchMode<span class="op">,</span> <span class="fu">getDisplayId</span><span class="op">());</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RemoteException</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">RuntimeException</span><span class="op">(</span>e<span class="op">);</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="co">// handle the change</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">ensureTouchModeLocally</span><span class="op">(</span>inTouchMode<span class="op">);</span></span></code></pre></div>
+<p>正常返回和 RemoteException
+必须分开对待。正常返回可能是接受了，也可能是状态本来就相同、目标不存在而提前返回、或
+native 所有权校验拒绝——从返回值上分不出来。RemoteException
+则被包装抛出，后面的本地处理不会执行。这不是「异常时本地照改」的容错策略。</p>
+<h2 data-number="4.3" id="阶段-3wms-选目标屏并保留请求身份"><span
+class="header-section-number">4.3</span> 阶段 3：WMS
+选目标屏并保留请求身份</h2>
+<p><code>WindowManagerService.setInTouchMode()</code> 在
+<code>mGlobalLock</code> 下找到目标 DisplayContent。开启了
+<code>mPerDisplayFocusEnabled</code> 时，目标不存在、或 Java
+状态已经相同，就可以提前返回；目标屏 <code>hasOwnFocus()</code>
+时，它也维护自己的模式。</p>
+<p>WMS 会在清掉 Binder 身份之前保存调用方的 pid/uid，并通过
+<code>hasTouchModePermission(pid)</code> 检查
+<code>MODIFY_TOUCH_MODE_STATE</code>（含 instrumentation
+来源权限）。后面调 native
+时传的就是这组原始身份和权限结果，而不是错误地拿清身份后的 system_server
+uid 充当调用者。</p>
+<p>目标集合按两个分支确定：逐屏焦点模式、或目标屏有独立焦点时，只处理目标屏；共享模式时遍历各个
+display，跳过已是目标值、或有独立焦点的屏。注意<strong>选择多个目标后，不是向
+native 发一次跨屏事务，而是循环着一块屏一块屏分别请求</strong>。</p>
+<h2 data-number="4.4" id="阶段-4native-对每个目标作接受判断"><span
+class="header-section-number">4.4</span> 阶段 4：native
+对每个目标作接受判断</h2>
+<p><code>InputDispatcher::setInTouchMode()</code> 加锁查
+<code>mTouchModePerDisplay</code>。值已经相同就返回
+false，表示这次不需要写状态。调用方没有修改权限时，接受条件是：当前顶层焦点窗口归它所有，或目标屏的最近交互窗口归它所有，二者取
+OR。</p>
+<p>准确的符号是 <code>focusedWindowIsOwnedByLocked(pid,uid)</code> 和
+<code>recentWindowsAreOwnedByLocked(displayId,pid,uid)</code>。前者通过
+<code>mFocusResolver.getFocusedWindowToken(mFocusedDisplayId)</code>
+查的是<strong>当前 focused display</strong>；后者按目标 display 的
+<code>mInteractionConnectionTokensByDisplay</code> 查最近交互的
+connections，再反查窗口所有者。注意不要把前者改写成「请求目标屏的当前焦点」，也不要把
+OR 写成 AND。</p>
+<p>接受之后，native 写入 map，创建一个含 displayId、目标模式的
+<code>TouchModeEntry</code>，调用
+<code>enqueueInboundEventLocked()</code>；需要时唤醒 dispatcher
+Looper。此刻只完成了系统接受和通知排队，各窗口的 Handler 还没运行。返回
+true 之后，WMS 才更新该屏的 DisplayContent。</p>
+<h2 data-number="4.5" id="阶段-5void-正常返回以后发起方本地应用"><span
+class="header-section-number">4.5</span> 阶段 5：void
+正常返回以后发起方本地应用</h2>
+<p>WMS 返回、UI
+线程继续往下走，<code>ensureTouchModeLocally(false)</code>
+再比较一次本地值。不同才写
+<code>mAttachInfo.mInTouchMode=false</code>，调用
+<code>mTreeObserver.dispatchOnTouchModeChanged(false)</code>
+通知监听器，随后才由 <code>leaveTouchMode()</code> 整理焦点。</p>
+<p>注意：通知监听器发生在 enter/leave
+的焦点整理<strong>之前</strong>。所以监听器不应假定「模式回调到达时，默认焦点已经放好」；需要读最终焦点的观察者，可以
+post
+到之后再执行，并在执行时重新检查：窗口是否还附着、是否获焦、当前模式是否又变了。</p>
+<h2 data-number="4.6" id="阶段-6焦点整理决定是否消费导航键"><span
+class="header-section-number">4.6</span> 阶段
+6：焦点整理决定是否消费导航键</h2>
+<p><code>leaveTouchMode()</code> 发现已经有叶子 View
+焦点，或已有不偏好后代的 ViewGroup 焦点时，就保留它并返回
+false。需要重新放焦点时，当前项目先按资格尝试历史对象，再尝试默认焦点；应用窗口在后台时，恢复可以延迟到窗口获焦再做。</p>
+<p>无修饰导航键把 <code>ensureTouchMode(false)</code> 的返回值交回
+EarlyPostIme：返回 true 就
+<code>FINISH_HANDLED</code>，本键只用来建立/恢复焦点；返回 false
+就继续送到 View
+树，可能在既有目标上导航。打字键虽然也请求退出，但仍然返回
+false，让字符继续往下走。一句话：<strong>退出模式不必然消费这颗键，恢复模式也不必然成功恢复焦点</strong>。</p>
+<div class="diagram"
+data-caption="一次导航退出：服务端接受、客户端恢复与输入消费分阶段完成">
+<pre class="mermaid">sequenceDiagram
+  participant A as A窗口 EarlyPostIme/UI
+  participant W as WMS
+  participant D as InputDispatcher
+  participant T as View树与监听器
+  A-&gt;&gt;A: 本地为true，DOWN/MULTIPLE，无KEEP&lt;br/&gt;无修饰导航键
+  A-&gt;&gt;W: setInTouchMode(false, displayId)：同步
+  W-&gt;&gt;W: 选目标屏、保存pid/uid、检查权限
+  loop 每个符合共享/独立规则的目标屏
+    W-&gt;&gt;D: setInTouchMode(false,pid,uid,permission,display)
+    D-&gt;&gt;D: 状态不同且权限或所有权满足？
+    D-&gt;&gt;D: 接受：写map、创建TouchModeEntry入队
+    D--&gt;&gt;W: 本屏bool
+    W-&gt;&gt;W: true才更新本屏DisplayContent
+  end
+  W--&gt;&gt;A: void正常返回，不附接受清单
+  A-&gt;&gt;T: 写AttachInfo=false，通知模式监听器
+  A-&gt;&gt;T: leaveTouchMode：保留/历史/默认/延迟
+  T--&gt;&gt;A: 本地焦点是否因此变化
+  alt 导航且变化为true
+    A-&gt;&gt;A: FINISH_HANDLED，后段不再处理本键
+  else 没变化或打字键
+    A-&gt;&gt;T: 继续当前KeyEvent
+  end</pre>
+</div>
+<h2 data-number="4.7" id="请求结果对照"><span
+class="header-section-number">4.7</span> 请求结果对照</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>情况</th>
+<th>WMS 调用表现</th>
+<th>发起窗口是否继续本地</th>
+<th>能否推导系统切换成功</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本地已经等于目标值</td>
+<td>不调用 WMS</td>
+<td>不再改变，返回 false</td>
+<td>不能；本地可能本来就过时</td>
+</tr>
+<tr>
+<td>native 接受</td>
+<td>WMS 正常返回</td>
+<td>调用本地应用</td>
+<td>只能对实际接受的目标屏成立</td>
+</tr>
+<tr>
+<td>native 状态相同</td>
+<td>bool false；void 仍正常返回</td>
+<td>调用本地应用</td>
+<td>不能按“请求写入成功”记账，系统可能早已相同</td>
+</tr>
+<tr>
+<td>所有权拒绝</td>
+<td>bool false；void 仍正常返回</td>
+<td>仍调用本地应用</td>
+<td>不能；可能产生分叉</td>
+</tr>
+<tr>
+<td>WMS 提前返回</td>
+<td>正常返回</td>
+<td>仍调用本地应用</td>
+<td>要看目标不存在/Java值相同等具体分支</td>
+</tr>
+<tr>
+<td>Binder RemoteException</td>
+<td>抛 RuntimeException</td>
+<td>不执行后面的本地更新</td>
+<td>不能；异常前系统做到哪一步需另查</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="5" id="流程-2广播到同屏其他窗口"><span
+class="header-section-number">5</span> 流程 2：广播到同屏其他窗口</h1>
+<p>这条链与请求链共享 TouchModeEntry，但不是“WMS
+返回前把所有窗口都改好”。开始时 native 已接受并把 entry 放入 inbound
+队列；窗口 B 必须已有可用于输入的 token 和有效 Connection。</p>
+<h2 data-number="5.1" id="阶段-1dispatcher-消费模式通知"><span
+class="header-section-number">5.1</span> 阶段 1：dispatcher
+消费模式通知</h2>
+<p>dispatcher 后续从队列里取出
+entry。<code>dispatchTouchModeChangeLocked()</code> 按 entry.displayId
+取得该屏的 input window handles，再调用
+<code>getInputTargetsFromWindowHandlesLocked()</code>
+建目标集合。它遍历窗口 handle：token 为空的跳过，找不到 connection
+的也跳过。窗口集合为空或目标集合为空，就直接结束这次分发。</p>
+<p>所以这条广播既不是「只发当前焦点窗口」，也不是「所有后台进程全部通知」。一个窗口进没进当前的
+input-window
+快照、还有没有有效连接，才是关键。不可见/停止的窗口可能不在集合里，但不能简单写成「不可见所以
+token 必为 null」——窗口身份 token、input channel token
+和可见性本来就不是同一个字段。</p>
+<h2 data-number="5.2" id="阶段-2经现有-inputchannel-发布"><span
+class="header-section-number">5.2</span> 阶段 2：经现有 InputChannel
+发布</h2>
+<p>目标确定后，entry 进入各连接的 dispatch 流程，由
+<code>InputPublisher::publishTouchModeEvent()</code> 编码成 TOUCH_MODE
+消息。它复用每个窗口已有的 socket：不通过重新
+addWindow，也不为每次切换新建
+channel。发送和后续读取仍要服从连接状态、缓冲和 Looper 调度。</p>
+<p>发起窗口 A 也可能在集合里，收到同样的广播。A
+已经先做过同步本地应用，再收到相同值时，本地比较会直接返回
+false，通常不会重复通知监听器、重复整理焦点。这是幂等在起作用，不是「排除发起者」的特殊广播协议。</p>
+<h2 data-number="5.3" id="阶段-3receiver-先接收viewroot-再-post"><span
+class="header-section-number">5.3</span> 阶段 3：receiver
+先接收，ViewRoot 再 post</h2>
+<p><code>WindowInputEventReceiver.onTouchModeChanged(inTouchMode)</code>
+调 <code>touchModeChanged()</code>。后者在同步块里写
+<code>mUpcomingInTouchMode</code>，然后发一条
+<code>MSG_WINDOW_TOUCH_MODE_CHANGED</code> 到
+<code>mHandler</code>。注意这里<strong>没有直接调用
+<code>ensureTouchModeLocally</code></strong>。</p>
+<p>Handler 后续执行 <code>handleWindowTouchModeChanged()</code>，读出
+upcoming
+字段，才调用本地应用。连续多个通知到达、而消息还没执行时，可能先后更新同一个
+upcoming 字段——不能把每条 handler message
+理解成保存了一份不可变的模式历史。应用需要的是当前缓存趋向最新状态，不是逐个重放设备切换的录像。</p>
+<h2 data-number="5.4" id="阶段-4本地应用不回写系统"><span
+class="header-section-number">5.4</span> 阶段
+4：本地应用，不回写系统</h2>
+<p>接收方写 AttachInfo、通知
+ViewTreeObserver、做进入/退出焦点整理。这条路径不会回调
+WMS.setInTouchMode，避免「广播接收 → 再次请求 →
+再次广播」的循环。监听器执行、焦点变化、布局和高亮 invalidation
+都还是后续动作——收到 TOUCH_MODE 消息本身，不代表画面已经更新。</p>
+<div class="diagram"
+data-caption="广播链：socket已接收与Handler已应用是两个时间点">
+<pre class="mermaid">sequenceDiagram
+  participant D as InputDispatcher
+  participant C as B窗口InputChannel/Receiver
+  participant H as B窗口Handler
+  participant V as B窗口View树
+  D-&gt;&gt;D: 取TouchModeEntry(displayId,value)
+  D-&gt;&gt;D: 只选该屏快照中的有效token/connection
+  D-&gt;&gt;C: publishTouchModeEvent
+  C-&gt;&gt;C: onTouchModeChanged → touchModeChanged
+  C-&gt;&gt;H: mUpcomingInTouchMode=value&lt;br/&gt;send MSG_WINDOW_TOUCH_MODE_CHANGED
+  Note over C,H: 传输结束，但AttachInfo可能仍是旧值
+  H-&gt;&gt;H: handleWindowTouchModeChanged读upcoming
+  H-&gt;&gt;V: ensureTouchModeLocally：比较/写缓存/通知/整理
+  Note over H,V: 不回写WMS；绘制仍需后续遍历</pre>
+</div>
+<div class="callout warn">
+<p><strong>传输有序不等于策略已应用。</strong> 输入 fd 的消息有序，与 UI
+Handler
+中消息何时执行，是两种顺序。不要仅凭“先收到模式通知，再收到按键”证明按键处理时
+AttachInfo 已更新；应记录 receiver、Handler 和 Stage 实际时间点。</p>
+</div>
+<h1 data-number="6" id="流程-3触摸进入触摸模式"><span
+class="header-section-number">6</span> 流程 3：触摸进入触摸模式</h1>
+<p>开始时窗口通常已有普通导航焦点，当前 pointer MotionEvent 因
+<code>QueuedInputEvent.shouldSkipIme()</code> 从 EarlyPostIme 开始。普通
+pointer touch 不先经过 IME Stage，但后面的 handwriting 仍可能介入，见
+05。</p>
+<h2 data-number="6.1" id="阶段-1source-分类先于设备称呼"><span
+class="header-section-number">6.1</span> 阶段 1：source
+分类先于设备称呼</h2>
+<p><code>processMotionEvent()</code> 先判断
+<code>SOURCE_CLASS_POINTER</code>，命中就进入
+<code>processPointerEvent()</code>。这个分支的 DOWN 或 SCROLL 会调
+<code>ensureTouchMode(true)</code>。判断的依据是事件的
+source/action，不是「Bluetooth 还是
+USB」，也不是设备商品名称。所以触摸屏、鼠标、笔，只要作为 pointer
+发送相应 action，都可能走这条路径进入。</p>
+<p>非 pointer 的绝对位置类 <code>SOURCE_CLASS_POSITION</code>，在
+DOWN/SCROLL 时反而请求
+<code>ensureTouchMode(false)</code>。把「有绝对坐标」一概解释成触摸模式，会误判触摸板类来源。鼠标通常仍是
+pointer；具体某个触摸板或旋钮怎么映射，要看实际
+source，不能按硬件名称猜。</p>
+<h2 data-number="6.2" id="阶段-2请求与本地应用沿用上一条协议"><span
+class="header-section-number">6.2</span> 阶段
+2：请求与本地应用沿用上一条协议</h2>
+<p>进入触摸模式同样先同步请求 WMS、等正常返回，再
+<code>ensureTouchModeLocally(true)</code>。权限/焦点/最近交互这些条件和逐屏选择，没有因为事件带坐标就消失。即使一条触摸已经命中本窗口，也应该对照
+native
+更新最近交互集合的时序看一眼；不能把普通触摸的常见成功，解释成无条件的权限豁免。</p>
+<p>本地应用先写 true、通知模式监听器，再执行
+<code>enterTouchMode()</code>。这里发生的第一项变化是焦点资格政策，不是「关闭所有焦点框」。</p>
+<h2 data-number="6.3"
+id="阶段-3entertouchmode-保留合格焦点或寻找祖先"><span
+class="header-section-number">6.3</span> 阶段 3：enterTouchMode
+保留合格焦点或寻找祖先</h2>
+<p>若根 View 没有焦点，函数无需清理；有焦点，就用
+<code>findFocus()</code> 找到当前对象。对象的
+<code>isFocusableInTouchMode()</code> 为 true 时保留它，函数返回
+false。编辑框、允许触摸焦点的列表，因此不一定失去 View 焦点。</p>
+<p>若对象不允许触摸焦点，当前项目先把它记入
+<code>mLastFocusedBeforeTouchMode</code>。基础路径再从该对象的 parent
+向上找：祖先是 ViewGroup、声明
+<code>FOCUS_AFTER_DESCENDANTS</code>、且自己
+<code>isFocusableInTouchMode()</code>，才允许接管；遇到 root namespace
+就停止向外找。找到这样的祖先就 <code>requestFocus()</code>；找不到，则
+<code>clearFocusInternal(null,true,false)</code>，不会尝试再给另一个普通按钮放焦点。</p>
+<p>这个顺序是有意义的：记忆必须在原对象被清掉/转移之前完成；祖先的资格必须满足
+touch
+mode，否则转移会立即被焦点资格检查拒绝。记忆只是候选，不是「将来一定恢复」的承诺。</p>
+<div class="diagram"
+data-caption="进入Touch Mode后的View焦点整理：不是无条件清空">
+<pre class="mermaid">flowchart TB
+  S["ensureTouchModeLocally(true)&lt;br/&gt;先写缓存、通知观察者"] --&gt; R{"根树已有View焦点？"}
+  R --&gt;|否| END["无需焦点变化，返回false"]
+  R --&gt;|是| Q{"当前对象允许touch焦点？"}
+  Q --&gt;|是| END
+  Q --&gt;|否| M["项目：记忆mLastFocusedBeforeTouchMode"]
+  M --&gt; P["向父ViewGroup查找&lt;br/&gt;AFTER_DESCENDANTS且允许touch焦点"]
+  P --&gt; A{"找到且未跨root namespace？"}
+  A --&gt;|是| RF["祖先requestFocus&lt;br/&gt;以实际结果返回"]
+  A --&gt;|否| CF["clearFocusInternal&lt;br/&gt;清除但不重放普通焦点"]</pre>
+</div>
+<h2 data-number="6.4" id="阶段-4后续-up-可能取焦点但不必然-click"><span
+class="header-section-number">6.4</span> 阶段 4：后续 UP
+可能取焦点，但不必然 click</h2>
+<p>Touch Mode 已经进入，DOWN 继续走 View 树，clickable View 建立
+pressed/PREPRESSED 状态和长按检查。UP
+若仍然合格，<code>View.onTouchEvent()</code> 在 PRESSED 或 PREPRESSED
+分支检查当前对象：是否 focusable、是否 focusableInTouchMode、是否尚未
+focused。<code>requestFocus()</code> 成功，才把
+<code>focusTaken=true</code>。</p>
+<p>当 <code>focusTaken=true</code>，默认的 UP 不再 post
+PerformClick。这就解释了「可触摸聚焦的按钮，第一下只拿焦点、第二下才点击」的一种具体路径。它不是所有按钮的默认行为，也不是
+DOWN 被 TouchMode 协议消费了——真正的决定发生在 UP 的 View
+默认状态机里。</p>
+<p>长按最终被处理、ignore-UP、MOVE 越界、CANCEL、OnTouchListener 消费
+UP，这些情况都可能让 click 不成立。不要把「UP 到达」当成 onClick
+的保证，更不能靠切换 focusableInTouchMode 直接修所有触摸问题。</p>
+<h1 data-number="7" id="流程-4新窗口取初值-前台变化对账"><span
+class="header-section-number">7</span> 流程 4：新窗口取初值 +
+前台变化对账</h1>
+<p>这一节包含两条不同来源的恢复链。新窗口还没本地状态时取初值；旧窗口回来则已有缓存，需要与系统现值比较。它们不能互相替代。</p>
+<h2 data-number="7.1"
+id="新窗口addwindow-返回标志首次遍历本地应用"><span
+class="header-section-number">7.1</span> 新窗口：addWindow
+返回标志，首次遍历本地应用</h2>
+<p>第一阶段：<code>ViewRootImpl.setView()</code>
+开始时，ViewRoot、AttachInfo、根 View
+都已创建，但窗口还没真正加到系统。它经
+<code>mWindowSession.addToDisplayAsUser()</code> 调到 WMS 添加窗口。WMS
+按目标 display 当前的 TouchMode，在返回标志里设置
+<code>ADD_FLAG_IN_TOUCH_MODE</code>。</p>
+<p>第二阶段：setView 读取返回结果，记到
+<code>mAddedTouchMode</code>。这只是「添加那一刻观察到的屏幕值」，不是承诺首次绘制时屏幕仍保持该值。setView
+同期还安排输入 receiver、把根树连接到 ViewRoot、创建
+Stage——窗口渐渐具备接收通知的条件。</p>
+<p>第三阶段：首次 performTraversals 拿这个初值执行
+<code>ensureTouchModeLocally(mAddedTouchMode)</code>。即使 AttachInfo
+的默认布尔值碰巧等于目标值，也要靠初始流程来触发正确的本地整理；不能把「给
+<code>mAddedTouchMode</code>
+赋了值」理解成已经执行了所有监听器和焦点策略。</p>
+<p>第四阶段：添加之后发生的模式变化，仍由 TouchModeEntry 广播处理。add
+返回初值和广播异步应用之间存在竞争窗口，所以「刚添加的窗口绝不可能过时」不成立。获焦对账是当前项目另加的恢复手段，不是
+addWindow 原子快照的加强版。</p>
+<div class="diagram"
+data-caption="新窗口初始化：系统标志先返回，首次遍历再处理本地策略">
+<pre class="mermaid">sequenceDiagram
+  participant A as ViewRootImpl.setView
+  participant W as WMS.addWindow
+  participant P as 首次performTraversals
+  participant V as AttachInfo/View树
+  A-&gt;&gt;W: addToDisplayAsUser：目标display、IWindow
+  W-&gt;&gt;W: 读取DisplayContent touch mode
+  W--&gt;&gt;A: ADD_FLAG_IN_TOUCH_MODE + 窗口添加结果
+  A-&gt;&gt;A: mAddedTouchMode=返回标志&lt;br/&gt;建立Receiver、Stage、树父关系
+  A-&gt;&gt;P: scheduleTraversals
+  P-&gt;&gt;V: ensureTouchModeLocally(mAddedTouchMode)
+  Note over W,V: 添加以后仍可能再切换；广播是后续独立链</pre>
+</div>
+<h2 data-number="7.2"
+id="后台窗口重新获焦时查系统但回调先后必须保留"><span
+class="header-section-number">7.2</span>
+后台窗口：重新获焦时查系统，但回调先后必须保留</h2>
+<p>第一阶段：窗口先前退出了有效输入集合，可能漏掉一些
+TouchModeEntry。本地的 <code>mAttachInfo.mInTouchMode</code>
+还留着旧值；View 内部焦点也可能被保留或记忆着。此时进程还活着、channel
+还在，不代表缓存是最新的。</p>
+<p>第二阶段：native 焦点事件经 InputChannel 到
+<code>WindowInputEventReceiver.onFocusEvent()</code>，ViewRoot 更新
+upcoming focus 并安排焦点消息。<code>handleWindowFocusChanged()</code>
+确认需要变化后，执行 <code>dispatchFocusEvent()</code>、IME focus
+后处理，以及 <code>mFirstInputStage.onWindowFocusChanged()</code>
+等基础通知。</p>
+<p>第三阶段：<strong>之后</strong>才进入当前车机的获焦对账块，同步查询
+<code>WMS.isInTouchMode(getDisplayId())</code>。查回来的值和本地不同，才调
+<code>ensureTouchModeLocally(currentTouchMode)</code>。这里不调用
+ensureTouchMode、也不回写
+WMS，避免后台的旧缓存反过来覆盖系统现值。查询遇到 RemoteException
+会被吞掉、保留之前的缓存——这是这条查询路径的降级策略，不要和请求路径抛
+RuntimeException 混淆。</p>
+<p>第四阶段：对账以后，项目尝试
+<code>restoreDefaultFocusAfterBarNavForceExit()</code>，非 touch mode
+时刷新 idle clock；窗口失焦则取消 idle timeout。历史恢复也可能在 Stage
+的 window-focus
+通知里执行，所以不能简单说「所有焦点恢复都只在查询以后」。应记录真实顺序，并在应用的
+post 回调里读最终状态。</p>
+<div class="diagram"
+data-caption="旧窗口获焦：基础焦点回调先执行，项目对账随后执行">
+<pre class="mermaid">sequenceDiagram
+  participant R as Receiver/ViewRoot
+  participant V as DecorView/View树/AbsListView
+  participant S as InputStage
+  participant W as WMS
+  R-&gt;&gt;R: handleWindowFocusChanged(true)
+  R-&gt;&gt;V: dispatchFocusEvent(true)&lt;br/&gt;此处仍可能读旧AttachInfo
+  R-&gt;&gt;S: onWindowFocusChanged(true)&lt;br/&gt;可触发延迟焦点恢复
+  R-&gt;&gt;W: 项目：isInTouchMode(displayId)
+  alt 查询成功且不同
+    W--&gt;&gt;R: 系统当前值
+    R-&gt;&gt;V: ensureTouchModeLocally：通知模式变化、整理
+  else 相同或RemoteException
+    R-&gt;&gt;R: 不改或保留缓存
+  end
+  R-&gt;&gt;R: 项目：bar强制退出恢复、idle时钟维护</pre>
+</div>
+<h3 data-number="7.2.1" id="abslistview-的重要边界"><span
+class="header-section-number">7.2.1</span> AbsListView 的重要边界</h3>
+<p><code>AbsListView.onWindowFocusChanged()</code> 一进来就读
+<code>isInTouchMode()</code>。失焦时停止 fling、隐藏过滤 popup，并在非
+touch mode 时记住 <code>mResurrectToPosition</code>；获焦时比较读到的
+touchMode 和 <code>mLastTouchMode</code>，必要时做
+<code>resurrectSelection()</code> 或
+<code>hideSelector()</code>、layoutChildren。</p>
+<p>由于上面这些基础焦点回调<strong>早于</strong>项目对账，ListView
+这次焦点回调做选择恢复时，用的可能还是旧
+AttachInfo。后续本地纠正又会触发 <code>onTouchModeChanged()</code>：进入
+true 时隐藏 selector、按条件布局、更新 selector
+state。所以分析列表「先出现选中再隐藏」或「回来选择不对」时，要把这两次回调分开看，不要声称对账已经先于列表回调完成。</p>
+<p><code>AbsListView</code> 的 selection
+是列表自己维护的选中位置/selector，未必等于某个 child View
+持有输入焦点。恢复列表 selection 和恢复
+<code>mLastFocusedBeforeTouchMode</code> 也不是同一个算法。如果 adapter
+数据已经变化，还要核对 selection 位置、稳定 ID 和当前可见
+child，不能靠保存 Java View 引用来解决列表重建。</p>
+<h1 data-number="8" id="什么输入会改变-touch-mode"><span
+class="header-section-number">8</span> 什么输入会改变 Touch Mode</h1>
+<p>下面列的是<strong>事件实际进入相应客户端阶段时</strong>的行为。设备类型、source、action、flags、IME
+是否消费及注入路径都需要确认。表用于查阅，不能替代前面的请求和广播正文。</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>输入/来源</th>
+<th>进入什么判定</th>
+<th>模式请求</th>
+<th>本事件是否因模式而消费</th>
+<th>边界与运行时核验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>触摸屏 pointer DOWN</td>
+<td><code>processPointerEvent</code></td>
+<td>true</td>
+<td>模式进入本身不消费该触摸</td>
+<td>必须真的抵达 EarlyPostIme；之后可能被 handwriting/View 截断</td>
+</tr>
+<tr>
+<td>手写笔 pointer DOWN/SCROLL</td>
+<td>同上</td>
+<td>true</td>
+<td>同上</td>
+<td>笔工具类型不等于 source；手写接管是另一机制</td>
+</tr>
+<tr>
+<td>鼠标 pointer DOWN/SCROLL</td>
+<td>同上</td>
+<td>true</td>
+<td>同上</td>
+<td>鼠标不是“有键所以一定非touch”；HOVER/MOVE 不按这两 action 切换</td>
+</tr>
+<tr>
+<td>pointer MOVE/UP/HOVER</td>
+<td>同上但不命中切换 action</td>
+<td>无此请求</td>
+<td>按后续 View 状态机</td>
+<td>模式可能仍由先前 DOWN 保留</td>
+</tr>
+<tr>
+<td>非pointer、POSITION类 DOWN/SCROLL</td>
+<td><code>processMotionEvent</code> POSITION 分支</td>
+<td>false</td>
+<td>此分支不以恢复结果消费motion</td>
+<td>“绝对位置”不等于一概进入；要核对实际 source</td>
+</tr>
+<tr>
+<td>无修饰导航键 DOWN/MULTIPLE</td>
+<td><code>checkForLeavingTouchModeAndConsume</code></td>
+<td>false</td>
+<td>本地恢复/改变焦点为true才消费</td>
+<td>本地原本为false则不请求；导航集合不等于所有系统键</td>
+</tr>
+<tr>
+<td>导航键 UP</td>
+<td>action 前置检查</td>
+<td>不因此切换</td>
+<td>依后续key处理</td>
+<td>不靠UP首次退出</td>
+</tr>
+<tr>
+<td>有修饰导航键</td>
+<td>无修饰导航分支不成立</td>
+<td>看是否又满足typing分支</td>
+<td>不保证消费</td>
+<td>不把方向键名称脱离modifiers分析</td>
+</tr>
+<tr>
+<td>typing key DOWN/MULTIPLE</td>
+<td><code>isTypingKey</code></td>
+<td>false</td>
+<td>该分支明确继续字符键</td>
+<td>可能由IME先处理；KEY不是所有字符输入的唯一载体</td>
+</tr>
+<tr>
+<td><code>FLAG_KEEP_TOUCH_MODE</code> key</td>
+<td>KEEP前置检查</td>
+<td>不请求</td>
+<td>仍看后续分派</td>
+<td>flags而非“软键盘身份”决定；不能说所有IME键都带KEEP</td>
+</tr>
+<tr>
+<td>IME通过InputConnection直接提交文本</td>
+<td>不一定产生KeyEvent</td>
+<td>不可从“提交文本”推断切换</td>
+<td>不适用key消费</td>
+<td>与IME合成/发送KeyEvent分开</td>
+</tr>
+<tr>
+<td>trackball/joystick等客户端合成导航键</td>
+<td>Synthetic产生新key后再走key链</td>
+<td>符合key条件可false</td>
+<td>按新key的恢复结果</td>
+<td>原motion与新key是不同事件；避免把原source当最终key flags</td>
+</tr>
+<tr>
+<td>无障碍<code>ACTION_FOCUS</code>/<code>requestFocusFromTouch</code></td>
+<td>View相关非物理输入请求</td>
+<td>可请求false</td>
+<td>没有原物理导航键可消费</td>
+<td>accessibility focus与View input focus仍是不同对象</td>
+</tr>
+<tr>
+<td>旋钮<code>SOURCE_ROTARY_ENCODER</code> SCROLL</td>
+<td>非pointer且不必是POSITION</td>
+<td>通常不命中上述分支</td>
+<td>看generic motion/业务处理</td>
+<td>若映射为DPAD键则按key行；设备映射运行时待验证</td>
+</tr>
+<tr>
+<td>项目菜单/栏导航策略</td>
+<td>例如<code>DisplayPolicy.onAllAppsKey</code>相关链</td>
+<td>项目可主动退出</td>
+<td>由项目策略决定</td>
+<td>不把策略扩展当所有AOSP系统键的通用规则</td>
+</tr>
+</tbody>
+</table>
+<p>「合成」有两个层面：一是输入法或注入方创建 KeyEvent，二是客户端
+Synthetic 把未处理的 motion 转成 fallback
+key。两者都不能只凭「不是硬件」就跳过模式判定；事件如果实际再次进入
+Stage，会按自己的 action/source/flags 处理。与之相对，经 InputConnection
+提交文本不必走 KeyEvent pipeline。</p>
+<h1 data-number="9" id="view-焦点资格模式不是唯一一道门"><span
+class="header-section-number">9</span> View
+焦点资格：模式不是唯一一道门</h1>
+<h2 data-number="9.1" id="requestfocus-的基础资格"><span
+class="header-section-number">9.1</span> requestFocus 的基础资格</h2>
+<p><code>View.requestFocusNoSearch()</code> 先过
+<code>canTakeFocus()</code>；touch mode 下还要求
+<code>FOCUSABLE_IN_TOUCH_MODE</code>；接着排除祖先阻止 descendant focus
+的情况。布局还没生效时会记 <code>PFLAG_WANTS_FOCUS</code>；全部通过后才
+<code>handleFocusGainInternal()</code>。所以 focusable=true
+只是基础资格之一，不能证明
+attached/shown、祖先策略和窗口恢复时机都合格。</p>
+<p><code>setFocusableInTouchMode(true)</code>
+不是高亮样式设置。它改变的是焦点资格：既可能影响触摸 UP
+是否先拿焦点，也可能让这个对象在进入 TouchMode
+时保留焦点。如果只是想隐藏边框，改这个 flag
+会顺带改变交互语义，通常不是正确的修改层次。</p>
+<p><code>requestFocusFromTouch()</code> 是「先退出 touch mode、再尝试
+focus」的代码路径，不能拿它当「保证本窗口成为系统焦点窗」的
+API。ViewRoot 决定不了 WMS 的 mCurrentFocus；后台树里某个 View
+有焦点，也不意味着系统会把按键发给它。</p>
+<h2 data-number="9.2" id="祖先策略与默认焦点"><span
+class="header-section-number">9.2</span> 祖先策略与默认焦点</h2>
+<p><code>FOCUS_BEFORE_DESCENDANTS</code>、<code>FOCUS_AFTER_DESCENDANTS</code>、<code>FOCUS_BLOCK_DESCENDANTS</code>
+决定父容器和孩子的焦点搜索关系。进入模式时的祖先接管，要求 AFTER 且允许
+touch focus；退出时如果焦点已经在某个 AFTER
+容器上，会继续尝试它的后代/默认焦点。这就是为什么同样「有焦点」，叶子对象和偏好后代的容器可能走不同的退出分支。</p>
+<p>默认焦点恢复依赖根 View 的 <code>restoreDefaultFocus()</code> 和
+ViewGroup 的 default-focus/focused-child 逻辑，不是
+<code>findFocus()</code>
+随便找第一项。没有可用目标、布局尚未准备、祖先阻止、目标被隐藏，都可能恢复失败。所以「首方向键被消费」为
+true 是实际恢复的结果，不是框架人为固定吞掉一颗键。</p>
+<h1 data-number="10" id="历史焦点延迟恢复与-idle-wake"><span
+class="header-section-number">10</span> 历史焦点、延迟恢复与
+idle-wake</h1>
+<h2 data-number="10.1" id="项目历史焦点只保存候选"><span
+class="header-section-number">10.1</span> 项目历史焦点只保存候选</h2>
+<p>当前项目在退出普通焦点以前保存
+<code>mLastFocusedBeforeTouchMode</code>。<code>restoreLastFocusedBeforeTouchMode()</code>
+先取这个候选：为空就失败；非空则先把记忆清掉，再要求候选
+attached、shown、focusable，最后
+<code>requestFocus()</code>。先清记忆，是为了避免长期持有 detached
+View，也避免坏候选在每次恢复时反复重试。</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">boolean</span> <span class="fu">restoreLastFocusedBeforeTouchMode</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>        <span class="dt">final</span> <span class="bu">View</span> last <span class="op">=</span> mLastFocusedBeforeTouchMode<span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>last <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        mLastFocusedBeforeTouchMode <span class="op">=</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> last<span class="op">.</span><span class="fu">isAttachedToWindow</span><span class="op">()</span> <span class="op">&amp;&amp;</span> last<span class="op">.</span><span class="fu">isShown</span><span class="op">()</span> <span class="op">&amp;&amp;</span> last<span class="op">.</span><span class="fu">isFocusable</span><span class="op">()</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> last<span class="op">.</span><span class="fu">requestFocus</span><span class="op">();</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>这套检查不是按逻辑业务 ID 做的恢复协议。导航组件重建、列表 child
+被复用、页面替换，都可能让原 View
+不再有效。这时应该正常回退默认焦点，而不是让项目记忆强制把不可见对象选回来。</p>
+<h2 data-number="10.2" id="延迟恢复防止后台应用抢内部焦点"><span
+class="header-section-number">10.2</span>
+延迟恢复防止后台应用抢内部焦点</h2>
+<p>项目的 <code>shouldDeferFocusRestoration()</code> 包含相关 feature
+flag，并把应用窗口及应用子窗口纳入限制。<code>leaveTouchMode()</code>
+在窗口还没拿到 window focus
+时，不贸然恢复历史/默认焦点，而是保留记忆，等 window-focus
+通知到了再试。系统/IME
+的非可聚焦窗口可以按自己的基础策略走，不宜一概套用应用窗口的限制。</p>
+<p>Stage 的 <code>onWindowFocusChanged()</code>
+向下传播时，满足「已获焦、非 touch mode、根存在、且没有 View
+焦点」就恢复历史焦点，失败再恢复默认。这里看的依旧是本地模式；后续项目对账可能修正这个值，所以应用观察者最好
+post 之后重读一遍，不要假定某个回调已经代表最终状态。</p>
+<h2 data-number="10.3" id="idle-超时只让框不可见不修改焦点资格"><span
+class="header-section-number">10.3</span> idle
+超时只让框不可见，不修改焦点资格</h2>
+<p><code>mDpadFocusHighlightTimeoutMs</code> 从
+<code>config_dpadFocusHighlightTimeoutMs</code> 读取，产品可以用 RRO
+覆盖。到点后，timeout Runnable 设置
+<code>mHighlightSuppressedByIdle=true</code> 并调
+<code>applyHighlightSuppression()</code>。它不调用
+ensureTouchMode(true)，不清原 View 的焦点，也不把窗口焦点让给别人。</p>
+<p>如果当时
+<code>mHighlightSuppressedByWm=true</code>，说明另一个表面正拥有高亮，timeout
+会重新武装自己，而不是锁死 idle
+suppression。否则栏导航结束后，应用可能仍因为一个被错误锁住的 idle
+标志保持黑框。<code>mHighlightSuppressedByWm || mHighlightSuppressedByIdle</code>
+合并的只是「绘制抑制的来源」，不是两种生命周期状态。</p>
+<h2 data-number="10.4" id="唤醒按键必须成对消费"><span
+class="header-section-number">10.4</span> 唤醒按键必须成对消费</h2>
+<p><code>handleDpadFocusHighlightActivity()</code> 在 DOWN
+时先读「此前是否被 idle 抑制」，再刷新活动/亮框。方向键和 CENTER 是 wake
+key；命中 wake-only 就记入
+<code>mDpadFocusHighlightWakeKeys</code>。之后同键的 repeats 和匹配的 UP
+都会被消费，UP 时删除追踪项，避免应用收到半段键序列。</p>
+<p>BACK 是 activity key，会亮框、刷新时钟，但不是 wake
+key——因为返回语义不依赖「哪个 View 被框住」。所以闲置后按
+BACK，不应按「只亮框」吞掉。菜单键、字母键等是否刷新/消费，不能从「遥控器上任意按钮」推断，要看活动键集合与项目策略。</p>
+<p>这条消费和退出 TouchMode 的首键消费是两回事。前者可能发生在模式已是
+false、View 焦点本来就完整的时候；后者是在 touch mode
+下确实建立了焦点才消费。两者可能在 EarlyPostIme 与 ViewPostIme
+的配合中重叠；查日志时应分别找 <code>checkForLeavingTouchMode</code> 和
+<code>wake highlight only</code>，不要用一个「第一键没反应」的标签掩盖来源。</p>
+<div class="diagram"
+data-caption="两种首键消费：焦点建立与绘制唤醒不互作替代">
+<pre class="mermaid">flowchart TB
+  K["当前KeyEvent"] --&gt; T{"本地touch mode且满足导航退出条件？"}
+  T --&gt;|是| E["ensureTouchMode(false)&lt;br/&gt;系统请求后本地整理"]
+  E --&gt; F{"实际改变/恢复View焦点？"}
+  F --&gt;|是| C["EarlyPostIme结束本键&lt;br/&gt;项目同时维护idle-wake追踪"]
+  F --&gt;|否| V["继续ViewPostIme"]
+  T --&gt;|否| V
+  V --&gt; I{"此前idle抑制且方向/CENTER DOWN？"}
+  I --&gt;|是| W["亮框、记wake key&lt;br/&gt;消费DOWN/repeat/匹配UP"]
+  I --&gt;|否| N["普通View/业务key分派&lt;br/&gt;BACK刷新时钟但继续返回语义"]</pre>
+</div>
+<h1 data-number="11"
+id="高亮呈现默认-drawableselector-与自绘要分开"><span
+class="header-section-number">11</span> 高亮呈现：默认
+drawable、selector 与自绘要分开</h1>
+<h2 data-number="11.1" id="系统默认焦点高亮"><span
+class="header-section-number">11.1</span> 系统默认焦点高亮</h2>
+<p><code>View.isDefaultFocusHighlightNeeded()</code> 的条件是：非 touch
+mode、defaultFocusHighlight enabled、background/foreground 都缺少显式
+focus state、已附着、且有相应的默认高亮支持。不是「只要 focused
+就画默认白框」。背景或前景本身已经能表达 focused state
+时，框架通常就不再叠默认 drawable。</p>
+<p><code>switchDefaultFocusHighlight()</code> 在适合的时候安装/卸载默认
+highlight；<code>drawDefaultFocusHighlight()</code>
+绘制时又要求默认对象存在、当前 focused，当前项目还会再检查
+<code>!isFocusHighlightSuppressed()</code>。「需要 drawable」和「有
+drawable 时能否绘制」是两个不同的判断阶段。</p>
+<h2 data-number="11.2" id="selector-和业务绘制"><span
+class="header-section-number">11.2</span> selector 和业务绘制</h2>
+<p>ListView 的 selector 由列表的 selection/pressed 等内部状态驱动。当前
+<code>AbsListView.shouldShowSelector()</code> 的条件包含非 touch
+mode、focused 和 suppression；但 selector 状态机并不等于默认的 View 焦点
+drawable。RecyclerView、Compose、自定义 Canvas 环境可能没有直接使用这个
+selector。</p>
+<p>业务的背景 selector 可以响应
+<code>state_focused</code>，自绘可以直接读
+<code>isFocused()</code>。如果这些绘制不消费项目的
+suppression，就会出现「系统默认框隐藏了，应用自己的框还亮着」。正确的做法是在组件层显式处理绘制权限，而不是把
+actual focus 清掉、或伪造 window-focus=false。</p>
+<div class="diagram"
+data-caption="同一焦点状态可驱动不同绘制实现；抑制必须接到对应绘制层">
+<pre class="mermaid">flowchart LR
+  F["View input focus"] --&gt; D["默认highlight drawable&lt;br/&gt;needed + focused + 未suppressed"]
+  F --&gt; B["background/foreground selector&lt;br/&gt;state_focused与自身drawable逻辑"]
+  L["AbsListView selection/pressed"] --&gt; S["List selector&lt;br/&gt;列表独立显示条件"]
+  F --&gt; C["自绘/Compose ring&lt;br/&gt;组件自有状态"]
+  M["WM与idle绘制抑制"] --&gt; D
+  M --&gt; S
+  M -.-&gt;|组件需显式桥接| C
+  M -.-&gt;|不可假定自动覆盖所有实现| B
+  T["Touch Mode"] --&gt;|资格与部分默认呈现| F
+  T --&gt;|非touch等条件| D</pre>
+</div>
+<div class="callout danger">
+<p><strong>隐藏框不是清焦点。</strong>
+<code>setDefaultFocusHighlightEnabled(false)</code>
+只影响默认高亮，不禁止 focus；<code>setFocusableInTouchMode</code>
+改焦点资格，不是样式；window focus 丢失也不必清掉内部 focused
+child。修复应该落在出错的状态层，不要通过另一个层的副作用遮盖现象。</p>
+</div>
+<h1 data-number="12" id="线程时序多屏与性能"><span
+class="header-section-number">12</span> 线程、时序、多屏与性能</h1>
+<h2 data-number="12.1" id="ui同步请求与异步通知的交错"><span
+class="header-section-number">12.1</span>
+UI同步请求与异步通知的交错</h2>
+<p>发起 <code>ensureTouchMode()</code> 的 UI 线程会一直等 WMS；WMS
+锁住全局状态，native
+锁住输入状态、完成更新/入队后再释放、返回。不要在应用的
+OnTouchModeChangeListener
+里无限递归地请求相反模式：监听器运行在本地应用过程中，再发请求会形成重复往返和反复焦点整理。</p>
+<p>广播走 receiver 所属的 Looper，Handler
+另行安排本地变化。<code>handleWindowFocusChanged()</code>
+也由消息或输入前的处理触发，它的查询和 pending 的 touch-mode
+消息可能交错。一个新获焦的窗口刚查询纠正完，随后又处理到较早的 upcoming
+值——这种情形仍要按实际消息顺序分析，不能凭「补了对账」就宣布所有时序问题消失。</p>
+<h2 data-number="12.2" id="多屏部分成功不是跨屏事务失败回滚"><span
+class="header-section-number">12.2</span>
+多屏部分成功不是跨屏事务失败回滚</h2>
+<p>共享策略下可能同时请求 A、B 两块屏。A 通过了原调用方的所有权检查，B
+被拒绝，WMS 就只更新 A；native 不会把 A
+回滚。发起窗口随后照样做本地修改，其他屏则各自广播或没广播。分析「一块屏变了、另一块没变」时，应列出目标集合、每屏旧值、native
+的 bool 结果和权限/所有权情况，而不是默认认定是广播漏发了。</p>
+<p><code>mPerDisplayFocusEnabled</code> 和
+<code>DisplayContent.hasOwnFocus()</code>
+是系统策略/配置，不是应用可以随意声明的「自己的触摸模式」。<code>setInTouchModeOnAllDisplays()</code>
+虽然忽略目标集合里的独立模式选择，但仍然逐屏调
+native、逐屏做接受判断，不等于绕过了所有权限、所有权，也不等于原子成功。</p>
+<h2 data-number="12.3" id="性能的真实热点"><span
+class="header-section-number">12.3</span> 性能的真实热点</h2>
+<p>热路径上查 <code>View.isInTouchMode()</code> 只是本地读取，避免了每个
+View 一次 IPC。真正变化时，可能触发
+listeners、clear/requestFocus、selector 的 layout/invalidate，代价取决于
+View 树和监听器。没有变化的路径很快；但重复做系统查询，仍可能付出
+Binder/锁等待的成本。</p>
+<p>当前项目只在窗口获焦时做对账，而不是每个 MOVE 都查一遍
+WMS，这是正确的开销边界。应用自绘的 FocusRing
+也应该基于事件变化来刷新：不在 draw() 里做 Binder
+查询、不为了「更准」每帧遍历全树。post
+应该用来等同轮状态变化结束，而不是用无限重试去掩盖对象未附着的问题。</p>
+<h1 data-number="13" id="api-与示例观察最终状态不篡改别层焦点"><span
+class="header-section-number">13</span> API
+与示例：观察最终状态，不篡改别层焦点</h1>
+<h2 data-number="13.1" id="api-速查"><span
+class="header-section-number">13.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API/回调</th>
+<th>用途</th>
+<th>不承诺</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>View.isInTouchMode()</code></td>
+<td>读取所属窗口本地缓存</td>
+<td>不是系统每屏实时查询</td>
+</tr>
+<tr>
+<td><code>View.setFocusableInTouchMode()</code></td>
+<td>设置模式下焦点资格</td>
+<td>不控制窗口焦点、不单独控制框样式</td>
+</tr>
+<tr>
+<td><code>View.requestFocus()</code></td>
+<td>在树内尝试获得输入焦点</td>
+<td>不保证WMS授予窗口输入焦点</td>
+</tr>
+<tr>
+<td><code>View.requestFocusFromTouch()</code></td>
+<td>通过ViewRoot退出模式再请求focus</td>
+<td>不保证系统接受或目标可用</td>
+</tr>
+<tr>
+<td><code>ViewTreeObserver.addOnTouchModeChangeListener()</code></td>
+<td>观察窗口模式变化</td>
+<td>回调时焦点整理可能尚未结束</td>
+</tr>
+<tr>
+<td><code>ViewTreeObserver.addOnGlobalFocusChangeListener()</code></td>
+<td>观察View树内部focus变化</td>
+<td>不是window focus/top-resumed回调</td>
+</tr>
+<tr>
+<td><code>View.onWindowFocusChanged()</code></td>
+<td>收到窗口焦点变化</td>
+<td>项目模式对账尚可能在其后执行</td>
+</tr>
+<tr>
+<td><code>View.setDefaultFocusHighlightEnabled()</code></td>
+<td>开关框架默认drawable</td>
+<td>不覆盖业务自绘/所有selector</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="13.2" id="示例-1focusring-注册post-更新与解绑"><span
+class="header-section-number">13.2</span> 示例 1：FocusRing 注册、post
+更新与解绑</h2>
+<p>下面是应用观察器的核心示例，不是新增系统 API。它只管理业务 ring；省略
+imports、绘制实现和所属 Activity
+的生命周期包装。代码每段不超过25行。<code>refreshRing()</code>
+应读取附着、window focus、模式、实际 focused
+target，并消费项目提供的绘制抑制桥接；没有桥接时不能假称已支持
+suppression。</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="kw">class</span> RingObservers <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> <span class="bu">View</span> root<span class="op">;</span> <span class="kw">private</span> <span class="dt">final</span> <span class="bu">Runnable</span> refresh<span class="op">;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> ViewTreeObserver registered<span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> ViewTreeObserver<span class="op">.</span><span class="fu">OnTouchModeChangeListener</span> mode<span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> ViewTreeObserver<span class="op">.</span><span class="fu">OnGlobalFocusChangeListener</span> focus<span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">RingObservers</span><span class="op">(</span><span class="bu">View</span> root<span class="op">,</span> <span class="bu">Runnable</span> refresh<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">root</span> <span class="op">=</span> root<span class="op">;</span> <span class="kw">this</span><span class="op">.</span><span class="fu">refresh</span> <span class="op">=</span> refresh<span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        mode <span class="op">=</span> value <span class="op">-&gt;</span> root<span class="op">.</span><span class="fu">post</span><span class="op">(</span>refresh<span class="op">);</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        focus <span class="op">=</span> <span class="op">(</span>oldView<span class="op">,</span> newView<span class="op">)</span> <span class="op">-&gt;</span> root<span class="op">.</span><span class="fu">post</span><span class="op">(</span>refresh<span class="op">);</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">bind</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>root<span class="op">.</span><span class="fu">isAttachedToWindow</span><span class="op">())</span> <span class="op">{</span> <span class="fu">unbind</span><span class="op">();</span> <span class="cf">return</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        ViewTreeObserver current <span class="op">=</span> root<span class="op">.</span><span class="fu">getViewTreeObserver</span><span class="op">();</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>registered <span class="op">==</span> current <span class="op">&amp;&amp;</span> current<span class="op">.</span><span class="fu">isAlive</span><span class="op">())</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">unbind</span><span class="op">();</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>current<span class="op">.</span><span class="fu">isAlive</span><span class="op">())</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        registered <span class="op">=</span> current<span class="op">;</span> current<span class="op">.</span><span class="fu">addOnTouchModeChangeListener</span><span class="op">(</span>mode<span class="op">);</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        current<span class="op">.</span><span class="fu">addOnGlobalFocusChangeListener</span><span class="op">(</span>focus<span class="op">);</span> root<span class="op">.</span><span class="fu">post</span><span class="op">(</span>refresh<span class="op">);</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">unbind</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        root<span class="op">.</span><span class="fu">removeCallbacks</span><span class="op">(</span>refresh<span class="op">);</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        ViewTreeObserver saved <span class="op">=</span> registered<span class="op">;</span> registered <span class="op">=</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>saved <span class="op">==</span> <span class="kw">null</span> <span class="op">||</span> <span class="op">!</span>saved<span class="op">.</span><span class="fu">isAlive</span><span class="op">())</span> saved <span class="op">=</span> root<span class="op">.</span><span class="fu">getViewTreeObserver</span><span class="op">();</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>saved<span class="op">.</span><span class="fu">isAlive</span><span class="op">())</span> <span class="op">{</span> saved<span class="op">.</span><span class="fu">removeOnTouchModeChangeListener</span><span class="op">(</span>mode<span class="op">);</span> saved<span class="op">.</span><span class="fu">removeOnGlobalFocusChangeListener</span><span class="op">(</span>focus<span class="op">);</span> <span class="op">}</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>生命周期前提</strong>：构造 helper 时不注册；只在 root 已经
+attached 之后调 bind，detach 前或页面销毁时调 unbind，重新 attached
+之后再 bind。这些操作和回调都发生在 root 所属的 UI 线程。bind
+自身会拒绝未 attached 的 root 并清理旧注册，不在 floating observer
+上提前挂监听器。</p>
+<p>为什么要保存注册时的 observer，又不能只判断它非 null？因为 floating
+observer 的 listeners 可能在 attach 时合并进窗口 observer，旧对象随之
+dead。示例比较 registered 和当前 live observer；旧对象 dead
+或归属已变时，先 unbind 再注册，不会因为 registered 非 null
+就永久跳过恢复。unbind 先移除 pending 的 refresh，再从保存的 live
+observer 移除<strong>同一两个 listener 实例</strong>；保存的对象为空或
+dead 时，回退到 root 当前 live observer 去移除迁移后的
+listeners，最后清空 registered。只检查 saved.isAlive
+就跳过清理，会留下迁移后的回调——这段实际清理不能靠风险说明代替。也不能反复在
+onResume 注册却从不解绑，否则仍会持有旧 View 或重复 post。</p>
+<p>为什么 mode listener 不直接拿 <code>root.findFocus()</code>
+下结论？因为本地应用先 dispatch mode listener、后做
+enter/leave，直接读到的可能还是原焦点。post
+让同轮处理有机会完成；不过执行时仍要重新检查附着状态和当前模式，不能捕获一个旧布尔值就一直画下去。</p>
+<h2 data-number="13.3"
+id="示例-2窗口获焦以后-post-重读而不是回调里假定已对账"><span
+class="header-section-number">13.3</span> 示例 2：窗口获焦以后 post
+重读，而不是回调里假定已对账</h2>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">void</span> <span class="fu">onWindowFocusChanged</span><span class="op">(</span><span class="dt">boolean</span> hasFocus<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">super</span><span class="op">.</span><span class="fu">onWindowFocusChanged</span><span class="op">(</span>hasFocus<span class="op">);</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    root<span class="op">.</span><span class="fu">removeCallbacks</span><span class="op">(</span>refresh<span class="op">);</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>hasFocus<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="fu">hideBusinessRing</span><span class="op">();</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    root<span class="op">.</span><span class="fu">post</span><span class="op">(</span>refresh<span class="op">);</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">void</span> <span class="fu">refreshRing</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>root<span class="op">.</span><span class="fu">isAttachedToWindow</span><span class="op">()</span> <span class="op">||</span> <span class="op">!</span>root<span class="op">.</span><span class="fu">hasWindowFocus</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">hideBusinessRing</span><span class="op">();</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">View</span> target <span class="op">=</span> root<span class="op">.</span><span class="fu">findFocus</span><span class="op">();</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>root<span class="op">.</span><span class="fu">isInTouchMode</span><span class="op">()</span> <span class="op">||</span> target <span class="op">==</span> <span class="kw">null</span> <span class="op">||</span> <span class="op">!</span>target<span class="op">.</span><span class="fu">isShown</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>        <span class="fu">hideBusinessRing</span><span class="op">();</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">updateBusinessRing</span><span class="op">(</span>target<span class="op">);</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>这是「touch mode
+下不展示业务导航环」的业务选择示例，不是所有组件都应采用的强制规则。实际项目还要把绘制
+suppression 合进 refreshRing，API
+可见性/组件桥接也要按接入层确认。不要调 clearFocus() 假装 ring
+隐藏，也不要从这里请求系统窗口去抢焦点。</p>
+<h2 data-number="13.4" id="适用与不适用"><span
+class="header-section-number">13.4</span> 适用与不适用</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>合适机制与真实框架使用者</th>
+<th>不适合的替代做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>触摸/遥控混用</td>
+<td>EarlyPostIme模式判定、ViewRoot焦点整理</td>
+<td>按最后一次设备连接状态强行判模式</td>
+</tr>
+<tr>
+<td>列表selector恢复</td>
+<td><code>AbsListView.onWindowFocusChanged/onTouchModeChanged</code></td>
+<td>将selection等同child输入focus</td>
+</tr>
+<tr>
+<td>默认高亮</td>
+<td><code>View.isDefaultFocusHighlightNeeded/drawDefaultFocusHighlight</code></td>
+<td>以focusableInTouchMode当样式开关</td>
+</tr>
+<tr>
+<td>应用ring适配</td>
+<td>监听模式+树focus+window focus，消费suppression桥接</td>
+<td>在Canvas.draw中查询WMS或每帧抢focus</td>
+</tr>
+<tr>
+<td>后台恢复</td>
+<td>项目ViewRoot获焦对账、延迟历史/默认恢复</td>
+<td>使用旧缓存回写整屏系统模式</td>
+</tr>
+<tr>
+<td>纯触摸按钮click异常</td>
+<td>检查listener、pressed、focusTaken与CANCEL</td>
+<td>仅靠切模式解释所有onClick不来</td>
+</tr>
+</tbody>
+</table>
+<p><span id="常见坑"></span></p>
+<h1 data-number="14" id="常见坑与完整排障"><span
+class="header-section-number">14</span> 常见坑与完整排障</h1>
+<h2 data-number="14.1" id="先分七个观测层"><span
+class="header-section-number">14.1</span> 先分七个观测层</h2>
+<p>第一层是<strong>设备进入系统</strong>。没有 InputReader
+的设备/事件记录，就还没到 TouchMode
+的问题；「遥控器已连接」的业务图标可能是缓存，不能证明该屏有 HID
+输入。第二层是 <strong>dispatcher 目标</strong>：确认 displayId、focused
+window 或触摸命中——发到错屏的键，靠应用环修不回来。</p>
+<p>第三层是<strong>前置消费</strong>：系统 policy、pre-IME、IME、BACK
+都可能在 EarlyPostIme
+之前把事件结束。第四层是<strong>模式请求</strong>：列出本地旧值、请求目标、WMS
+目标集合、每屏 native
+接受/拒绝。第五层是<strong>广播/对账应用</strong>：看 receiver 到
+Handler 是否真的执行了、窗口是否在有效集合里。</p>
+<p>第六层是<strong>View 焦点与消费</strong>：记录
+findFocus、requestFocus 返回值、历史对象资格、是否后台延迟、key
+是否被两个首键机制消费。第七层是<strong>呈现</strong>：确认框属于默认
+drawable、列表 selector 还是自绘，suppression
+是谁设置的、组件有没有消费它。</p>
+<h2 data-number="14.2" id="典型症状的检查顺序"><span
+class="header-section-number">14.2</span> 典型症状的检查顺序</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>症状</th>
+<th>先验证</th>
+<th>下一步，而不是直接下结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>摸过后首方向键看似无动作</td>
+<td>键到EarlyPostIme？本地true？恢复返回true？</td>
+<td>若是恢复消费，再看焦点位置；若否，查其它消费层</td>
+</tr>
+<tr>
+<td>idle后首键只亮框</td>
+<td>idle flag与wake key追踪</td>
+<td>确认DOWN/repeats/UP成对消费；BACK不按wake规则吞</td>
+</tr>
+<tr>
+<td>框亮但按键无响应</td>
+<td>真实window focus、input目标</td>
+<td>内部focus/ring存在不证明窗口吃键</td>
+</tr>
+<tr>
+<td>切回列表先闪selector</td>
+<td>AbsListView焦点回调读值、后续模式对账</td>
+<td>分别分析selection恢复与touchMode回调</td>
+</tr>
+<tr>
+<td>一屏变化另一屏没变</td>
+<td>WMS目标集合及每屏native bool</td>
+<td>区分独立屏被跳过、正常拒绝、未收到/未应用广播</td>
+</tr>
+<tr>
+<td>系统默认框灭了业务框仍亮</td>
+<td>绘制归属、suppression桥接</td>
+<td>组件改绘制条件，不清实际focus</td>
+</tr>
+<tr>
+<td>第一次触摸只取焦点</td>
+<td>UP的focusTaken是否true</td>
+<td>确认可触摸聚焦属性，不归咎DOWN被模式消费</td>
+</tr>
+<tr>
+<td>对账日志出现但稍后又旧</td>
+<td>pending upcoming消息和Handler顺序</td>
+<td>日志对齐receiver/query/apply三点，避免把一次纠正当永久保证</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="14.3" id="状态异常与清理"><span
+class="header-section-number">14.3</span> 状态异常与清理</h2>
+<p>窗口失焦时应取消 idle timeout，清理未完成的 wake-key
+追踪等项目状态；root detach 或销毁时，应用监听器解绑、移除 pending 的
+ring Runnable。不要把失焦当成退出模式——整屏策略还在服务其它窗口。</p>
+<p>历史对象尝试恢复时要清掉记忆；页面重建后不能无限持有旧
+child。没有合格目标，就默认恢复或保持无 focus，不强行让不可见 View
+接收。模式通知相同值时应幂等，本地不重复整树处理；要检查应用 listener
+没有在回调内主动翻相反状态。</p>
+<p>native
+正常返回却拒绝造成的分叉，应靠查询对账和后续合法请求来纠正，不要假装已有自动回滚。查询路径的
+RemoteException 保留旧值；请求路径的 RemoteException
+抛异常。运行时异常调查要同时问「这条链用的是哪种异常策略」，否则容易把两条
+try/catch 互相替换。</p>
+<h2 data-number="14.4" id="七问检查单"><span
+class="header-section-number">14.4</span> 七问检查单</h2>
+<ol type="1">
+<li><strong>事件存在吗？</strong>
+什么device/source/action/flags，实际displayId是什么？</li>
+<li><strong>到哪个阶段？</strong>
+policy、IME或BACK是否先消费，是否到EarlyPostIme？</li>
+<li><strong>读的是什么值？</strong> AttachInfo、DisplayContent、native
+map分别是什么？</li>
+<li><strong>系统处理了哪些屏？</strong>
+perDisplay/ownFocus分支，逐屏是否接受，原pid/uid是否匹配？</li>
+<li><strong>通知何时应用？</strong> 有效input集合、receiver、post
+Handler、获焦对账时序分别到哪？</li>
+<li><strong>消费与焦点谁决定？</strong>
+ensure返回、历史资格、default恢复、focusTaken、idle-wake哪条成立？</li>
+<li><strong>画的究竟是谁的框？</strong>
+默认drawable、selector、自绘和suppression是否真的接通？</li>
+</ol>
+<h1 data-number="15" id="苏格拉底提问"><span
+class="header-section-number">15</span> 苏格拉底提问</h1>
+<p><strong>Q1 [概念澄清/L1]</strong>：touch mode
+是屏幕的还是窗口的？如果两个窗口读值不同，哪一个一定错？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>屏幕有 Java/native
+两份系统状态，窗口另有一份本地缓存。两个窗口读到不同值，说明同步可能还没完成、或有拒绝/漏通知——不应只按其中一个
+View 的值判断系统。先记录系统状态和每个客户端的 apply
+时间。另外模式本身不是窗口焦点：系统可以把键发给一个窗口，而这个窗口的内部焦点还在等待建立。</p>
+</details>
+<p><strong>Q2
+[假设探查/L2]</strong>：“一摸屏幕就进入触摸模式并隐藏所有框”包含哪些不成立的假设？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>至少包含这些不成立的假设：事件抵达了 EarlyPostIme、source/action 命中
+pointer 分支、系统接受、接收窗口已
+apply、所有框都采用默认呈现。鼠标也会命中 pointer
+分支；进入模式会保留合格的 View focus；自绘框不必遵守默认 drawable
+条件。应沿请求链和具体绘制实现逐一验证，不能从物理动作直接推导全部状态。</p>
+</details>
+<p><strong>Q3
+[因果追问/L3]</strong>：去掉“恢复焦点时消费导航首键”会怎样？去掉idle-wake的UP消费又会怎样？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>去掉前者：同一颗导航键会先建立/恢复焦点目标，再继续移动，用户可能因此跳过恢复位置。但已有合适
+focus、不需要恢复时，本来就允许继续——不能因此吞掉所有首键。去掉后者：应用会收到缺少
+DOWN 的 UP，某些业务键处理可能激活/结束并不完整的序列；所以项目要追踪
+wake key，把 repeats 和 UP
+成对消费。两个消费的原因分别是焦点建立和绘制唤醒。</p>
+</details>
+<p><strong>Q4
+[边界测试/L4]</strong>：哪些情况本地值不等于屏幕值？获焦查询能消除所有情况吗？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>本地和屏幕值可能分叉的情况包括：正常拒绝后本地照做、后台窗口不在窗口集合、收到通知但未
+apply、初始化和广播竞争、多屏部分成功。项目的获焦查询能减少后台恢复的偏差，但可能遇
+RemoteException，而且发生在基础焦点回调之后，还可能与 pending
+消息交错。它不是横跨所有窗口的屏障，也不保证列表的焦点回调已经用上新值。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：TouchMode、View focus、window
+focus、top-resumed、focus ring怎样配合？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>TouchMode 管 View 焦点资格和部分默认呈现；View focus
+管树内按键目标；window focus 管系统输入目标；top-resumed 是 Activity
+层的全局选择提示；ring
+只是绘制。它们之间有调用链，但完成点各不相同。分屏另一侧仍 RESUMED
+时，可以失去 window focus 却保留内部 View
+focus；系统对话框取走输入，也不要求应用清内部焦点。参见 07
+分层状态。</p>
+</details>
+<h2 data-number="15.1" id="思想实验两屏共享模式只有一屏接受"><span
+class="header-section-number">15.1</span>
+思想实验：两屏共享模式，只有一屏接受</h2>
+<p>A屏应用用方向键退出模式，WMS共享策略同时请求A与B。A接受，B没有相应权限/所有权而拒绝；A的后台列表窗口刚获焦，其mode通知还在Handler队列。请分别预测系统状态、窗口缓存、列表selector与本键消费，不能只答“模式已退出”。</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>系统状态：A 的 native 和 DisplayContent 可变 false，B
+保持原值，没有跨屏回滚。窗口缓存：发起的 A 窗口在 void 正常返回后本地变
+false；A 的其它窗口要等广播或对账；B 不会因为 A 成功就自动改。列表
+selector：基础 window-focus 回调可能先读到旧值，随后的 touchMode
+回调再隐藏/恢复
+selector。本键是否消费：仍取决于发起窗口的本地焦点整理，而不是 A/B
+的总成功数。若当时 idle 隐藏生效，还要叠加 wake-key
+的序列规则。每一个结论都有自己的对象和时间点。</p>
+</details>
+<p><strong>Q6
+[反向论证/L6]</strong>：“完全交给InputDispatcher按source翻模式，客户端只画框即可”，如何用实现事实反驳？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>系统不拥有 View
+资格、祖先策略和恢复成功与否的结果，无法正确决定导航首键是否消费；IME 的
+KEEP、InputConnection 文本、客户端 fallback
+新键、无障碍/代码请求，也不等于同一个硬件
+source。客户端不只是画框，还要整理内部
+focus。更强的系统权威协议确实可以研究，但必须设计好返回接受结果、广播应用屏障、非物理请求与焦点消费的交接；不能删掉这些问题之后声称「统一就好了」。</p>
+</details>
+<p><strong>Q7
+[综合排障]</strong>：只看到“focus=true、touchMode=false”，为什么仍不能证明按钮可响应方向/确认？</p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>先问 focus 是 View 的还是 window 的；本地的 false
+是否与系统一致；事件是否真的到达该窗口；policy/IME/业务 listener
+是否吞了；idle-wake 是否正在消费整段键序列。按钮 click 还有按键 dispatch
+tracking 或 touch pressed 条件。ring 可能是自绘的且没接
+suppression。日志必须指明对象、状态层和处理阶段，不能拿两个布尔值替代整条链。</p>
+</details>
+<h1 data-number="16" id="知识地图"><span
+class="header-section-number">16</span> 知识地图</h1>
+<blockquote>
+<p>Touch Mode
+是逐屏状态、窗口缓存、客户端参与判定的焦点策略协议。同步void请求后本地应用，异步通道广播和获焦对账补齐缓存；焦点资格、首键消费与高亮绘制各有独立条件。</p>
+</blockquote>
+<p><strong>三个核心要点</strong>：第一，读值时标记三层来源，不把正常Binder返回等同逐屏接受。第二，用请求、广播、初始化、后台对账四条连续流程重建时间轴，不把接收等同应用。第三，恢复focus与隐藏ring是不同操作，导航首键、UP
+focusTaken与idle-wake是不同消费原因。</p>
+<p><strong>延伸学习</strong>：<a
+href="05_Android_输入事件分发全链路.html">05
+输入事件分发</a>解释Stage与FINISHED，<a
+href="07_Android_WMS_Task_管理机制.html">07 Task管理</a>解释window
+focus/top-resumed/可见性，<a
+href="10_Android_窗口对象映射_ViewRootImpl_WindowState.html">10
+窗口对象映射</a>解释窗口身份和输入connection。实践可连续记录触摸→方向→idle→BACK→弹窗返回，并给每条记录标注display、window、本地模式、实际focused
+View与绘制来源。</p>
+<h1 data-number="17" id="源码路径参考"><span
+class="header-section-number">17</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>文件与真实符号</th>
+<th>核对/使用边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入判定与请求</td>
+<td><code>view/ViewRootImpl.java</code>：<code>EarlyPostImeInputStage</code>、<code>ensureTouchMode</code>、<code>checkForLeavingTouchModeAndConsume</code></td>
+<td>source/action/flags与本地值前置条件</td>
+</tr>
+<tr>
+<td>本地整理</td>
+<td>同文件：<code>ensureTouchModeLocally</code>、<code>enterTouchMode</code>、<code>leaveTouchMode</code></td>
+<td>监听器先于整理；返回focus结果</td>
+</tr>
+<tr>
+<td>初始化/广播/对账</td>
+<td>同文件：<code>setView</code>、<code>touchModeChanged</code>、<code>handleWindowTouchModeChanged</code>、<code>handleWindowFocusChanged</code></td>
+<td>对账是项目扩展；基础focus回调先执行</td>
+</tr>
+<tr>
+<td>焦点资格与UP</td>
+<td><code>view/View.java</code>：<code>requestFocusNoSearch</code>、<code>requestFocusFromTouch</code>、<code>onTouchEvent</code></td>
+<td>祖先、触摸资格、pressed、focusTaken</td>
+</tr>
+<tr>
+<td>默认高亮</td>
+<td><code>view/View.java</code>：<code>isDefaultFocusHighlightNeeded</code>、<code>switchDefaultFocusHighlight</code>、<code>drawDefaultFocusHighlight</code></td>
+<td>当前suppression绘制检查为项目扩展</td>
+</tr>
+<tr>
+<td>列表selection/selector</td>
+<td><code>widget/AbsListView.java</code>：<code>onWindowFocusChanged</code>、<code>onTouchModeChanged</code>、<code>shouldShowSelector</code></td>
+<td>selection不等于child input focus</td>
+</tr>
+<tr>
+<td>系统选屏/查询</td>
+<td><code>wm/WindowManagerService.java</code>：<code>setInTouchMode</code>、<code>setInTouchModeOnAllDisplays</code>、<code>hasTouchModePermission</code>、<code>isInTouchMode</code></td>
+<td>void不报告逐屏结果；display移除默认值</td>
+</tr>
+<tr>
+<td>逐屏Java状态</td>
+<td><code>wm/DisplayContent.java</code>：<code>isInTouchMode</code>、<code>setInTouchMode</code>、<code>hasOwnFocus</code></td>
+<td>逐屏/共享策略与运行时配置</td>
+</tr>
+<tr>
+<td>native接受/广播</td>
+<td><code>dispatcher/InputDispatcher.cpp</code>：<code>setInTouchMode</code>、<code>focusedWindowIsOwnedByLocked</code>、<code>recentWindowsAreOwnedByLocked</code>、<code>dispatchTouchModeChangeLocked</code></td>
+<td>顶层focused display OR目标屏最近交互</td>
+</tr>
+<tr>
+<td>消息与接收</td>
+<td><code>libinput/InputTransport.cpp</code>：<code>publishTouchModeEvent</code>；<code>view/InputEventReceiver.java</code>；ViewRoot的<code>WindowInputEventReceiver</code></td>
+<td>通道接收、Handler应用、绘制分别完成</td>
+</tr>
+<tr>
+<td>项目焦点记忆与idle</td>
+<td><code>view/ViewRootImpl.java</code>：<code>restoreLastFocusedBeforeTouchMode</code>、<code>shouldDeferFocusRestoration</code>、<code>handleDpadFocusHighlightActivity</code>、<code>applyHighlightSuppression</code></td>
+<td>历史对象是候选；方向/CENTER与BACK区别</td>
+</tr>
+<tr>
+<td>项目栏导航</td>
+<td><code>wm/DisplayPolicy.java</code>及ViewRoot相关bar回调</td>
+<td>具体策略入口、RRO、组件桥接运行时待验证</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="17.1" id="变更记录"><span
+class="header-section-number">17.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-16</td>
+<td>v1.2</td>
+<td>修正同步WMS后本地、逐屏接受、广播时序与项目对账边界</td>
+</tr>
+<tr>
+<td>2026-11-23</td>
+<td>v1.3</td>
+<td>历史精简改写版本；详细机制正文在本轮重新扩展</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td>v1.4</td>
+<td>据当前源码重建请求/广播/初始化/后台对账四链，补焦点资格、AbsListView顺序、历史与idle-wake、绘制分层、多屏时序、示例和七问；是机制详细版重建，不宣称逐字还原历史原文</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

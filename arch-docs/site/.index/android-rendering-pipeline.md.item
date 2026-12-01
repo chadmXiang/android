@@ -1,0 +1,1 @@
+1	架构文档	android-rendering-pipeline.md	2026-11-27	- [**Android 渲染实现：三级 buffer、窗口管理分工、SurfaceFlinger 与 VSYNC**](android-rendering-pipeline.html) [评审中]{.badge data-s="评审中"} · v1.4 · 2026-11-27 [基于 AOSP Android 17 源码，自底向上拆开一帧的一生：buffer 在几个进程之间怎么流转、「三级」里的「三」由谁算出来、VSYNC 怎么把应用和 SF 两条流水线对齐、WMS / Shell / SystemUI 各管哪一段、SurfaceFlinger 一帧内部做了什么]{.doc-summary}

@@ -1,0 +1,1 @@
+2	学习笔记	study/08_RenderThread_一帧渲染.md	2026-11-27	- [**08 - RenderThread 一帧：录制、同步、绘制与提交**](study/08_RenderThread_一帧渲染.html) [评审中]{.badge data-s="评审中"} · v1.4 · 2026-11-27 [Android 16 HWUI 一帧的完整链路：UI 线程把绘图录制进 staging，RenderThread 同步成正式树后按条件双放行并推进动画与 damage，GL/Vulkan 把结果提交给客户端 BLAST，FrameInfo 共 24 槽记录全程，统计与 release 走两条回程，最后覆盖 WMS 同步和性能排障。]{.doc-summary}

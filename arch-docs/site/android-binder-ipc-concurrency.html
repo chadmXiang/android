@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android Binder IPC
+架构与初始化：framework、JNI、native、驱动与并发</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android Binder IPC
+架构与初始化：framework、JNI、native、驱动与并发</h1>
+      <p class="summary">从底层初始化讲到一次真实事务：先分清 framework
+Java、JNI、libbinder
+与驱动各在哪一层，再串起进程/线程状态、fd/mmap、对象桥接、服务注册和业务调用；说清
+Java Stub/BinderProxy 与 native JavaBBinder/BpBinder
+的对应关系；并发、重入、oneway 和死亡恢复的边界也都保留。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.2</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<div class="callout info">
+<p><strong>源码基线：Android 16。</strong> 已对照 Java/native
+Binder、ServiceManager，以及实际内核仓的 Binder 驱动和分配器，不只依据
+UAPI 推测。框架用 AOSP
+标准相对路径；<code>drivers/android/...</code>、<code>include/uapi/...</code>
+是内核仓相对路径。定位使用真实符号，不绑定行号。</p>
+</div>
+<p>本文补充 <a href="handler-aidl-messagesender.html">Handler、AIDL 与
+Messenger</a> 的 IPC 架构与并发部分，不重讲 AIDL
+入门。默认讨论<strong>内核 Binder IPC</strong>；RPC/socket、NDK/Rust
+后端不展开。已核内核源码不等于设备实际使用的镜像、配置和厂商 hook
+已验证，边界见末尾。</p>
+<h1 data-number="1"
+id="先分清frameworkjninative-和-driver-分别在哪里"><span
+class="header-section-number">1</span> 先分清：framework、JNI、native 和
+driver 分别在哪里</h1>
+<p>一次普通的 Java 跨进程 Binder 调用，不是“Java 进程先调一个 native
+进程、再到系统服务”。<strong>调用端的 Java、JNI、libbinder
+都在调用进程里；服务端的 native Binder 和 Java
+服务都在服务进程里；中间才跨 Binder 驱动。</strong>这里的 native
+首先是同进程的 C++ 实现层，不是另一个 daemon。</p>
+<p>“Binder
+初始化”也不是一个动作，至少要拆成六步：驱动提供设备和域；进程打开连接、映射接收空间；线程建立自己的调用/接收状态；Java
+和 native
+之间搭对象桥；服务对象导出、被发现；最后才是线程真正执行事务。下面先沿初始化的顺序走一遍，再把对象和一条真实调用串起来。运行之后的约束——并发、oneway
+和死亡恢复——放到后面的章节讲。</p>
+<h1 data-number="2" id="主线一底层-binder-初始化到底初始化了什么"><span
+class="header-section-number">2</span> 主线一：底层 Binder
+初始化到底初始化了什么</h1>
+<h2 data-number="2.1" id="驱动全局注册先有设备和域尚无应用连接"><span
+class="header-section-number">2.1</span>
+驱动全局注册：先有设备和域，尚无应用连接</h2>
+<p>内核的 binder_init
+先建立全局的调试/日志和分配器基础，然后按配置注册设备或 Binder
+文件系统。静态设备这条路径里，init_binder_device 分配 binder_device 和
+binder_context，并注册 file operations；走 binderfs
+创建设备时，同样会为每个设备建立独立的 context。</p>
+<p>binder_context 以后会保存该设备域的 context-manager
+根节点，但此刻还没有真实的 ServiceManager 注册上来，更没有各个应用的
+binder_proc、接收 arena 或 Java 对象。所以不能写成“驱动启动时就为所有
+App 把 Binder 初始化完了”。具体设备节点从哪来、binderfs
+怎么挂载、和实际内核镜像如何对应，仍需设备验证。</p>
+<h2 data-number="2.2"
+id="processstate是进程级libbinder状态不是服务对象"><span
+class="header-section-number">2.2</span>
+ProcessState是进程级libbinder状态，不是服务对象</h2>
+<p>ProcessState::self 通过 init 与 call_once 建立单例
+gProcess；需要提前指定用哪个驱动时，改用 initWithDriver。在常规内核
+Binder 分支上，ProcessState 持有 driver fd、接收映射、handle
+代理缓存和线程池状态。之后进程里的多个 Binder
+对象、多条线程，通常用的都是这同一份进程状态。</p>
+<p>它不是每个 BBinder 一份，也不是每条 IPC 线程一份。self
+构造完成也不等于线程池已经启动——mThreadPoolStarted 仍要靠显式调用
+startThreadPool 才会改变。initWithDriver
+不能在已有状态上随意切换到另一个设备，不要把它当成运行时切换 Binder 域的
+API。</p>
+<p>这里说“通常一份”，指的是 libbinder
+单例的使用路径。驱动那边看到的是一次次独立的 open 连接：同一个 Linux
+进程可以独立打开不同设备，也可以重复打开同一个设备，所以不能宣称一个进程在所有
+Binder contexts 里必然只有一个 binder_proc。</p>
+<h2 data-number="2.3" id="open_driver先确认协议与配额再建立mmap"><span
+class="header-section-number">2.3</span>
+open_driver：先确认协议与配额，再建立mmap</h2>
+<p>真实函数是 ProcessState.cpp 里的 open_driver 自由函数，不是一个叫
+ProcessState::openDriver 的方法。它先 open 设备，拿到带 O_RDWR/O_CLOEXEC
+的 fd；随后用 BINDER_VERSION 校验协议，用 BINDER_SET_MAX_THREADS
+设置普通驱动的增派配额，再尝试 oneway spam detection 配置；最后把有效的
+fd 交给构造器继续处理。</p>
+<p>open 进入驱动的 binder_open 之后，驱动会初始化当前连接的 binder_proc
+以及锁、队列、凭据、优先级，绑定设备 context，执行
+binder_alloc_init，最后把 binder_proc 保存到
+filp.private_data。到这里，驱动就知道当前连接属于哪个地址空间、哪个设备域、谁是接收者了。</p>
+<p><strong>open、协议检查、allocator
+基础建立、接收映射、线程池，这是五个不同步骤。</strong>在已核驱动中，binder_ioctl
+公共入口在命令 switch 之前就会调用 binder_get_thread，所以连第一个
+BINDER_VERSION ioctl 也可能顺手创建该线程的内核记录；并不是必须等到
+joinThreadPool 才有 binder_thread。</p>
+<p>ProcessState构造的原文局部：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>    String8 error<span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    unique_fd opened <span class="op">=</span> open_driver<span class="op">(</span>driver<span class="op">,</span> <span class="op">&amp;</span>error<span class="op">);</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>opened<span class="op">.</span>ok<span class="op">())</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="co">// mmap the binder, providing a chunk of virtual address space to receive transactions.</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        mVMStart <span class="op">=</span> mmap<span class="op">(</span><span class="kw">nullptr</span><span class="op">,</span> BINDER_VM_SIZE<span class="op">,</span> PROT_READ<span class="op">,</span> MAP_PRIVATE <span class="op">|</span> MAP_NORESERVE<span class="op">,</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                        opened<span class="op">.</span>get<span class="op">(),</span> <span class="dv">0</span><span class="op">);</span></span></code></pre></div>
+<p>此局部不是完整可编译函数。映射失败/连接无效不应当成已经具备正常通信能力。</p>
+<h2 data-number="2.4"
+id="mmap的是本连接接收arena不是双方共享java-parcel"><span
+class="header-section-number">2.4</span>
+mmap的是本连接接收arena，不是双方共享Java Parcel</h2>
+<p>映射长度是该实现的 BINDER_VM_SIZE，约 1MiB 减两页，权限
+PROT_READ、标志 MAP_PRIVATE/MAP_NORESERVE。驱动的 binder_mmap 和
+binder_alloc_mmap_handler
+建立的是接收地址范围、页元数据和空闲区结构；真正的物理页要等后续事务分配时按需安装，mmap
+并不会把全部载荷空间一次填满。</p>
+<p>请求占用服务端的接收 arena，reply 占用调用端的接收 arena。发送端
+native Parcel
+的数据和对象偏移表，仍要由驱动复制/翻译到目标缓冲，接收者才能从自己的映射里读到。<strong>它不是把发送端整个
+Java 对象、Parcel
+或地址空间共享给对方，也不是一块任意双向可写的内存。</strong></p>
+<p>这个设计省掉了接收侧再经 ioctl
+把全部载荷搬出来一趟，但不能由此推出“端到端零拷贝”：Java
+字段的编码/解码、native Parcel 管理、内核里的载荷复制、对象和 FD
+的翻译，是各自独立的成本。</p>
+<h2 data-number="2.5"
+id="ipcthreadstate是线程tlsminmout不是上述接收映射"><span
+class="header-section-number">2.5</span>
+IPCThreadState是线程TLS；mIn/mOut不是上述接收映射</h2>
+<p>IPCThreadState::self 查当前线程的
+TLS，查不到就构造一份线程状态。它持有进程的 ProcessState，初始化 caller
+身份，并准备好 mIn/mOut 两个命令 Parcel。普通 client
+的同步调用线程也需要它，但并不要求先加入服务接收线程池。</p>
+<p>mOut 负责编排 BC_TRANSACTION 这类命令和事务描述，mIn 接收
+BR_TRANSACTION/BR_REPLY
+这类描述；它们是当前线程自己的命令缓冲。<strong>而进程 mmap 出来的接收
+arena
+里放的，是驱动管理的实际事务载荷。</strong>两者不能画成同一块内存。</p>
+<p>驱动里的 binder_thread 按当前 PID 在这条 binder_proc
+的线程树中查找或创建，普通 ioctl 就能建立记录。TLS、内核线程记录、Looper
+身份、Linux
+线程是几个不同的东西：记录存在，不等于这条线程愿意持续接收普通服务请求，也不等于它是线程池的一员。</p>
+<h2 data-number="2.6"
+id="startthreadpool与jointhreadpool配置配额不等于创建线程数"><span
+class="header-section-number">2.6</span>
+startThreadPool与joinThreadPool：配置配额不等于创建线程数</h2>
+<p>startThreadPool 首次被调用时启动一个 PoolThread；这个线程的
+threadLoop 会取得自己线程的 IPCThreadState 并调用 joinThreadPool。join
+把 BC_ENTER_LOOPER 或 BC_REGISTER_LOOPER 写入
+mOut，然后持续领取驱动命令。</p>
+<p>原文局部：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>    mProcess<span class="op">-&gt;</span>checkExpectingThreadPoolStart<span class="op">();</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    mProcess<span class="op">-&gt;</span>mCurrentThreads<span class="op">++;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    mOut<span class="op">.</span>writeInt32<span class="op">(</span>isMain <span class="op">?</span> BC_ENTER_LOOPER <span class="op">:</span> BC_REGISTER_LOOPER<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    mIsLooper <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">status_t</span> result<span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">do</span> <span class="op">{</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        processPendingDerefs<span class="op">();</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="co">// now get the next command to be processed, waiting if necessary</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> getAndExecuteCommand<span class="op">();</span></span></code></pre></div>
+<p>isMain 只是这条接收参与路径的参数，不能只凭名字认定它就是应用的 UI
+主线程。startThreadPool 创建的初始 Linux 工作线程、驱动 BR_SPAWN_LOOPER
+触发的附加线程、程序自己显式 join 进去的已有线程，三类要分开计数。默认的
+15 是普通驱动的请求增派配额，不是构造器立刻启动 15
+条线程，也不是进程里所有 Binder 相关线程的总数。</p>
+<p>同步调用者没加入普通接收池，却仍可能在 waitForResponse
+中执行与当前事务链关联的嵌套回调；但这不表示它要承担所有无关的进程待办。饱和与重入的细节见后文。</p>
+<h2 data-number="2.7"
+id="java-runtime怎样让appsystem_server拥有自己的binder能力"><span
+class="header-section-number">2.7</span> Java
+Runtime怎样让App/system_server拥有自己的Binder能力</h2>
+<p>app_process 通过 AndroidRuntime::start 建立 VM；startReg 装上“native
+线程挂接 VM”的钩子，并注册 framework 的 JNI。gRegJNI 里包含
+Binder、Parcel、ServiceManagerNative
+等注册入口；register_android_os_Binder 会缓存 Binder/BinderProxy 的
+class、字段 ID 和方法 ID。</p>
+<p>register_android_os_Binder
+还会建立后面对象桥要用的缓存：gBinderOffsets 记录 Java Binder
+类、mObject 字段 ID 和 execTransact 等方法 ID；gBinderProxyOffsets 记录
+BinderProxy 类、mNativeData 字段 ID、getInstance
+以及死亡回调等。Parcel.mNativePtr 由 Parcel 自己的 JNI 桥处理，不在
+gBinderOffsets 里。</p>
+<p>这些 field/method ID 让 native 能读取 Java 对象里的长字段、回调 Java
+入口。<strong>它们不是内核
+handle，也不是那些字段当前保存的指针值。</strong>从 JNI 注册缓存，到读取
+Holder/ProxyNativeData，再到 driver 翻译 handle，是三个不同的层次。</p>
+<p><strong>注册 JNI
+入口不等于打开驱动、启动线程池，也不等于登记每个服务的
+node。</strong>Zygote 预备好的 VM/JNI
+状态可以被子进程继承，但没法提前创建一份 ProcessState/driver
+连接让子进程直接复用。libbinder 有 atfork 处理：继承了已有 gProcess
+的子分支要关闭继承的 fd、打上 mForked 标记，verifyNotForked
+会禁止继续使用；O_CLOEXEC 只管 exec 边界，替代不了这些 fork 规则。</p>
+<p>普通 Zygote app 子路径经 handleChildProc 进入
+ZygoteInit.zygoteInit；system_server 子路径经 handleSystemServerProcess
+进入同一个方法。两者共同的 Binder 入口是：RuntimeInit.commonInit →
+<strong>ZygoteInit.nativeZygoteInit</strong> → native 回调
+AppRuntime::onZygoteInit → ProcessState::self/startThreadPool，之后才是
+RuntimeInit.applicationInit 和目标 main。注意 Java 的 native 方法归
+ZygoteInit 所有，不是 RuntimeInit.nativeZygoteInit。</p>
+<p>AppRuntime原文：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">virtual</span> <span class="dt">void</span> onZygoteInit<span class="op">()</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        sp<span class="op">&lt;</span>ProcessState<span class="op">&gt;</span> proc <span class="op">=</span> ProcessState<span class="op">::</span>self<span class="op">();</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        ALOGV<span class="op">(</span><span class="st">&quot;App process: starting thread pool.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">);</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        proc<span class="op">-&gt;</span>startThreadPool<span class="op">();</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>这一步启动的是子进程的接收线程，并不让当前启动线程直接 join；app
+主线程会继续进入 ActivityThread.main 和主 Looper，system_server
+主线程则进入 SystemServer.main。fast-fork/USAP
+等启动入口的差异要按对应路径核对，不能拿一个 handleChildProc
+概括所有进程创建。</p>
+<p>startReg 设置的 javaCreateThreadEtc/javaThreadShell 还会让相应的
+native 线程先 AttachCurrentThread，再执行线程入口。这解释了 native
+Binder 接收线程为什么能合法回调 Java Stub，而不必要求所有事务改投 UI
+线程。</p>
+<h2 data-number="2.8"
+id="native-daemon初始化servicemanager不是普通线程池模型"><span
+class="header-section-number">2.8</span> native
+daemon初始化：ServiceManager不是普通线程池模型</h2>
+<p>独立 native 服务不走上面的 Java 入口。SurfaceFlinger 的 main
+会显式取得
+ProcessState、启动线程池，然后初始化并发布自身，主线程还有自己的 run
+循环。</p>
+<p>servicemanager 走的是另一套：initWithDriver、maxThreads=0，设置用户态
+context object 并 becomeContextManager；它不 startThreadPool，而是用
+Looper 注册 Binder fd，由 BinderCallback::handleEvent 经
+handlePolledCommands 持续派发。所以 <strong>max=0
+不是没人处理事务</strong>，只是换了一种执行资源模型。</p>
+<p>context-manager 注册先用
+BINDER_SET_CONTEXT_MGR_EXT，必要时回退到旧接口。驱动检查当前设备 context
+的根管理节点与权限条件，然后登记 binder_context_mgr_node。client 用
+getContextObject/getStrongProxyForHandle(0)
+就能引导到这个根，不需要先问另一个目录“目录在哪里”。注意它只属于该
+Binder 设备域，不能把所有 contexts 当成同一个根。</p>
+<div class="diagram"
+data-caption="Binder初始化分作用域：JNI预备、进程连接、线程接收和目录根对象不是一次动作">
+<pre class="mermaid">sequenceDiagram
+    participant R as AndroidRuntime / Zygote预备VM
+    participant C as App或system_server子进程
+    participant P as ProcessState / libbinder
+    participant K as Binder设备 / 驱动
+    participant T as IPCThreadState / 接收线程
+    R-&gt;&gt;R: 注册Binder/Parcel/JNI&lt;br/&gt;缓存class、field、method
+    Note over R,C: fork可继承VM/JNI&lt;br/&gt;不能复用父的既有driver状态
+    C-&gt;&gt;P: onZygoteInit → self
+    P-&gt;&gt;K: open设备 → binder_proc/alloc
+    P-&gt;&gt;K: VERSION / MAX_THREADS等ioctl
+    Note over P,K: 普通ioctl已可建立内核thread记录
+    P-&gt;&gt;K: mmap本连接接收arena
+    C-&gt;&gt;P: startThreadPool
+    P-&gt;&gt;T: 初始PoolThread取得TLS&lt;br/&gt;join发送ENTER_LOOPER
+    T-&gt;&gt;K: 持续领取/执行事务命令
+    Note over C,T: 启动主线程继续Java main/Looper&lt;br/&gt;不是每个Service独立建池</pre>
+</div>
+<h1 data-number="3"
+id="主线二framework-java-与-native-对象怎样对应"><span
+class="header-section-number">3</span> 主线二：framework Java 与 native
+对象怎样对应</h1>
+<h2 data-number="3.1" id="同名ibinder与两种proxy不能当成一层"><span
+class="header-section-number">3.1</span>
+同名IBinder与两种Proxy，不能当成一层</h2>
+<p>Java 的 android.os.IBinder 是 Java 接口，native 的 IBinder 是 C++
+接口，两者只是同名。AIDL 生成的 Java IInterface.Stub.Proxy
+是<strong>带业务协议的代理</strong>，它的 mRemote 持有一个 Java
+IBinder；普通远程业务目标通常是 BinderProxy。BinderProxy
+只负责通用传输，并不理解某个服务的业务字段。</p>
+<p>native 侧同样分两层：BpInterface/BnInterface
+表达接口协议角色，BpBinder/BBinder 承接通用事务。<strong>BpInterface
+并不继承 BpBinder</strong>，而是通过基础引用关系持有底层
+IBinder。不要把所有名字里带 Proxy 或 Binder 的类合成一个对象。</p>
+<h2 data-number="3.2"
+id="服务构造binder.mobject先保存holder不是内核handle"><span
+class="header-section-number">3.2</span>
+服务构造：Binder.mObject先保存Holder，不是内核handle</h2>
+<p>以 Clipboard 为例：ClipboardService.ClipboardImpl 继承
+IClipboard.Stub，后者又继承 Java Binder——这是一份 system_server 里的
+Java 服务对象，不是三个独立进程，也不是三个要依次调用的业务对象。</p>
+<p>本版Binder构造调用getNativeBBinderHolder，而不是旧教程中的native
+init。原文两行：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>        mObject <span class="op">=</span> <span class="fu">getNativeBBinderHolder</span><span class="op">();</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>        NoImagePreloadHolder<span class="op">.</span><span class="fu">sRegistry</span><span class="op">.</span><span class="fu">registerNativeAllocation</span><span class="op">(</span><span class="kw">this</span><span class="op">,</span> mObject<span class="op">);</span></span></code></pre></div>
+<p>Java Binder.mObject 保存的是 C++ JavaBBinderHolder 的地址。这个 long
+是本进程的 native 地址，不是 driver handle，不是 node
+编号，也不是能交给远端解引用的 Java 地址。构造出
+holder，不等于已经创建了 JavaBBinder，更不等于内核已登记服务 node。</p>
+<h2 data-number="3.3"
+id="导出时建立javabbindernative端仍回指同一java对象"><span
+class="header-section-number">3.3</span>
+导出时建立JavaBBinder：native端仍回指同一Java对象</h2>
+<p>第一次需要把 Java Binder 转成 native sp<IBinder>（例如
+Parcel.writeStrongBinder 时），Parcel JNI 会调用
+ibinderForJavaObject：取出 mObject 里的 Holder，再由
+JavaBBinderHolder::get 创建或复用 JavaBBinder。</p>
+<p>JavaBBinder 继承 native BBinder；它的 mObject 是原 Java Binder 的 JNI
+GlobalRef，Holder 里的 mBinder 是
+wp<JavaBBinder>。所以<strong>两边同名的 mObject
+类型并不一样</strong>：Java 端存的是 Holder 指针，JavaBBinder 端存的是
+Java 对象的全局引用。</p>
+<p>接着 native Parcel 把本地 Binder 记录 flatten 进去；真正送到
+driver、处理这条对象记录时，才会查找或创建拥有者 node，并给接收连接建立
+ref/handle。Java
+对象始终留在服务进程，内核只管定位信息、引用与路由，不执行 Java
+方法。</p>
+<h2 data-number="3.4"
+id="收到引用bpbinder与binderproxy都是当前接收进程的对象"><span
+class="header-section-number">3.4</span>
+收到引用：BpBinder与BinderProxy都是当前接收进程的对象</h2>
+<p>服务引用被翻译到 client 之后，native 的 unflattenBinder
+根据当前连接的 handle 构造或复用 BpBinder。javaObjectForIBinder 再把
+native IBinder 带回 Java：</p>
+<ul>
+<li>如果它是JavaBBinder，直接返回其保存的原Java Binder。</li>
+<li>对其他native IBinder，创建/复用Java
+BinderProxy；<strong>包括本地native
+BBinder</strong>，不只远程BpBinder。</li>
+</ul>
+<p>对应原文：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>val<span class="op">-&gt;</span>checkSubclass<span class="op">(&amp;</span>gBinderOffsets<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        <span class="co">// It&#39;s a JavaBBinder created by ibinderForJavaObject. Already has Java object.</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        jobject object <span class="op">=</span> <span class="kw">static_cast</span><span class="op">&lt;</span>JavaBBinder<span class="op">*&gt;(</span>val<span class="op">.</span>get<span class="op">())-&gt;</span>object<span class="op">();</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        LOG_DEATH_FREEZE<span class="op">(</span><span class="st">&quot;objectForBinder </span><span class="sc">%p</span><span class="st">: it&#39;s our own </span><span class="sc">%p</span><span class="st">!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span> val<span class="op">.</span>get<span class="op">(),</span> object<span class="op">);</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> object<span class="op">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>BinderProxy.mNativeData 是本进程 BinderProxyNativeData 的地址；native
+data 里的 mObject 是 sp<IBinder>。普通远程目标指向 BpBinder，它的 handle
+是当前 client 连接内的编号；这两处地址和 handle 都不是远端 Java
+对象的地址。</p>
+<p>最后，AIDL Stub.asInterface
+可能直接返回本地实现，也可能新建一个有协议的 Proxy 持有该
+BinderProxy。对象转换和接口转换要分开看：先有通用的 Binder
+引用，再有业务接口的视角。</p>
+<div class="diagram"
+data-caption="普通Java远程业务：各端Java/JNI/native都在本进程，只有驱动中间跨进程">
+<pre class="mermaid">flowchart TB
+    subgraph CLIENT["调用进程：app"]
+        J["业务Manager / AIDL接口Proxy"] --&gt;|"mRemote"| JP["Java BinderProxy"]
+        JP -.-&gt;|"mNativeData本地地址"| ND["BinderProxyNativeData&lt;br/&gt;mObject = sp IBinder"]
+        ND --&gt; BP["native BpBinder&lt;br/&gt;当前连接handle h"]
+        BP --&gt; IT["本线程IPCThreadState&lt;br/&gt;共用进程ProcessState fd/arena"]
+    end
+    subgraph KERNEL["Binder驱动"]
+        REF["调用连接binder_ref&lt;br/&gt;desc = h"] --&gt; NODE["目标binder_node&lt;br/&gt;拥有者ptr/cookie定位信息"]
+    end
+    subgraph SERVER["服务进程：例如system_server"]
+        ST["接收线程IPCThreadState"] --&gt; NB["JavaBBinder&lt;br/&gt;native BBinder / IBinder"]
+        NB -.-&gt;|"mObject JNI GlobalRef"| JS["同一个Java服务对象&lt;br/&gt;ClipboardImpl extends Stub/Binder"]
+        JS -.-&gt;|"Binder.mObject地址"| H["JavaBBinderHolder"]
+        H -.-&gt;|"mBinder弱缓存"| NB
+    end
+    IT --&gt;|"普通远程事务"| REF
+    NODE --&gt;|"派发到拥有者"| ST
+    NB --&gt;|"JNI execTransact / Stub解码"| JS</pre>
+</div>
+<p>图中这些实体和边各有分工：mNativeData/GlobalRef/Holder
+是<strong>进程内的对象桥</strong>；handle/ref/node
+是<strong>驱动的路由引用</strong>；execTransact/onTransact
+是<strong>调用的派发</strong>。不能拿其中某一个整数或指针替代整个架构。</p>
+<h1 data-number="4" id="主线三服务发现与一次业务调用怎么串起来"><span
+class="header-section-number">4</span>
+主线三：服务发现与一次业务调用怎么串起来</h1>
+<h2 data-number="4.1" id="先看servicemanager的特殊本地native包装"><span
+class="header-section-number">4.1</span>
+先看ServiceManager的特殊本地native包装</h2>
+<p>本版 ServiceManager.getIServiceManager 先取得
+BinderInternal.getContextObject 根引用的 Java 包装，再构造
+ServiceManagerProxy。不过它的 mRemote 主要保留 asBinder
+兼容视角，实际方法都委托给 mServiceManager。</p>
+<p>getNativeServiceManager JNI 经 IServiceManagerFFI
+的特定入口，取本进程的 BackendUnifiedServiceManager。它继承 native
+BnServiceManager/BBinder；javaObjectForIBinder 把这个<strong>本地 native
+对象</strong>包装成 Java BinderProxy，再经
+IServiceManager.Stub.asInterface 变成有协议的 Java Proxy。</p>
+<p>所以这一段 Java IServiceManager.Proxy → BinderProxy.transactNative →
+本地 BBinder/BnServiceManager →
+BackendUnifiedServiceManager，全程在当前进程、当前线程执行：不进
+driver，也不切到 servicemanager。只有 backend 缓存未命中时，才经
+mTheRealServiceManager 的真实远端 proxy 去访问目录。</p>
+<p>native 的 defaultServiceManager 返回 CppBackendShim，它同样委托同一个
+backend；不是 CppBackendShim 自己创建根目录。真实的 handle 0 根引用，由
+backend 初始化中的 ProcessState.getContextObject 引导取得。</p>
+<div class="diagram"
+data-caption="现代ServiceManager发现链：Java到本地native包装与真正目录IPC分别画">
+<pre class="mermaid">flowchart LR
+    subgraph CLIENT["调用进程"]
+        J["Java ServiceManagerProxy"] --&gt; P["Java IServiceManager.Proxy"]
+        P --&gt; JP["Java BinderProxy"]
+        JP --&gt; B["本地native BackendUnifiedServiceManager&lt;br/&gt;BnServiceManager / BBinder"]
+        N["native defaultServiceManager&lt;br/&gt;CppBackendShim"] --&gt; B
+        B --&gt; C["native缓存"]
+        B --&gt; R["mTheRealServiceManager&lt;br/&gt;native Proxy / BpBinder(handle0)"]
+        J -.-&gt; COMP["mRemote：handle0包装&lt;br/&gt;asBinder兼容，不是全部方法主路"]
+    end
+    R --&gt;|"必要时真正跨进程"| K["Binder驱动 / 当前设备context根"]
+    K --&gt; S["servicemanager daemon&lt;br/&gt;Looper polling → 目录对象"]</pre>
+</div>
+<p><strong>BinderProxy 不等于一定远程</strong>——眼前这个实际 client
+包装就是反例。图中的 backend 也不能画到 servicemanager daemon
+的框里。服务发现还可能命中 Java/native
+缓存；拿到业务引用之后就直接调用业务目标，不再经名字目录中转。</p>
+<h2 data-number="4.2" id="普通业务调用以clipboard的java调用为例"><span
+class="header-section-number">4.2</span>
+普通业务调用：以Clipboard的Java调用为例</h2>
+<p>ClipboardManager 持有 Java IClipboard.Proxy，Proxy 又持有
+BinderProxy。调 getPrimaryClip 时，AIDL 代理按协议写好 interface
+token、包名/attribution、用户/device 等字段和 code；BinderProxy
+本身并不认识这些业务字段。</p>
+<p>同一个调用线程接着进入 BinderProxy.transact/transactNative；JNI 从
+Parcel.mNativePtr 取出 native Parcel*，从 BinderProxy.mNativeData 取出
+native data，然后对它的 sp<IBinder> 执行 transact。只有远端
+kernel-Binder 目标才会走 BpBinder → IPCThreadState →
+BINDER_WRITE_READ；如果 native 对象是本地
+BBinder，或者接口已本地匹配，路径会直接短路。</p>
+<h2 data-number="4.3" id="命令流与数据流在驱动派发处会合"><span
+class="header-section-number">4.3</span>
+命令流与数据流在驱动派发处会合</h2>
+<p>IPCThreadState 在 mOut 里写 BC_TRANSACTION 和 binder_transaction_data
+描述，描述里有目标
+handle、code/flags、发送端数据和对象表的地址；<strong>它不是把整个业务
+Parcel 塞进命令流</strong>。</p>
+<p>驱动按 ref 找到 node 和目标连接，在目标的 binder_alloc 里分配
+buffer，复制
+payload、翻译对象/FD，然后排进接收线程/进程的待办。BR_TRANSACTION
+返回的描述指向接收者的 arena，而 cookie/ptr 定位的是拥有者自己的 native
+对象。</p>
+<p>服务线程用 Parcel::ipcSetDataReference 暂时挂接 arena 数据，恢复
+caller 身份，取得目标 BBinder 并调用
+doTransactBinder。到这里，初始化时的
+fd、mmap、线程状态和对象桥才真正一起参与了一次业务调用。驱动不按 Java
+方法名分发，更不能直接解引用调用者随手传来的远端对象地址。</p>
+<h2 data-number="4.4" id="服务线程回到jvm不是自动转主线程"><span
+class="header-section-number">4.4</span>
+服务线程回到JVM：不是自动转主线程</h2>
+<p>BBinder::transact 进入 JavaBBinder::onTransact，JNI 用
+CallBooleanMethod 回调
+Binder.execTransact/execTransactInternal。Parcel.obtain(long) 给 native
+的 request/reply 对象建 Java 包装，但不拥有 native
+Parcel——不是凭空复制出一份独立的 Java 容器。</p>
+<p>还是以 Clipboard 为例：虚调用进入 ClipboardImpl.onTransact，再由
+super 交给生成的 IClipboard.Stub.onTransact，Stub 按 code
+解出业务字段，调用同一个 ClipboardImpl.getPrimaryClip。其他 Java
+服务可以有不同 override，但 AIDL 解码和业务实现同样不是 driver
+认识的东西。</p>
+<p>接收线程能回到 JVM，靠的是 Runtime 的线程挂接环境；它通常是实际的
+Binder 接收线程，而不是 app 主线程。实现如果再 post 到
+Handler，才会多出一层业务调度边界。同步重入场景又可能定向回原等待线程，见后文。</p>
+<h2 data-number="4.5" id="reply怎么回到java调用者"><span
+class="header-section-number">4.5</span> reply怎么回到Java调用者</h2>
+<p>Stub/服务把结果或同步异常头写好，native 的 sendReply 经 BC_REPLY
+沿原事务链回去；client 收到 BR_REPLY，把载荷挂接到 native reply
+Parcel。JNI 返回后，AIDL Proxy 先 readException，再按返回类型构造
+ClipData 这样的 Java 结果。</p>
+<p>错误要分两类：native/driver 的事务状态错误由 JNI
+的错误映射处理；服务写进 reply 的业务异常由 Parcel.readException
+读取。oneway 没有这份业务 reply。包装 native Parcel
+不需要再复制整个载荷，但字段反序列化仍会创建结果对象；不能因此说所有路径都无分配、无复制。</p>
+<div class="diagram"
+data-caption="一次普通Java同步业务：接口编码、JNI传输、服务解码与reply各有负责者">
+<pre class="mermaid">sequenceDiagram
+    participant J as client Manager / AIDL Proxy
+    participant C as client BinderProxy / JNI / libbinder
+    participant K as Binder driver
+    participant N as server IPCThreadState / JavaBBinder
+    participant S as server Binder / AIDL Stub / 实现
+    J-&gt;&gt;J: 按业务协议写token、code、参数
+    J-&gt;&gt;C: BinderProxy.transactNative
+    C-&gt;&gt;K: BpBinder / IPCThreadState&lt;br/&gt;BC_TRANSACTION + 描述
+    K-&gt;&gt;K: ref定位node / 分配目标arena&lt;br/&gt;复制载荷、翻译引用
+    K-&gt;&gt;N: BR_TRANSACTION + arena地址/对象定位
+    N-&gt;&gt;S: BBinder → JavaBBinder JNI&lt;br/&gt;execTransact / Stub.onTransact
+    S-&gt;&gt;S: 解码并调用实现，写结果/异常头
+    S--&gt;&gt;N: native reply Parcel
+    N-&gt;&gt;K: sendReply / BC_REPLY
+    K--&gt;&gt;C: BR_REPLY，client关联reply载荷
+    C--&gt;&gt;J: JNI返回
+    J-&gt;&gt;J: readException / 返回类型解码
+    Note over J,S: 两端Java/JNI/native各在本进程&lt;br/&gt;不自动转UI线程，不由目录中转业务</pre>
+</div>
+<p>纯 native 服务只是把最后的 JavaBBinder/JVM 部分换成
+BnInterface/BBinder 的 native 实现；协议仍要匹配，不是把 Java
+方法地址发给 C++。本地 Java 接口、native 本地 BBinder、远端 BpBinder
+是三条不同路径，不能只因看到 transact 就断定发生了 driver IPC。</p>
+<h1 data-number="5" id="第一性原理拆解地址空间引用和事务"><span
+class="header-section-number">5</span>
+第一性原理拆解：地址空间、引用和事务</h1>
+<h2 data-number="5.1" id="一句话定义与痛点"><span
+class="header-section-number">5.1</span> 一句话定义与痛点</h2>
+<blockquote>
+<p>Binder
+以受内核管理的对象引用定位目标，通过事务传递参数和结果，由接收进程的线程完成调用；它不是共享远程对象。</p>
+</blockquote>
+<p>进程不能直接调用另一个进程的函数地址，也不能交出自己的 Java
+指针供对方使用。只用
+socket，需要另行设计寻址、编码、回复关联、回调、身份和失效检测；共享内存能搬数据，却不独自说明“调用谁、由谁执行、何时完成”。Binder
+将控制面问题组织成引用和事务，但<strong>不替业务设计锁、背压或重连协议</strong>。</p>
+<h2 data-number="5.2" id="五个基本事实"><span
+class="header-section-number">5.2</span> 五个基本事实</h2>
+<ol type="1">
+<li><strong>地址只在自己进程中有效</strong>：跨进程传值要编码，传对象要换成可验证的引用。</li>
+<li><strong>找到名字不等于每次查名字</strong>：首次发现需要目录，得到引用后直接发请求。</li>
+<li><strong>到达不等于完成</strong>：等待结果、只投递通知、获得业务确认是不同语义。</li>
+<li><strong>资源有限</strong>：线程、接收缓冲和业务队列都可能用完，异步不创造无限资源。</li>
+<li><strong>远端会消失</strong>：本地仍有引用不证明远端存活，新连接不能复活旧对象。</li>
+</ol>
+<h2 data-number="5.3" id="从零重建"><span
+class="header-section-number">5.3</span> 从零重建</h2>
+<p>先建可发现的根目录，返回目标凭证；为各进程建立凭证到对象的映射，避免伪造对方地址。再打包操作编号、参数及对象/FD
+引用，由内核翻译并安排接收者。同步请求保存“谁等谁”的事务关联，reply
+回正确线程；通知不等业务
+reply，但仍要释放接收资源。最后补引用寿命、死亡观察及业务恢复状态机。这说明：<strong>线程和失效恢复不是
+IPC 完成后才加的优化</strong>。</p>
+<h1 data-number="6" id="费曼讲解拿到窗口凭证不等于立即办完"><span
+class="header-section-number">6</span>
+费曼讲解：拿到窗口凭证，不等于立即办完</h1>
+<p>查询台相当于 ServiceManager，窗口凭证相当于 Binder
+引用，申请材料相当于
+Parcel，办事员相当于接收线程。拿到凭证后直接找窗口，不必每交一页材料都回查询台。</p>
+<p>“同步办理”是等结果；“oneway
+通知”是提交后不等业务结果，不是材料瞬移。柜台可能忙、材料区可能满，提交也会耗时或失败。同一个窗口按序接通知，不等于整个大厅只有一个办事员；窗口转交后台工人后，后台完成顺序另算。</p>
+<div class="callout warn">
+<p><strong>类比局限：</strong> Binder
+的等待者也能执行回调。服务办理时反过来同步询问调用者，原等待线程可能立即处理询问，再继续等原结果。“调用还没返回”不意味着对象状态不会再次被访问；凭证也不是免检许可，入口仍要授权。</p>
+</div>
+<p>技术上可理解为“对象化 RPC + 可回传引用 + 内核调度”，而非远程
+<code>Handler.post</code>。难点是分开三层：<strong>异步</strong>说明等不等
+reply，<strong>并发</strong>说明谁可同时执行，<strong>完成</strong>说明工作是否真正结束/持久化。本地接口优化还会将
+RPC 变成普通方法调用，连线程和参数复制方式都变了。</p>
+<h1 data-number="7" id="架构设计目录能力事务与执行者"><span
+class="header-section-number">7</span>
+架构设计：目录、能力、事务与执行者</h1>
+<h2 data-number="7.1" id="组成与职责"><span
+class="header-section-number">7.1</span> 组成与职责</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件 / 数据结构</th>
+<th>真实定位与职责</th>
+<th>不要混淆</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java 服务发现</td>
+<td><code>ServiceManager.getService</code>、<code>ServiceManagerProxy.checkService2</code></td>
+<td>隐藏平台 API，不是普通 SDK 服务发现入口</td>
+</tr>
+<tr>
+<td>native client 包装</td>
+<td><code>CppBackendShim::checkService</code>、<code>BackendUnifiedServiceManager::checkService2</code></td>
+<td>包装/缓存不是远端目录进程</td>
+</tr>
+<tr>
+<td>目录与根对象</td>
+<td><code>ServiceManager::addService</code>、<code>ProcessState::getContextObject</code></td>
+<td>服务名用于发现；handle 0 是当前 Binder 域的根引用</td>
+</tr>
+<tr>
+<td>接口与传输对象</td>
+<td><code>BpInterface</code> /
+<code>BnInterface</code>、<code>BpBinder</code> /
+<code>BBinder</code></td>
+<td>Bp/Bn 是接口角色，后者负责通用事务传输/派发</td>
+</tr>
+<tr>
+<td>Parcel 与线程状态</td>
+<td><code>Parcel::flattenBinder</code>、<code>IPCThreadState::transact</code></td>
+<td>除字节还有对象偏移和资源引用</td>
+</tr>
+<tr>
+<td>进程接收入口</td>
+<td><code>ProcessState::startThreadPool</code>、<code>IPCThreadState::executeCommand</code></td>
+<td>池通常进程共享，不是某服务对象独占</td>
+</tr>
+<tr>
+<td>驱动对象与引用</td>
+<td><code>binder_node</code>、<code>binder_ref</code>、<code>binder_ref_data.desc</code></td>
+<td>node 对应拥有者对象，ref 属引用进程，handle 是本地编号</td>
+</tr>
+<tr>
+<td>驱动事务与内存</td>
+<td><code>binder_transaction()</code>、<code>binder_alloc_new_buf()</code></td>
+<td>是 C 自由函数，不虚构 BinderDriver 类</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="结构关系：目录只负责发现，持有引用后直接调用目标">
+<pre class="mermaid">flowchart LR
+  C["接口 Proxy / BpInterface&lt;br/&gt;调用进程"] --&gt; P["BinderProxy / BpBinder&lt;br/&gt;当前进程 handle"]
+  C -. "首次发现 / 重建" .-&gt; U["client 服务管理包装&lt;br/&gt;Java / native + 缓存"]
+  U --&gt; M["ServiceManager&lt;br/&gt;服务名 → Binder 引用"]
+  M -. "返回目标引用" .-&gt; C
+  P --&gt; D["驱动&lt;br/&gt;ref(handle) → node"]
+  D --&gt; T["接收线程&lt;br/&gt;IPCThreadState.executeCommand"]
+  T --&gt; B["BBinder / JavaBBinder&lt;br/&gt;Bn / Stub → 业务实现"]
+  L["本地接口匹配"] -. "当前线程直接调用" .-&gt; B</pre>
+</div>
+<h2 data-number="7.2" id="handlenoderef-与-capability"><span
+class="header-section-number">7.2</span> handle、node、ref 与
+capability</h2>
+<p><code>Parcel::flattenBinder</code> 对本地对象写对象信息，对远端对象写
+handle。驱动 <code>binder_translate_binder()</code>
+将拥有者对象映射为接收进程的 ref；<code>binder_translate_handle()</code>
+将已有 ref
+翻译到接收进程，若接收者正是对象拥有者则还原本地表示。<code>Parcel::unflattenBinder</code>
+恢复对象，或用 <code>ProcessState::getStrongProxyForHandle</code>
+获取代理。</p>
+<p>两个进程中同为 7 的 handle 不必指向同一 node；同一 node
+在不同进程也不必使用相同 handle。<strong>handle 不是全局
+ID，传普通整数不等于传 Binder。</strong> 引用有 capability-like
+意义：给予可验证、可转交的目标访问能力，但不授权全部业务方法。CallerUID、ProcessUID、清身份及
+SELinux 详见 <a
+href="android-permission-security-architecture.html#binder的caller视角">权限与身份架构</a>，这里不重写安全模型。</p>
+<h2 data-number="7.3" id="关键设计取舍"><span
+class="header-section-number">7.3</span> 关键设计取舍</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>替代</th>
+<th>收益</th>
+<th>代价 / 边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>引用寻址</td>
+<td>每次查目录</td>
+<td>目录不转发业务流量，可传回调</td>
+<td>服务替换后旧代理不自动换目标</td>
+</tr>
+<tr>
+<td>同步事务与嵌套调度</td>
+<td>全消息化</td>
+<td>支持返回值和同步回调</td>
+<td>占调用线程，等待中可重入</td>
+</tr>
+<tr>
+<td>同 node oneway 门闩</td>
+<td>通知任意并行</td>
+<td>普通路径不重叠派发同对象异步事务</td>
+<td>队头阻塞，不保证后台任务完成顺序</td>
+</tr>
+<tr>
+<td>进程共享池</td>
+<td>每对象一线程</td>
+<td>降线程成本、按负载增派</td>
+<td>慢服务可占共享资源</td>
+</tr>
+<tr>
+<td>本地接口直调</td>
+<td>同进程强制编码</td>
+<td>免 IPC/复制</td>
+<td>线程、同步、参数别名语义改变</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="8" id="实现流程注册发现同步事务与异步放行"><span
+class="header-section-number">8</span>
+实现流程：注册发现、同步事务与异步放行</h1>
+<h2 data-number="8.1" id="流程一发布并发现目标引用"><span
+class="header-section-number">8.1</span> 流程一：发布并发现目标引用</h2>
+<div class="diagram"
+data-caption="注册与发现：Android 16 的 client 包装不能省略成旧版固定链">
+<pre class="mermaid">sequenceDiagram
+  participant S as 服务拥有者
+  participant W as client 服务管理包装
+  participant D as Binder 驱动
+  participant M as ServiceManager
+  participant C as 使用者
+  S-&gt;&gt;W: addService(name, binder)
+  W-&gt;&gt;D: 根对象注册事务&lt;br/&gt;翻译 binder → ref
+  D-&gt;&gt;M: ServiceManager.addService
+  M-&gt;&gt;M: 检查、登记与死亡观察
+  M--&gt;&gt;S: 注册结果
+  C-&gt;&gt;W: getService / checkService2&lt;br/&gt;考虑 client 缓存
+  W-&gt;&gt;M: 未命中时经驱动查真实目录
+  M--&gt;&gt;C: 经驱动返回目标引用&lt;br/&gt;翻译为 C 的 handle / proxy
+  Note over C,S: 后续业务直接调用 S，不经 M 中转</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>真实符号</th>
+<th>实际动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1 发布</td>
+<td><code>ClipboardService.onStart</code> →
+<code>SystemService.publishBinderService</code> →
+<code>ServiceManager.addService</code></td>
+<td>实现留在服务进程，交给目录的是引用</td>
+</tr>
+<tr>
+<td>R2 Java 包装</td>
+<td><code>ServiceManager.getIServiceManager</code>、<code>ServiceManagerProxy.getNativeServiceManager</code></td>
+<td>JNI 暴露 client 的 native
+<code>BackendUnifiedServiceManager</code>，并非所有 Java 查找都直接发
+handle 0 事务</td>
+</tr>
+<tr>
+<td>R3 native 根</td>
+<td><code>defaultServiceManager()</code>、<code>getBackendUnifiedServiceManager()</code>、<code>ProcessState::getContextObject</code></td>
+<td>native API 经 <code>CppBackendShim</code>；内核真实目录来自 handle
+0</td>
+</tr>
+<tr>
+<td>R4 登记</td>
+<td><code>BackendUnifiedServiceManager::addService</code> →
+<code>ServiceManager::addService</code></td>
+<td>转交真实目录，检查并保存 <code>mNameToService</code>，观察远端
+Binder 死亡</td>
+</tr>
+<tr>
+<td>R5 Java 查询</td>
+<td><code>ServiceManager.rawGetService</code> →
+<code>ServiceManagerProxy.getService2</code> →
+<code>checkService2</code></td>
+<td>本版本 Java getService2 转为
+checkService2，提取服务元数据中的引用</td>
+</tr>
+<tr>
+<td>R6 目录查询</td>
+<td><code>BackendUnifiedServiceManager::checkService2</code> →
+<code>ServiceManager::checkService2</code> → <code>tryGetService</code>
+/ <code>tryGetBinder</code></td>
+<td>缓存或名称表取引用并检查 find；accessor 分支另行处理</td>
+</tr>
+<tr>
+<td>R7 引用抵达</td>
+<td><code>binder_translate_handle()</code>、<code>Parcel::unflattenBinder</code>、<code>ProcessState::getStrongProxyForHandle</code></td>
+<td>翻译到调用者，构造/复用代理</td>
+</tr>
+</tbody>
+</table>
+<p>R5
+原文（<code>frameworks/base/core/java/android/os/ServiceManagerNative.java</code>）。</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">Service</span> <span class="fu">getService2</span><span class="op">(</span><span class="bu">String</span> name<span class="op">)</span> <span class="kw">throws</span> <span class="bu">RemoteException</span> <span class="op">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Same as checkService (old versions of servicemanager had both methods).</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">checkService2</span><span class="op">(</span>name<span class="op">);</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>查找 API <strong>不全是无限等待</strong>：Java 的 getService
+可以直接返回缓存；native 的 <code>CppBackendShim::getService</code> 有
+check/retry 路径；<code>waitForService</code>
+则是另一种契约。不能套用旧版“getService
+固定等启动”的链路。失败也不只有“进程未启动”一种来源——find
+授权、隔离限制、尚未登记都可能。</p>
+<h2 data-number="8.2" id="流程二同步调用服务派发与-reply"><span
+class="header-section-number">8.2</span> 流程二：同步调用、服务派发与
+reply</h2>
+<div class="diagram"
+data-caption="同步事务：等待 reply 的线程也能执行嵌套同步回调">
+<pre class="mermaid">sequenceDiagram
+  participant C as 调用线程 / Proxy
+  participant I as 调用方 IPCThreadState
+  participant D as Binder 驱动
+  participant T as 接收线程
+  participant S as BBinder / Java Stub
+  C-&gt;&gt;I: Parcel → transact(handle, code)
+  I-&gt;&gt;D: BC_TRANSACTION&lt;br/&gt;talkWithDriver / BINDER_WRITE_READ
+  D-&gt;&gt;D: binder_transaction&lt;br/&gt;关联同步事务并调度
+  D-&gt;&gt;T: BR_TRANSACTION
+  T-&gt;&gt;S: executeCommand → doTransactBinder&lt;br/&gt;BBinder.transact → onTransact
+  opt 当前链路发起同步回调
+    S-&gt;&gt;D: 新同步事务
+    D-&gt;&gt;I: 沿 transaction_stack&lt;br/&gt;可路由回原等待线程
+    I-&gt;&gt;C: waitForResponse 执行入站命令
+    C--&gt;&gt;S: 回调 reply
+  end
+  S--&gt;&gt;T: 结果 / 可编码异常
+  T-&gt;&gt;D: sendReply / BC_REPLY
+  D--&gt;&gt;I: BR_REPLY → 原调用线程
+  I--&gt;&gt;C: 解码，原 transact 返回</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1 编码</td>
+<td><code>GenerateProxyMethod()</code>；<code>BpMemoryHeap::assertReallyMapped</code></td>
+<td>Java 生成 Parcel/transact/readException；真实 native proxy 写 token
+后发 HEAP_ID</td>
+</tr>
+<tr>
+<td>S2 进入 native</td>
+<td><code>BinderProxy.transact</code> / <code>transactNative</code> →
+<code>android_os_BinderProxy_transact()</code> →
+<code>BpBinder::transact</code></td>
+<td>JNI 取 Parcel/Binder，内核远程目标进入线程级状态</td>
+</tr>
+<tr>
+<td>S3 写读</td>
+<td><code>IPCThreadState::transact</code> →
+<code>writeTransactionData</code> → <code>waitForResponse</code> →
+<code>talkWithDriver</code></td>
+<td>传事务描述和对象偏移；同步即使没有 reply 容器也仍等待回复</td>
+</tr>
+<tr>
+<td>S4 驱动</td>
+<td><code>binder_ioctl_write_read()</code> →
+<code>binder_thread_write()</code> → <code>binder_transaction()</code> /
+<code>binder_proc_transaction()</code></td>
+<td>实际 UAPI 入口，翻译引用、分配接收空间、排队唤醒</td>
+</tr>
+<tr>
+<td>S5 接收</td>
+<td><code>IPCThreadState::joinThreadPool</code> →
+<code>getAndExecuteCommand</code> → <code>executeCommand</code> →
+<code>doTransactBinder</code></td>
+<td>BR_TRANSACTION 恢复目标并调用 BBinder；polling 入口复用命令派发</td>
+</tr>
+<tr>
+<td>S6 业务</td>
+<td><code>BBinder::transact</code> →
+<code>JavaBBinder::onTransact</code> → <code>Binder.execTransact</code>
+/ <code>execTransactInternal</code> → <code>onTransact</code></td>
+<td>回 JVM 后 Stub 派发；native 示例直接到
+<code>BnMemoryHeap::onTransact</code></td>
+</tr>
+<tr>
+<td>S7 回复</td>
+<td><code>IPCThreadState::sendReply</code> →
+<code>binder_transaction()</code> →
+<code>IPCThreadState::waitForResponse</code></td>
+<td>BC_REPLY 按事务栈回原线程，BR_REPLY 挂接回复 Parcel，再解码</td>
+</tr>
+</tbody>
+</table>
+<p>S3
+原文（<code>frameworks/native/libs/binder/IPCThreadState.cpp</code>）。</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#if defined(BINDER_WITH_KERNEL_IPC)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>ioctl<span class="op">(</span>mProcess<span class="op">-&gt;</span>mDriverFD<span class="op">,</span> BINDER_WRITE_READ<span class="op">,</span> <span class="op">&amp;</span>bwr<span class="op">)</span> <span class="op">&gt;=</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>            err <span class="op">=</span> NO_ERROR<span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>            err <span class="op">=</span> <span class="op">-</span>errno<span class="op">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        err <span class="op">=</span> INVALID_OPERATION<span class="op">;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span></code></pre></div>
+<p>真实符号是 <code>talkWithDriver</code>，不能造出
+<code>IPCThreadState::writeRead</code>。<code>binder_write_read</code>
+交换的是命令流，事务描述再指出参数和对象表的位置。请求占服务端接收
+arena，回复也占调用端接收空间，不是无限大小的“指针零拷贝”。</p>
+<p><strong>传输成功不等于业务成功。</strong>
+<code>Binder.execTransactInternal</code> 可以把同步异常写进
+<code>reply.writeException</code>，生成的 Proxy 用
+<code>readException</code> 读出；但并非所有异常都能原样传回，oneway
+更没有业务回复。已有 AIDL 文档曾把 JNI
+未捕获异常的日志推广成“服务端异常一律不跨进程”，应按上面的实际分支校准。</p>
+<h2 data-number="8.3" id="流程三oneway-提交同-node-排队和放行"><span
+class="header-section-number">8.3</span> 流程三：oneway 提交、同 node
+排队和放行</h2>
+<div class="diagram"
+data-caption="oneway 普通路径：同 node 放行边界是事务 buffer 释放">
+<pre class="mermaid">sequenceDiagram
+  participant C as 调用线程
+  participant D as Binder 驱动
+  participant N as node / async_todo
+  participant T as 接收线程
+  participant Q as 业务队列
+  C-&gt;&gt;D: A：TF_ONE_WAY
+  D-&gt;&gt;N: 置 has_async_transaction&lt;br/&gt;A 可派发
+  D--&gt;&gt;C: 提交完成，不是业务确认
+  C-&gt;&gt;D: B：同 node oneway
+  D-&gt;&gt;N: B 排入 async_todo 尾部
+  D-&gt;&gt;T: BR_TRANSACTION：A
+  T-&gt;&gt;Q: 可选 post / enqueue
+  T-&gt;&gt;T: onTransact 返回&lt;br/&gt;释放 native 入站 Parcel
+  T-&gt;&gt;D: BC_FREE_BUFFER
+  D-&gt;&gt;N: binder_free_buf 取队头 B
+  D-&gt;&gt;T: B 可派发，不固定同一线程
+  Note over T,Q: A 的后台工作可能仍未完成</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>真实符号</th>
+<th>保证 / 边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1 不等业务 reply</td>
+<td><code>IPCThreadState::transact</code>、<code>waitForResponse</code></td>
+<td>oneway 等
+<code>waitForResponse(nullptr, nullptr)</code>，普通完成命令结束等待</td>
+</tr>
+<tr>
+<td>O2 门闩</td>
+<td><code>binder_proc_transaction()</code></td>
+<td>已有异步事务则置 pending_async，后续放该 node 的 async_todo</td>
+</tr>
+<tr>
+<td>O3 普通 FIFO</td>
+<td><code>binder_enqueue_work_ilocked()</code>、<code>binder_dequeue_work_head_ilocked()</code></td>
+<td>尾部入队、头部出队；跨客户端墙钟不决定谁先入队</td>
+</tr>
+<tr>
+<td>O4 推进</td>
+<td><code>IPCThreadState::freeBuffer</code> →
+<code>binder_thread_write()</code> → <code>binder_free_buf()</code></td>
+<td>BC_FREE_BUFFER 释放当前
+buffer，下一条转进程待办；空队列才清门闩</td>
+</tr>
+</tbody>
+</table>
+<p>O2 原文（<code>drivers/android/binder.c</code>）。</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>oneway<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>        BUG_ON<span class="op">(</span>thread<span class="op">);</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>node<span class="op">-&gt;</span>has_async_transaction<span class="op">)</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>            pending_async <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>            node<span class="op">-&gt;</span>has_async_transaction <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p><strong>串行条件是：远程、同 node、普通异步路径，接收方正常持有入站
+buffer
+直到派发返回，然后释放并刷出命令。</strong>不同对象可以并行；同一对象的同步请求不受这个异步门闩统一串行；各条
+oneway
+也不固定落在同一条池线程。同一发送线程连续提交通常保序，多线程/多进程之间的相对顺序则取决于驱动实际入队的先后。</p>
+<p>入口转交给 Handler/Executor 之后，Binder 就不保证后台完成顺序了。Java
+回收 Parcel 包装、native 入站 Parcel
+最终归还驱动空间，这也是两个不同的层次。此外已核驱动还有冻结 +
+<code>TF_UPDATE_TXN</code> 替换和厂商
+hook，上图并不代表所有扩展路径都无条件 FIFO。</p>
+<div class="callout danger">
+<p><strong>oneway 只取消业务 reply 等待，不取消竞争。</strong>
+编码、ioctl、引用/FD
+翻译、分配、调度仍耗资源；提交可能耗时或失败，接收可能积压。返回不证明执行/持久化，也不保证永不丢失。需要确认就定义
+requestId 与业务确认/查询协议。</p>
+</div>
+<h1 data-number="9" id="生命周期线程与性能"><span
+class="header-section-number">9</span> 生命周期、线程与性能</h1>
+<h2 data-number="9.1" id="本地接口是另一条执行路径"><span
+class="header-section-number">9.1</span> 本地接口是另一条执行路径</h2>
+<p>Java 的 <code>Binder.attachInterface</code> /
+<code>queryLocalInterface</code> 与生成器的
+<code>StubClass::MakeAsInterface</code> 配合：descriptor
+和类型匹配时，asInterface 返回的是本地实现；native
+的接口宏也一样先查本地。这时方法在<strong>当前调用线程</strong>执行，不经
+Parcel、不经驱动；声明 oneway
+也不会让本地方法变异步。参数还可能直接共享对象引用，不再有序列化隔离。</p>
+<p>直接对本地 <code>Binder.transact</code> /
+<code>BBinder::transact</code> 调用也在当前线程执行
+onTransact，不自动入池。必须测试同进程与跨进程两种部署，不能以“使用
+AIDL”证明发生了 IPC。</p>
+<h2 data-number="9.2" id="线程池启动大小与饱和"><span
+class="header-section-number">9.2</span> 线程池启动、大小与饱和</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>问题</th>
+<th>已核符号与行为</th>
+<th>工程含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开始接收</td>
+<td><code>AppRuntime::onZygoteInit</code> →
+<code>ProcessState::startThreadPool</code></td>
+<td>普通 Java 进程不由每个 Service 再建池；native 自行准备入口</td>
+</tr>
+<tr>
+<td>默认 15</td>
+<td><code>DEFAULT_MAX_BINDER_THREADS</code>；<code>setThreadPoolMaxThreadCount</code>
+下发 BINDER_SET_MAX_THREADS</td>
+<td>驱动请求增派配置，不是进程总共恰好 15 条</td>
+</tr>
+<tr>
+<td>额外参与者</td>
+<td>startThreadPool
+主动起初始线程；<code>IPCThreadState::joinThreadPool</code>
+加入当前线程</td>
+<td>初始、驱动增派、显式加入分开计算，参看
+<code>getThreadPoolMaxTotalThreadCount</code></td>
+</tr>
+<tr>
+<td>按需增派</td>
+<td><code>binder_thread_read()</code> 发
+BR_SPAWN_LOOPER，<code>executeCommand</code> 调
+<code>ProcessState::spawnPooledThread</code></td>
+<td>普通条件含等待者、请求数和上限，不是每次调用起线程</td>
+</tr>
+<tr>
+<td>配置时机</td>
+<td><code>ProcessState::setThreadPoolMaxThreadCount</code>
+禁止启动后下调</td>
+<td>启动前定配置；普通 SDK 无公开进程池调优 API</td>
+</tr>
+<tr>
+<td>配 0 的特例</td>
+<td><code>BinderCallback::setupTo</code> / <code>handleEvent</code> 使用
+setupPolling / handlePolledCommands</td>
+<td>ServiceManager 用 Looper polling，且限制自身发起同步调用；不代表所有
+max=0 服务都可这样工作</td>
+</tr>
+</tbody>
+</table>
+<p>碰到饱和，先问线程到底在做什么：CPU、I/O、等锁，还是同步等下游。无关联的请求可能排队，而当前事务链的回调仍可能定向给等待线程；这不保证任意满池请求都能执行。单
+node 的 oneway
+门闩也不能靠加池线程突破。慢工作可以迁到<strong>有容量/拒绝策略</strong>的业务队列，避免只是把
+Binder 堵塞换成 Executor 的无界内存积压。</p>
+<h2 data-number="9.3" id="嵌套同步回调重入与锁顺序"><span
+class="header-section-number">9.3</span> 嵌套同步回调、重入与锁顺序</h2>
+<p><code>binder_transaction()</code> 在非 oneway 且存在事务栈时，会沿
+<code>from_parent</code>
+找到目标进程的原调用线程，满足条件就能定向回调。<code>IPCThreadState::waitForResponse</code>
+不只接受 reply，它的 default
+分支还会执行其他命令。原文（<code>frameworks/native/libs/binder/IPCThreadState.cpp</code>）：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>        <span class="cf">default</span><span class="op">:</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>            err <span class="op">=</span> executeCommand<span class="op">(</span>cmd<span class="op">);</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>err <span class="op">!=</span> NO_ERROR<span class="op">)</span> <span class="cf">goto</span> finish<span class="op">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>            <span class="cf">break</span><span class="op">;</span></span></code></pre></div>
+<p>三类风险：一是不可重入锁跨同步
+IPC——回调回到同一条线程再取锁，就自锁了；二是 Java monitor
+虽可重入，回调仍可能观察到未提交的中间状态；三是回调换了线程，或者 A 持
+LA 调 B、B 持 LB 调
+A，可能跨进程成环。嵌套路由既不替业务证明锁安全，也不保证所有回调都回原线程。</p>
+<p><strong>首选规则是：业务锁内不做外部
+IPC。</strong>锁内先取快照/generation，解锁后再调用，回锁核对代次再提交；callback
+列表也要先复制、再出锁执行。确实需要多锁时，定义一致的加锁顺序，不能跟着调用方向临时反转。改
+oneway 只是移除了等 reply 这条边，本地直调、抢锁和满队列仍可能停滞。</p>
+<h2 data-number="9.4" id="死亡通知与重连状态机"><span
+class="header-section-number">9.4</span> 死亡通知与重连状态机</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段</th>
+<th>真实符号</th>
+<th>已核行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>注册观察</td>
+<td><code>BinderProxy.linkToDeath</code>、<code>BpBinder::linkToDeath</code>、<code>IPCThreadState::requestDeathNotification</code></td>
+<td>目标已死可注册失败；native 无接收线程会警告</td>
+</tr>
+<tr>
+<td>内核死亡</td>
+<td><code>binder_deferred_release()</code>、<code>binder_node_release()</code>、<code>binder_thread_read()</code></td>
+<td>对注册观察的 ref 排死亡工作，返回 BR_DEAD_BINDER</td>
+</tr>
+<tr>
+<td>通知用户态</td>
+<td><code>IPCThreadState::executeCommand</code> →
+<code>BpBinder::sendObituary</code></td>
+<td>标代理死亡，内部锁外通知 recipients，发送 BC_DEAD_BINDER_DONE</td>
+</tr>
+<tr>
+<td>清理使用者</td>
+<td><code>ServiceManager::binderDied</code>、<code>RemoteCallbackList.Interface.binderDied</code></td>
+<td>删除旧目录/死回调，不自动重建会话</td>
+</tr>
+<tr>
+<td>SDK 桥接</td>
+<td><code>LoadedApk.ServiceDispatcher.doDeath</code> /
+<code>doConnected</code> → <code>ServiceConnection</code></td>
+<td>核当前实例并派发；disconnect 与 binding died 不同</td>
+</tr>
+</tbody>
+</table>
+<p><code>BpBinder::transact</code>
+的原注释写着：<code>Once a binder has died, it will never come back to life.</code>——同名服务重启了，也要重新获得引用。死亡事件、调用失败和连接回调可能互相竞争：统一按“当前
+generation 失效”处理，忽略旧代次的迟到事件。死亡回调由处理 Binder
+命令的线程执行，不能默认是 UI
+线程；回调里只做轻量的失效/投递，不要持业务锁同步重连。</p>
+<p>建议的状态机是：<strong>连接 → 注册观察 → 可用 → 失效归一化 →
+单飞/退避重连 → 新 Binder 注册观察 →
+恢复回调与会话</strong>。注意这是业务侧的设计，不是 Binder
+自动完成的链。<code>isBinderAlive</code> / <code>pingBinder</code>
+消除不了“下一次调用前死亡”的竞态；没收到 reply
+也不能证明服务没执行，非幂等重试必须靠
+requestId/确认协议，避免重复提交。</p>
+<h2 data-number="9.5" id="引用fd-与-parcel-尺寸"><span
+class="header-section-number">9.5</span> 引用、FD 与 Parcel 尺寸</h2>
+<p>强/弱引用和驱动 ref
+管理的是对象寿命，不保证宿主进程永不被杀。代理、缓存、回调、死亡观察和
+pending 表都可能延长资源寿命；停止使用时要解除观察/注册并丢掉引用。Java
+本地的 <code>Binder.linkToDeath</code> 是
+no-op，观察不了同进程对象的销毁；RemoteCallbackList
+的死亡清理不取消业务任务、也不自动重注册。</p>
+<p>FD 传递不是复制一个整数那么简单。<code>binder_translate_fd()</code>
+会检查接收能力、源 FD 和转交权限，<code>binder_apply_fd_fixups()</code>
+在目标端分配并
+fd_install；两端的编号可以不同。<code>Parcel::closeFileDescriptors</code>
+接管内核收到的 FD；真实的 <code>BpMemoryHeap::assertReallyMapped</code>
+要在回复 Parcel 之外继续使用 FD 时先 dup。SDK 按
+<code>ParcelFileDescriptor</code>/Parcelable
+的所有权契约关闭，不能缓存短寿命 Parcel 借来的 FD。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>成本 / 失败面</th>
+<th>已核依据</th>
+<th>重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>进程级接收 arena</td>
+<td>ProcessState 的 BINDER_VM_SIZE 约 1 MiB
+减两页；<code>binder_alloc_new_buf()</code></td>
+<td>不是每事务独占完整 1 MiB，也非所有后端/设备固定承诺</td>
+</tr>
+<tr>
+<td>不只 dataSize</td>
+<td><code>sanitized_size()</code> 对 data、offsets、extra buffers
+对齐并查溢出</td>
+<td>对象表、附加空间、并发在途与碎片影响分配</td>
+</tr>
+<tr>
+<td>异步另有预算</td>
+<td><code>binder_alloc_new_buf_locked()</code> 查 free_async_space /
+合适空闲块</td>
+<td>小 oneway 积压也可耗尽资源</td>
+</tr>
+<tr>
+<td>FAILED_TRANSACTION 非单因</td>
+<td><code>binder_transaction()</code>
+分配/翻译失败，<code>waitForResponse</code> 的 BR_FAILED_REPLY /
+BR_FROZEN_REPLY</td>
+<td>空间、格式、FD、进程状态都要查</td>
+</tr>
+<tr>
+<td>Java 名称有启发式</td>
+<td><code>signalExceptionForError()</code> 根据 parcelSize &gt; 200*1024
+等选异常</td>
+<td>200 KiB 不是驱动硬上限；小 Parcel 的 DeadObjectException
+不独自证明死亡</td>
+</tr>
+</tbody>
+</table>
+<p>大数据优先走“小控制事务 +
+FD/共享内存/流”，另外定义好容量、所有权和同步。拆成大量 oneway
+反而可能造成长期积压。[推断] 同 node
+普通串行入口的吞吐受平均入口占用时间限制；进程吞吐又受线程、锁/I/O
+限制。统计时应看排队、入口、下游等待、payload 和 pending，而不只看业务
+CPU 时间。</p>
+<h1 data-number="10" id="应用与适用场景平台-api-与-sdk-分开"><span
+class="header-section-number">10</span> 应用与适用场景：平台 API 与 SDK
+分开</h1>
+<h2 data-number="10.1" id="api-速查"><span
+class="header-section-number">10.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API / 符号</th>
+<th>用途</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IBinder.transact</code>、<code>Parcel.obtain</code> /
+<code>recycle</code></td>
+<td>事务与编码</td>
+<td>SDK 可用但必须已有协议；通常用生成接口，不猜系统 code</td>
+</tr>
+<tr>
+<td><code>IBinder.FLAG_ONEWAY</code></td>
+<td>不要求业务 reply</td>
+<td>本地调用不能据此推断切线程</td>
+</tr>
+<tr>
+<td><code>IBinder.linkToDeath</code> / <code>unlinkToDeath</code></td>
+<td>观察/解除远端死亡</td>
+<td>处理注册、发布和调用竞态，不假定回调线程</td>
+</tr>
+<tr>
+<td><code>Context.bindService</code> /
+<code>unbindService</code>、<code>ServiceConnection</code></td>
+<td>SDK 组件连接</td>
+<td>非系统服务目录，明确组件/权限并释放绑定</td>
+</tr>
+<tr>
+<td><code>RemoteCallbackList.register</code> / <code>unregister</code> /
+<code>kill</code></td>
+<td>回调与死亡清理</td>
+<td>检查返回与生命周期；新冻结策略不展开</td>
+</tr>
+<tr>
+<td><code>ServiceManager.getService</code> /
+<code>addService</code></td>
+<td>系统服务发现/注册</td>
+<td>隐藏平台 API，应用用 Context manager 或绑定</td>
+</tr>
+<tr>
+<td><code>defaultServiceManager()</code>、<code>ProcessState::startThreadPool</code>
+/ <code>setThreadPoolMaxThreadCount</code></td>
+<td>native 服务与接收配置</td>
+<td>平台 libbinder，不是普通 NDK 公共 API</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="10.2" id="示例一平台-native-最小接收入口"><span
+class="header-section-number">10.2</span> 示例一：平台 native
+最小接收入口</h2>
+<p>完整最小 main，使用 BBinder 内置事务，不伪造业务
+AIDL。仅适用于<strong>平台构建环境</strong>，服务名仍须策略/启动配置；不是普通
+APK/NDK 示例，本次未编译运行。</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;binder/Binder.h&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;binder/IPCThreadState.h&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;binder/IServiceManager.h&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;binder/ProcessState.h&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;utils/String16.h&gt;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> android<span class="op">;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> ps <span class="op">=</span> ProcessState<span class="op">::</span>self<span class="op">();</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>ps<span class="op">-&gt;</span>setThreadPoolMaxThreadCount<span class="op">(</span><span class="dv">4</span><span class="op">)</span> <span class="op">!=</span> OK<span class="op">)</span> <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    ps<span class="op">-&gt;</span>startThreadPool<span class="op">();</span> <span class="co">// 先准备接收入口</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> endpoint <span class="op">=</span> sp<span class="op">&lt;</span>BBinder<span class="op">&gt;::</span>make<span class="op">();</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> sm <span class="op">=</span> defaultServiceManager<span class="op">();</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>sm<span class="op">-&gt;</span>addService<span class="op">(</span>String16<span class="op">(</span><span class="st">&quot;com.example.binder.ping&quot;</span><span class="op">),</span> endpoint<span class="op">)</span> <span class="op">!=</span> OK<span class="op">)</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    IPCThreadState<span class="op">::</span>self<span class="op">()-&gt;</span>joinThreadPool<span class="op">();</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>4 是驱动的增派配置，初始线程和 main
+显式加入另计，不代表总共四条。实际业务要采用生成的
+Bn、入口授权和耗时预算；线程数由测量决定，不要照抄常数。</p>
+<h2 data-number="10.3" id="示例二普通-sdk-绑定与失效生命周期"><span
+class="header-section-number">10.3</span> 示例二：普通 SDK
+绑定与失效生命周期</h2>
+<p>已有工程常规导入
+<code>android.content.*</code>、<code>android.os.IBinder</code>，Intent
+明确目标组件。辅助类只管理连接，不调用隐藏 API。默认 start/stop
+与连接回调同在主线程，工作线程可取 endpoint 快照。</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="kw">class</span> BoundEndpoint <span class="kw">implements</span> ServiceConnection <span class="op">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> <span class="bu">Context</span> context<span class="op">;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> Intent intent<span class="op">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">volatile</span> IBinder endpoint<span class="op">;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">boolean</span> releaseNeeded<span class="op">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">BoundEndpoint</span><span class="op">(</span><span class="bu">Context</span> c<span class="op">,</span> Intent i<span class="op">)</span> <span class="op">{</span> context <span class="op">=</span> c<span class="op">.</span><span class="fu">getApplicationContext</span><span class="op">();</span> intent <span class="op">=</span> i<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">start</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>releaseNeeded<span class="op">)</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        releaseNeeded <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(!</span>context<span class="op">.</span><span class="fu">bindService</span><span class="op">(</span>intent<span class="op">,</span> <span class="kw">this</span><span class="op">,</span> <span class="bu">Context</span><span class="op">.</span><span class="fu">BIND_AUTO_CREATE</span><span class="op">))</span> <span class="fu">stop</span><span class="op">();</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">SecurityException</span> denied<span class="op">)</span> <span class="op">{</span> <span class="fu">stop</span><span class="op">();</span> <span class="cf">throw</span> denied<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">stop</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>releaseNeeded<span class="op">)</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>        releaseNeeded <span class="op">=</span> <span class="kw">false</span><span class="op">;</span> endpoint <span class="op">=</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span> context<span class="op">.</span><span class="fu">unbindService</span><span class="op">(</span><span class="kw">this</span><span class="op">);</span> <span class="op">}</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">catch</span> <span class="op">(</span><span class="bu">IllegalArgumentException</span> alreadyReleased<span class="op">)</span> <span class="op">{</span> <span class="op">}</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onServiceConnected</span><span class="op">(</span>ComponentName n<span class="op">,</span> IBinder b<span class="op">)</span> <span class="op">{</span> endpoint <span class="op">=</span> b<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onServiceDisconnected</span><span class="op">(</span>ComponentName n<span class="op">)</span> <span class="op">{</span> endpoint <span class="op">=</span> <span class="kw">null</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onBindingDied</span><span class="op">(</span>ComponentName n<span class="op">)</span> <span class="op">{</span> <span class="fu">stop</span><span class="op">();</span> <span class="fu">start</span><span class="op">();</span> <span class="op">}</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onNullBinding</span><span class="op">(</span>ComponentName n<span class="op">)</span> <span class="op">{</span> <span class="fu">stop</span><span class="op">();</span> <span class="op">}</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>releaseNeeded 记录的是“连接清理责任”，不是 bindService
+的成功返回值；返回 false 或抛 SecurityException 的路径同样会调用 stop
+去释放已登记的 dispatcher，stop
+先清状态、再处理已释放的情况。不能因为“没有绑定成功”就推断没有连接需要清理。</p>
+<p>disconnect 不撤销现有绑定：服务再次运行时还会收到
+connected，所以不要重复 bind；binding died 必须 unbind/rebind，null
+binding 也要释放。本例的即时重绑只是示范几种 API
+的区别，生产版要加退避、退出条件、generation 和恢复；如果用自定义
+Executor 派发，状态操作要收敛到同一个队列。endpoint 非 null
+仍不证明服务存活，业务调用必须处理远程失败。</p>
+<h2 data-number="10.4" id="真实使用者替代与坑"><span
+class="header-section-number">10.4</span> 真实使用者、替代与坑</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>真实使用者</th>
+<th>对应机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系统服务</td>
+<td><code>ClipboardService.onStart</code>、<code>ClipboardManager</code>
+构造</td>
+<td>发布/发现与业务调用分离</td>
+</tr>
+<tr>
+<td>回调转 Looper</td>
+<td><code>ClipboardManager.mPrimaryClipChangedServiceListener</code> 的
+<code>dispatchPrimaryClipChanged</code></td>
+<td>mHandler.post；Binder 返回不等于工作完成</td>
+</tr>
+<tr>
+<td>多进程回调</td>
+<td><code>ClipboardService</code>、<code>RemoteCallbackList.Interface.binderDied</code></td>
+<td>死亡清理不等于会话恢复</td>
+</tr>
+<tr>
+<td>控制面传 FD</td>
+<td><code>BpMemoryHeap::assertReallyMapped</code>、<code>BnMemoryHeap::onTransact</code></td>
+<td>同步事务、FD dup/close</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>不适用场景</th>
+<th>替代</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同进程 UI 调度</td>
+<td>Handler / Executor</td>
+<td>Binder 不提供延时或 UI 亲和，本地可直接执行</td>
+</tr>
+<tr>
+<td>连续大数据</td>
+<td>FD + 共享内存/流</td>
+<td>arena 有限，细拆通知也会积压</td>
+</tr>
+<tr>
+<td>持久可靠任务</td>
+<td>持久队列/任务调度 + 确认重试</td>
+<td>oneway 不保证业务确认或 exactly-once</td>
+</tr>
+<tr>
+<td>多对象全局顺序</td>
+<td>单业务队列 + 序号/generation</td>
+<td>门闩不覆盖多对象、同步和后台任务</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>回溯检查</th>
+<th>修正方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>oneway 仍卡</td>
+<td>O1–O4：编码、提交、队头、async budget</td>
+<td>减 payload、合并状态、限制 pending</td>
+</tr>
+<tr>
+<td>池有线程但不动</td>
+<td>node 门闩、锁、下游同步等待</td>
+<td>画等待图，不先加线程</td>
+</tr>
+<tr>
+<td>死锁/状态倒退</td>
+<td>waitForResponse 重入、本地直调</td>
+<td>锁外 IPC，快照与代次核验</td>
+</tr>
+<tr>
+<td>重启后仍失败</td>
+<td>已死 BpBinder、旧缓存/会话</td>
+<td>重新发现，再恢复回调与会话</td>
+</tr>
+<tr>
+<td>小 Parcel 失败</td>
+<td>接收空间、FD、映射启发式、冻结</td>
+<td>两端证据同查，不凭异常名定因</td>
+</tr>
+<tr>
+<td>本地与远程表现不同</td>
+<td>直调/派发、参数别名、业务队列</td>
+<td>测两种部署，明确线程/顺序/完成契约</td>
+</tr>
+</tbody>
+</table>
+<p>排查时的最小证据集：调用线程/目标引用/flags、服务入口是否退出、下游
+IPC/锁、死亡时间、payload/FD/pending。没有驱动/trace
+证据，就不能把“无业务日志”断言成驱动未派发；没有 reply
+也不能断言业务未执行。授权拒绝与资源/并发失败要分层排查。</p>
+<h1 data-number="11" id="苏格拉底提问先答再展开"><span
+class="header-section-number">11</span> 苏格拉底提问：先答，再展开</h1>
+<p><strong>Q1 [概念澄清 / L1]：服务名、handle、node 各做什么？两个进程的
+handle 7 能直接比较吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>名字用于发现，handle 是引用进程的 ref 编号，node
+对应拥有者对象。<code>binder_translate_handle()</code>
+翻译引用；整数相等不证明目标相同，传整数也不等于传 Binder。</p>
+</details>
+<p><strong>Q2 [假设探查 / L2]：声明 oneway
+就保证本地快速返回、后台并行吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不。本地 asInterface 命中是当前线程直调；远程仅不等业务
+reply，仍占资源。同 node 普通异步入口受门闩约束，后台任务完成另算。</p>
+</details>
+<p><strong>Q3 [因果追问 / L3]：去掉第一条 oneway 的入站 buffer
+释放，会怎样？加线程能救吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p><code>binder_proc_transaction()</code> 门闩让后续排入
+async_todo，推进依赖 BC_FREE_BUFFER 触发
+<code>binder_free_buf()</code>。不释放会阻断普通下一条放行并占空间；加线程不能代替清门闩。</p>
+</details>
+<p><strong>Q4 [边界测试 /
+L4]：满池同步等待时，为什么有的回调能执行，有的新请求却一直排队？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>当前链路可由 <code>binder_transaction()</code>
+沿事务栈找到原线程，<code>waitForResponse</code>
+能派发入站命令；无关联请求没有这一定向关系。不保证任意满池请求执行，也不消除业务锁环。</p>
+</details>
+<p><strong>Q5 [关联迁移 / L5]：入口改 Handler.post
+后，完成顺序和容量安全自动保证了吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>没有。Binder 放行与 Looper 完成分离，延时/其他消息仍影响次序，并行
+Executor 更可能乱序。容量、generation 与可信调用信息要显式携带；post
+不将 caller 身份自动传给新线程。</p>
+</details>
+<p><strong>思想实验：</strong> A 向 X 连发通知 1、2，B 同时发 3
+并同步读取 X。入口交给两个工作线程：1 耗时一秒，2 一毫秒。再将 X
+移到同进程。哪些顺序成立，哪些旧值不证明驱动 bug？</p>
+<details>
+<summary>
+参考推演
+</summary>
+<p>远程普通路径中 A 通常保持 1 先于 2 入队，3
+相对位置由驱动实际接收决定；入口串行不保证工作完成。同步读取不受异步门闩统一排序，可能读旧值。需“读取已包含
+2”就用业务序号确认/串行队列/屏障。同进程命中本地后入口直调，oneway
+不创异步派发；双工作线程的完成竞态仍存在。</p>
+</details>
+<p><strong>Q6 [反向论证 / L6]：如何反驳“加线程、全改
+oneway、isBinderAlive 判重连就能保证无死锁、可靠且低延迟”？</strong></p>
+<details>
+<summary>
+参考论证
+</summary>
+<p>线程不能突破 node 门闩/锁；oneway
+仍有提交、队列、内存成本且不定义可靠完成。本地直调和嵌套重入使锁安全不能只看
+flag；无界转线程只转移饱和。存活检查有竞态，死代理不会复活，新引用还须恢复会话。缺
+reply
+不证明未执行，非幂等重试靠协议。应按引用、等待图、资源预算、完成协议四层证明。</p>
+</details>
+<h1 data-number="12" id="知识地图与验证边界"><span
+class="header-section-number">12</span> 知识地图与验证边界</h1>
+<blockquote>
+<p>Binder
+是“凭引用把事务交给有限执行资源”；同步、oneway、本地直调和死亡恢复定义不同的等待与生命周期。</p>
+</blockquote>
+<p>只记三点：<strong>发现返回引用，调用不经目录中转；不等 reply
+不等于无竞争/任意并发；等待重入与旧引用失效须由业务状态机承接。</strong></p>
+<p>深入方向是实际调用 trace
+和等待图；实践覆盖同/跨进程、满池、慢通知、死亡、FD
+与并发大事务。本次只读核源码，未做设备实验。与 Handler 比，Binder
+管跨地址空间调用而非 Looper 排程；与共享内存比，Binder
+管控制与引用，不替大数据面管理同步。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>延伸知识</th>
+<th>与本文的边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="handler-aidl-messagesender.html">Handler / AIDL /
+Messenger</a></td>
+<td>接口生成与消息投递，本文补传输/线程资源</td>
+</tr>
+<tr>
+<td><a
+href="android-permission-security-architecture.html">权限与调用身份</a></td>
+<td>引用不等于授权，清身份不改变进程 UID</td>
+</tr>
+<tr>
+<td><a
+href="android-boot-system-service-lifecycle.html">启动与系统服务生命周期</a></td>
+<td>何时发布，注册不等于业务就绪</td>
+</tr>
+<tr>
+<td><a href="android-ams-components-recovery.html">AMS
+组件与恢复</a></td>
+<td>组件恢复不等于旧代理复活</td>
+</tr>
+<tr>
+<td><a href="android-process-memory-anr-watchdog.html">进程、内存、ANR
+与 Watchdog</a></td>
+<td>IPC 等待如何占线程，需栈与等待图</td>
+</tr>
+<tr>
+<td><a href="android-window-layout-insets-ime.html">窗口、Insets 与
+IME</a> / <a
+href="android-display-user-occupant-architecture.html">Display、User 与
+Occupant</a></td>
+<td>控制链同样要区分线程、异步状态与恢复代次</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="13" id="源码路径参考"><span
+class="header-section-number">13</span> 源码路径参考</h1>
+<p>按标准相对目录归组，第二栏是该目录内的真实文件，避免重复长前缀。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>标准相对目录 / 文件</th>
+<th>已核文件与定位重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frameworks/native/libs/binder/</code></td>
+<td>IPCThreadState.cpp、ProcessState.cpp、Parcel.cpp、BpBinder.cpp、Binder.cpp：事务、池、引用/FD、死亡；IMemory.cpp：真实
+proxy/Bn</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/binder/</code></td>
+<td>IServiceManager.cpp、BackendUnifiedServiceManager.cpp、IServiceManagerFFI.cpp：client
+包装与 Java/native 汇合</td>
+</tr>
+<tr>
+<td><code>frameworks/native/libs/binder/include/binder/IInterface.h</code></td>
+<td>本地接口分支与 Bp/Bn 角色</td>
+</tr>
+<tr>
+<td><code>frameworks/native/cmds/servicemanager/</code></td>
+<td>ServiceManager.cpp、main.cpp：目录登记/发现/死亡及 polling</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/os/</code></td>
+<td>Binder.java、BinderProxy.java、ServiceManager.java、ServiceManagerNative.java、RemoteCallbackList.java</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/jni/</code></td>
+<td>android_util_Binder.cpp：JNI注册缓存、JavaBBinderHolder/JavaBBinder、BinderProxyNativeData、ibinderForJavaObject/javaObjectForIBinder与事务/错误映射；android_os_ServiceManagerNative.cpp：本地native服务管理包装</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/jni/android_os_Parcel.cpp</code>、<code>frameworks/base/core/java/android/os/Parcel.java</code></td>
+<td>mNativePtr、native
+Parcel与Java包装、write/readStrongBinder、readException</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/jni/AndroidRuntime.cpp</code>、<code>frameworks/base/cmds/app_process/app_main.cpp</code></td>
+<td>start/startReg/javaThreadShell、onZygoteInit/onStarted及线程池初始化</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/com/android/internal/os/</code></td>
+<td>ZygoteInit.java、ZygoteConnection.java、RuntimeInit.java：子进程入口和applicationInit，nativeZygoteInit归属ZygoteInit</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/content/IClipboard.aidl</code></td>
+<td>Java/C++接口生成输入，Stub/Proxy不是手写文件</td>
+</tr>
+<tr>
+<td><code>drivers/android/binderfs.c</code></td>
+<td>init_binderfs、binderfs设备与context创建</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/app/LoadedApk.java</code>、<code>frameworks/base/cmds/app_process/app_main.cpp</code></td>
+<td>ServiceDispatcher 失效桥接、AppRuntime 池启动</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/content/</code></td>
+<td>ClipboardManager.java、ServiceConnection.java：回调转 Handler 与 SDK
+连接契约</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/</code></td>
+<td>SystemService.java、clipboard/ClipboardService.java：真实发布与回调使用者</td>
+</tr>
+<tr>
+<td><code>system/tools/aidl/generate_java_binder.cpp</code></td>
+<td>MakeAsInterface、GenerateProxyMethod；核生成分支，未展开全部产物</td>
+</tr>
+<tr>
+<td><code>drivers/android/</code>、<code>include/uapi/linux/android/binder.h</code></td>
+<td>binder.c、binder_alloc.c、binder_internal.h：实际驱动、门闩、嵌套栈、死亡、分配及
+UAPI</td>
+</tr>
+</tbody>
+</table>
+<p><strong>待确认：</strong> 设备实际内核镜像/配置是否对应所核源码；厂商
+hook 对队列、增派、分配的影响；RPC、NDK/Rust
+的完整语义；冻结替换/回调策略及接口演进。已见的扩展分支只标了边界，不声称设备效果已验证。示例未编译、未实机运行；本文在原架构文件中更新初始化与跨层对象主线，系列链接用于继续阅读。</p>
+<h1 data-number="14" id="变更记录"><span
+class="header-section-number">14</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>变更</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1.0</td>
+<td>2026-11-17</td>
+<td>新建 Android 16 Binder
+架构与并发文档；补服务包装、实际驱动门闩、重入/锁、死亡恢复及资源错误边界，链接
+Handler/权限与相关系列。</td>
+</tr>
+<tr>
+<td>v1.1</td>
+<td>2026-11-18</td>
+<td>新增初始化与跨层叙事主线：驱动设备/进程fd-mmap/线程TLS-Looper/对象node-ref，JNI注册与Zygote子进程线程池，Binder构造真实Holder接口、双向对象桥与普通业务reply；补4幅串联图并单列ServiceManager本地native包装例外，保留既有并发与死亡章节。</td>
+</tr>
+<tr>
+<td>v1.2</td>
+<td>2026-11-27</td>
+<td>可读性改写：拆短正文长句、补主语和动词，术语首次出现处顺带说明；全部事实、代码、图表、标题与结构未改动。</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

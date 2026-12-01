@@ -1,0 +1,1 @@
+2	学习笔记	study/04_Android_应用启动全流程.md	2026-11-27	- [**04 - Android 应用启动全流程：从 startActivity 到首帧上屏**](study/04_Android_应用启动全流程.html) [评审中]{.badge data-s="评审中"} · v1.4 · 2026-11-27 [以冷启动为主线，把进程创建、Activity 新建与复用分开讲清楚：system_server 负责裁决任务和进程，app 进程按 ClientTransaction 依次执行生命周期并注册窗口；首帧画完之后还要经过合成与呈现，才算真正上屏。]{.doc-summary}

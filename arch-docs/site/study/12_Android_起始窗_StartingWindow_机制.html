@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12 -
+起始窗（APPLICATION_STARTING）机制：显示、移除与启动调度</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">12 -
+起始窗（APPLICATION_STARTING）机制：显示、移除与启动调度</h1>
+      <p class="summary">应用还没画好时，屏幕上先显示什么？答案是起始窗：WM
+core 决定要不要建、建成什么类型，WM Shell
+负责真正创建，再和应用首帧绘制、转场同步协作。本文分清普通
+splash、snapshot、windowless 三种创建方式，分清
+draw/ready/commit/present 四个观察点的边界，分清系统原窗和应用手里的
+SplashScreenView
+副本两套资源，最后梳理常规、同步和转交三条移除路径。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.2</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责启动占位与交接阶段：起始窗的创建、绘制就绪、移除，以及与应用首帧和转场同步的衔接。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16，含厂商扩展的车机源码，不是纯
+AOSP release tag。具体机器路径、提交哈希与 manifest revision
+从略；正文按类名 + 方法名定位，不按固定行号。</p>
+<p><strong>路径缩写</strong>：<code>wm/</code> =
+<code>frameworks/base/services/core/java/com/android/server/wm/</code>；<code>shell/</code>
+=
+<code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/startingsurface/</code>；<code>app/</code>
+=
+<code>frameworks/base/core/java/android/app/</code>；<code>window/</code>
+= <code>frameworks/base/core/java/android/window/</code>。</p>
+<p>本文以普通 <code>APPLICATION_STARTING</code> 窗口为主，另列
+windowless 起始面。时序与分支都以本基线源码为依据；具体设备的资源
+overlay、windowless 的全部上游使用场景、AndroidX keep condition
+的实现、以及实机视觉/残留现象，本轮都没有验证，不作为已确认结论。</p>
+</div>
+<h1 data-number="1" id="起始窗是什么"><span
+class="header-section-number">1</span> 起始窗是什么</h1>
+<p>起始窗（starting
+window）是应用内容还没准备好的这段时间里，用来给出启动反馈的<strong>临时窗口或起始面</strong>。普通
+splash 和 snapshot 窗口用
+<code>WindowManager.LayoutParams.TYPE_APPLICATION_STARTING</code>
+这个类型，挂在目标 Activity 的窗口层级里；它覆盖的范围要结合 task、窗口
+bounds 和显示配置来看，<strong>不保证永远占满整块屏</strong>。windowless
+路径不一样：它承载在传入的 <code>rootSurface</code>
+上，不注册同一种全局起始窗。</p>
+<p>它主要解决两个问题：</p>
+<ul>
+<li>在应用内容尚未可见时提供 splash 或
+snapshot，减少视觉空窗。但它是否真正显示出来，还受窗口、转场和合成状态影响，并非每次启动都会创建。</li>
+<li>为启动同步提供可用的绘制状态：特定条件下，起始窗绘制完成可以推进转场
+readiness，减少等待应用进程的时间；但<strong>不等于直接播放动画，也不证明首帧已经
+present</strong>。</li>
+</ul>
+<p>普通系统起始窗由 WM core 和 WM Shell 协作创建，不是应用自己通过
+Activity <code>addView</code>
+挂上去的；应用也不能任意删除这个系统原窗。应用注册退出动画 listener
+之后，系统可以把一份 <strong>SplashScreenView
+副本</strong>交给应用；副本加入应用的
+DecorView，由应用在退出动画结束或取消时清理。它和系统原窗是两回事，不能混为一谈。</p>
+<p>普通 splash、snapshot 都被强制加上
+<code>NOT_FOCUSABLE | NOT_TOUCHABLE</code>：不抢输入焦点、不当触摸目标。但<strong>不能保证底下的真实应用窗口一定收到触摸</strong>——真实窗口是否存在、输入是否就绪、遮挡与透传的规则，都要另行检查。另外
+splash 还设置 <code>ALT_FOCUSABLE_IM</code>，snapshot 设置
+trusted-overlay 私有标志；不能只凭两个共同的
+flags，就推出完整的输入行为。</p>
+<p><code>StartingWindowInfo</code>
+的四种普通窗口类型，以及两个另外的结果：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>类型</th>
+<th>内容／含义</th>
+<th>选择边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STARTING_WINDOW_TYPE_SNAPSHOT</code></td>
+<td>TaskSnapshot 中的任务内容 buffer</td>
+<td>需允许 snapshot、存在可用快照并满足相关判定；不是“进程在、Activity
+已销毁”的同义词</td>
+</tr>
+<tr>
+<td><code>STARTING_WINDOW_TYPE_SPLASH_SCREEN</code></td>
+<td>主题背景、图标，可能带 branding</td>
+<td>phone 算法在非 home 的进程未运行、新 task、或 taskSwitch 且 Activity
+未创建等条件下优先走 splash 系</td>
+</tr>
+<tr>
+<td><code>STARTING_WINDOW_TYPE_SOLID_COLOR_SPLASH_SCREEN</code></td>
+<td>不带图标的纯色背景</td>
+<td>可来自 solid-color 参数、缺 snapshot
+的回退或内容构建时的图标策略，不等于“主题没配 splash”</td>
+</tr>
+<tr>
+<td><code>STARTING_WINDOW_TYPE_LEGACY_SPLASH_SCREEN</code></td>
+<td>legacy 风格窗口背景预览</td>
+<td>本基线要求 core 为 splash、targetSdk ≤ 35、命中 DeviceConfig
+exception list 且未 opt-out；Shell 消费 legacy 位，低 targetSdk
+本身不充分</td>
+</tr>
+<tr>
+<td><code>STARTING_WINDOW_TYPE_NONE</code></td>
+<td>不创建起始窗</td>
+<td>条件不满足时可返回；当前 TV 算法直接返回 NONE</td>
+</tr>
+<tr>
+<td><code>STARTING_WINDOW_TYPE_WINDOWLESS</code></td>
+<td>在指定 rootSurface 下创建起始面</td>
+<td>windowless 参数优先，随后依 taskSnapshot 是否存在选择
+snapshot／splash creator</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="2" id="关键对象"><span
+class="header-section-number">2</span> 关键对象</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>对象</th>
+<th>位置</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityRecord</code></td>
+<td><code>wm/ActivityRecord.java</code></td>
+<td>维护起始窗计划、普通 WindowState 与移除句柄，执行 WM core
+侧调度和状态清理；不是 Shell 资源或应用副本的唯一生命周期管理者</td>
+</tr>
+<tr>
+<td><code>StartingData</code> 及子类</td>
+<td><code>wm/StartingData.java</code>、<code>SnapshotStartingData.java</code>、<code>SplashScreenStartingData.java</code></td>
+<td>起始窗构造计划与类型参数；<code>createStartingSurface()</code>
+建立创建／移除句柄</td>
+</tr>
+<tr>
+<td><code>StartingSurfaceController</code></td>
+<td><code>wm/StartingSurfaceController.java</code></td>
+<td>常规创建入口、defer 队列与
+<code>StartingSurface.remove()</code></td>
+</tr>
+<tr>
+<td><code>TaskOrganizerController</code></td>
+<td><code>wm/TaskOrganizerController.java</code></td>
+<td>组装普通 add/remove 信息，回调 TaskOrganizer；特定同步移除另可经
+transition player</td>
+</tr>
+<tr>
+<td><code>StartingWindowController</code> /
+<code>StartingSurfaceDrawer</code></td>
+<td><code>shell/</code></td>
+<td>Shell 类型分流、移除跟踪和各类窗口／surface 的创建清理</td>
+</tr>
+<tr>
+<td><code>StartingWindowTypeAlgorithm</code></td>
+<td><code>shell/phone/</code>、<code>shell/tv/</code></td>
+<td>依据 StartingWindowInfo 做 Shell
+侧类型选择；平台实现并非全部相同</td>
+</tr>
+<tr>
+<td><code>WindowState(type=APPLICATION_STARTING)</code></td>
+<td><code>wm/WindowState.java</code></td>
+<td>普通起始窗的窗口态；<code>performShowLocked</code>
+区分起始窗与真实窗口绘制回调</td>
+</tr>
+<tr>
+<td><code>Transition</code> / <code>RemoveStartingObserver</code></td>
+<td><code>wm/Transition.java</code>；<code>shell/StartingWindowController.java</code></td>
+<td>前者处理转场同步与特定直接移除，后者跟踪 Shell
+移除请求与启动事务提交</td>
+</tr>
+<tr>
+<td>应用 <code>SplashScreenView</code> 副本</td>
+<td><code>app/ActivityThread.java</code>、<code>window/SplashScreenView.java</code></td>
+<td>应用 DecorView 中的接管视图，有独立的退出动画和资源清理</td>
+</tr>
+</tbody>
+</table>
+<p>三件套的语义：</p>
+<ul>
+<li><code>mStartingData</code>：<strong>计划及状态</strong>。可在普通
+WindowState 尚未 attach 时存在；它不是所有移除入口的统一前置门。</li>
+<li><code>mStartingWindow</code>：<strong>已 attach 的普通
+WindowState</strong>。普通窗口经 WindowSession 加入 WMS 后由
+<code>attachStartingWindow</code> 回填，不能把 windowless
+起始面一律理解为这份 WindowState。</li>
+<li><code>mStartingSurface</code>：<strong>创建／移除句柄</strong>。常规
+StartingSurface 缓存创建时的 TaskOrganizer 引用；移除请求发送后，Shell
+仍可能等待事务或完成退出动画。</li>
+</ul>
+<div class="callout warn">
+<p><strong>字段清空不等于没发过移除请求，也不等于图层已经消失。</strong>正常清理的顺序可以是：先保存
+surface
+句柄、清掉三件套，再用保存下来的句柄去请求移除。<code>postWindowRemoveStartingWindowCleanup()</code>
+还有一条不以 StartingData 非空为前置条件的路径。所以看到
+<code>mStartingData == null</code>，不能直接判定是孤儿窗。</p>
+</div>
+<h1 data-number="3" id="显示链路从-startactivity-到上屏"><span
+class="header-section-number">3</span> 显示链路：从 startActivity
+到上屏</h1>
+<p>本节先追到创建与 attach；最终可见还需要绘制、转场事务和
+SurfaceFlinger 后续处理，不能把 binder 正常返回或 attach 当作
+present。</p>
+<h2 data-number="3.1" id="触发时机wm-core-侧"><span
+class="header-section-number">3.1</span> 触发时机（WM core 侧）</h2>
+<p>本基线有以下常见触发点，收敛到
+<code>ActivityRecord#showStartingWindow</code>：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>触发点</th>
+<th>代码位置</th>
+<th>场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Task#startActivityLocked</code>（<code>doShow</code>
+分支）</td>
+<td><code>Task.java</code> 调
+<code>StartingSurfaceController#showStartingWindow</code></td>
+<td>常规启动中目标 Activity 将要可见的分支</td>
+</tr>
+<tr>
+<td><code>ActivityStarter</code>（task 复用带回前台）</td>
+<td><code>ActivityStarter.java</code> 的
+<code>targetTaskTop.showStartingWindow(true)</code></td>
+<td>复用 task 并 moved to front，还需满足禁用起始窗等选项条件</td>
+</tr>
+<tr>
+<td><code>ActivityTaskSupervisor</code>（task 复显）</td>
+<td><code>ActivityTaskSupervisor.java</code></td>
+<td>为已有 task 的 reshow 降低转场等待</td>
+</tr>
+<tr>
+<td><code>TaskFragment#resumeRootTask</code> 的重启分支</td>
+<td><code>TaskFragment.java</code></td>
+<td>进程死亡后重启 Activity，在 <code>startSpecificActivity</code>
+前安排</td>
+</tr>
+<tr>
+<td><code>RootWindowContainer#addStartingWindowsForVisibleActivities</code></td>
+<td><code>RootWindowContainer.java</code></td>
+<td>给满足 visibleRequested 且没有 StartingData 的 Activity
+补安排；具体系统调用场景另看调用方</td>
+</tr>
+</tbody>
+</table>
+<p><code>ActivityStartController#startActivities</code> 对一次多 Intent
+启动做了<strong>延迟合并</strong>：<code>beginDeferAddStartingWindow()</code>
+先把中间的请求记录下来，<code>endDeferAddStartingWindow()</code>
+再从候选末端向前逐个尝试。注意两点：不是所有单次
+<code>startActivity</code> 都必经这个 defer 队列；也不能把任意的异步
+trampoline 链等同于一次 <code>startActivities(Intent[])</code>。</p>
+<h2 data-number="3.2" id="类型判定"><span
+class="header-section-number">3.2</span> 类型判定</h2>
+<p><code>ActivityRecord#addStartingWindow</code> 先做 WM core
+侧选择，并生成类型参数：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 摘录：参数随基线变化，定位以类名和方法名为准。</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">int</span> type <span class="op">=</span> <span class="fu">getStartingWindowType</span><span class="op">(</span>newTask<span class="op">,</span> taskSwitch<span class="op">,</span> processRunning<span class="op">,</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        allowTaskSnapshot<span class="op">,</span> activityCreated<span class="op">,</span> activityAllDrawn<span class="op">,</span> snapshot<span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">int</span> typeParameter <span class="op">=</span> StartingSurfaceController<span class="op">.</span><span class="fu">makeStartingWindowTypeParameter</span><span class="op">(</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        newTask<span class="op">,</span> taskSwitch<span class="op">,</span> processRunning<span class="op">,</span> allowTaskSnapshot<span class="op">,</span> activityCreated<span class="op">,</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        isSimple<span class="op">,</span> useLegacy<span class="op">,</span> activityAllDrawn<span class="op">,</span> type<span class="op">,</span> appPrefersIcon<span class="op">,</span> packageName<span class="op">,</span> mUserId<span class="op">);</span></span></code></pre></div>
+<p><code>typeParameter</code> 是一组 <code>TYPE_PARAMETER_*</code>
+位集，装着
+newTask、taskSwitch、processRunning、allowTaskSnapshot、activityCreated、solid-color、legacy、activityDrawn、appPrefersIcon
+等上下文。到了 Shell 侧，<code>getSuggestedWindowType(windowInfo)</code>
+再结合这些参数和实际 snapshot 选 creator。<strong>WM core 和 Shell
+是两份算法，不保证无条件给出相同结果</strong>。</p>
+<p>phone 算法要记住优先级：windowless 参数最优先；非 home
+场景下，<code>!processRunning || newTask || (taskSwitch &amp;&amp; !activityCreated)</code>
+任一成立，就优先走 splash 系。能走到相应的 taskSwitch/snapshot
+分支、且允许用、也存在 snapshot，才会选 snapshot；缺快照可以回退到
+solid-color。splash 子类型的选择里，solid-color 优先于
+legacy；内容构建时还可能因 <code>canUseIcon</code>
+不满足而降成纯色。</p>
+<p>没有显式配置 splash icon
+时，也可能回退到应用图标，所以不能凭「没配置图标」就推出是纯色。TV
+算法在本基线直接返回 NONE。</p>
+<p><strong>legacy
+的项目基线门限</strong>：<code>SplashScreenExceptionList.isException()</code>
+排除 <code>targetSdk &gt; UPSIDE_DOWN_CAKE + 1</code>（34 +
+1）的候选，也就是要求 targetSdk ≤ 35；此外包名要位于 DeviceConfig 的
+<code>window_manager / splash_screen_exception_list</code>
+里，而且没设置
+<code>android.splashscreen.exception_opt_out=true</code>。ActivityRecord
+只在 core 类型为 splash 时才计算
+useLegacy。两点提醒：不能套用其他版本的「targetSdk &lt;
+33」；也不能据这个厂商分支，推定所有纯 AOSP tag 的门限。</p>
+<h2 data-number="3.3"
+id="wm-core-侧决策门activityrecordaddstartingwindow"><span
+class="header-section-number">3.3</span> WM core
+侧决策门（<code>ActivityRecord#addStartingWindow</code>）</h2>
+<p>下面列的是重要的门和分支，不是「命中任何一条就放弃所有起始窗」的同一种结果：</p>
+<ol type="1">
+<li><code>!okToDisplay()</code>、已有 starting window、或真实主窗口已
+<code>isDrawn()</code> 时，可以跳过新建；但 <code>isDrawn()</code>
+仍不等于 present。</li>
+<li>WM core 结合启动上下文、可用 snapshot
+和兼容条件决定候选类型；snapshot
+分支会检查组件、旋转、任务宽高比等，不是缓存里存在就一定用。</li>
+<li>home task 的 snapshot
+使用有额外限制；相关解锁场景允许使用之后会处理缓存。这不能当作普通 task
+的通用复用规则。</li>
+<li>原主题非零、但没通过
+<code>validateStartingWindowTheme()</code>、导致 resolvedTheme 为 0
+时，后续非 snapshot 路径可以放弃起始窗。校验涉及
+WindowStyle、translucent/floating、wallpaper target、disablePreview
+及其例外等；<code>resolvedTheme == 0 &amp;&amp; theme != 0</code>
+<strong>不等于「应用没配 splash 资源」</strong>。未指定替代 splash
+主题，或替代主题不可用而原主题有效时，<code>evaluateStartingWindowTheme()</code>
+还可以继续用原主题。</li>
+<li><code>from != null &amp;&amp; transferStartingWindow(from)</code>
+成功时是<strong>复用/转交已有的安排</strong>，不是「完全不显示起始窗」；复用条件也不能只概括成「同图标连跳」。</li>
+<li>snapshot 分支或转交没有结束处理、且剩余类型符合 splash 时，才创建
+<code>SplashScreenStartingData</code>
+并调度创建；类型不符合就不会走这条新建分支。</li>
+</ol>
+<p>常规新建分别经：</p>
+<ul>
+<li><code>SplashScreenStartingData</code> →
+<code>StartingSurfaceController#createSplashScreenStartingSurface</code></li>
+<li><code>SnapshotStartingData</code> →
+<code>StartingSurfaceController#createTaskSnapshotSurface</code></li>
+</ul>
+<p>然后再由 <code>TaskOrganizerController</code>
+发出创建请求。到这里只是 WM core 已建立安排，不保证 Shell
+已经成功创建、attach 或绘制。</p>
+<h2 data-number="3.4" id="跨-bindertaskorganizercontroller-shell"><span
+class="header-section-number">3.4</span> 跨
+binder：TaskOrganizerController → Shell</h2>
+<p><code>TaskOrganizerController#addStartingWindow(task, activity, theme, snapshot)</code>：</p>
+<ul>
+<li>常规路由取 <code>getTaskOrganizer()</code>，即
+<strong><code>mTaskOrganizers.peekLast()</code>（最后注册的
+organizer）</strong>，不是直接按该 task 的 organizer 路由。</li>
+<li>组装 StartingWindowInfo：taskInfo、taskSnapshot、appToken、splash
+theme 等。</li>
+<li>有 collecting transition 时带
+<code>transitionToken</code>；没有时可打
+<code>The starting window is created without transition.</code>
+警告后继续，不是“必须有 collecting transition 才能创建”。</li>
+<li>前置条件可阻止发送；binder
+正常返回只说明请求发送链路未抛异常，不证明 Shell 资源已经建立。</li>
+</ul>
+<p>常规 <code>StartingSurface.remove()</code> 用的是创建时缓存的
+organizer 引用，仍受其注册状态等条件限制；<strong>特定同步移除另有
+transition player 路由</strong>，见移除章节。</p>
+<h2 data-number="3.5" id="shell-侧创建"><span
+class="header-section-number">3.5</span> Shell 侧创建</h2>
+<p><code>StartingWindowController</code> 的创建和实际资源移除跑在 splash
+executor 上；移除跟踪跑在 Shell main executor 上。SplashScreen
+的内容准备还可以走
+<code>wmshell.splashworker</code>。所以不能把所有工作都压成一条
+<code>SplashscreenThread</code>。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>路径</th>
+<th>主要 creator</th>
+<th>创建／承载</th>
+<th>清理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通 splash 系</td>
+<td><code>SplashscreenWindowCreator</code>、<code>SplashscreenContentDrawer</code></td>
+<td>构建
+SplashScreenView，<code>WindowManagerGlobal.addView</code>，普通
+<code>APPLICATION_STARTING</code></td>
+<td><code>WindowManagerGlobal.removeView</code> 等对应窗口清理</td>
+</tr>
+<tr>
+<td>普通 snapshot</td>
+<td><code>TaskSnapshotWindow</code></td>
+<td><code>IWindowSession.addToDisplay/relayout</code>，直接绘制 snapshot
+surface；<strong>不是 addView</strong></td>
+<td><code>Session.remove</code> 等对应窗口清理</td>
+</tr>
+<tr>
+<td>windowless snapshot</td>
+<td><code>WindowlessSnapshotWindowCreator</code></td>
+<td>SCVH <code>setView</code> 挂到传入 rootSurface；本路径使用
+<code>TYPE_APPLICATION_OVERLAY</code> 参数，不注册同一种全局起始窗</td>
+<td>windowless 记录、SCVH 和 surface 的对应清理</td>
+</tr>
+<tr>
+<td>windowless splash</td>
+<td><code>WindowlessSplashWindowCreator</code></td>
+<td>同属传入 rootSurface 的 windowless 分支</td>
+<td>对应 windowless 资源清理</td>
+</tr>
+</tbody>
+</table>
+<p>windowless 的分流条件是 <code>TYPE_PARAMETER_WINDOWLESS</code>，再按
+taskSnapshot 是否存在选择
+creator。它的<strong>承载机制</strong>已核实；但上游在哪些场景用它，未经调用核对前不能统一说成「PIP/嵌入场景」。</p>
+<p>Shell 还会记录 task 背景色。类型为 NONE、或没有创建出相应记录时，移除
+observer 的 <code>forceRemoveWindow()</code> 用来清理<strong>Shell
+自己的跟踪状态</strong>，不是反向通知 WMS 强删窗口。普通窗口添加到 WMS
+之后，<code>ActivityRecord#attachStartingWindow</code> 回填
+mStartingWindow。</p>
+<div class="diagram"
+data-caption="普通起始窗创建：单次启动与多 Intent defer 分开；创建不等于 present">
+<pre class="mermaid">sequenceDiagram
+    participant Caller as 启动调用方
+    participant AC as ActivityStartController
+    participant T as Task
+    participant SSC as StartingSurfaceController
+    participant AR as ActivityRecord
+    participant TOC as TaskOrganizerController
+    participant Shell as WM Shell
+    Caller-&gt;&gt;AC: startActivity / startActivities
+    alt 一次 startActivities 多 Intent
+        AC-&gt;&gt;SSC: beginDeferAddStartingWindow
+        loop 逐个执行 ActivityStarter
+            AC-&gt;&gt;T: 启动目标 Activity
+            T-&gt;&gt;SSC: doShow 分支请求起始窗
+            SSC-&gt;&gt;SSC: 记录 defer 候选
+        end
+        AC-&gt;&gt;SSC: endDeferAddStartingWindow
+        SSC-&gt;&gt;AR: 从候选末端向前尝试&lt;br/&gt;有 StartingData 安排后停止
+    else 单次启动的普通分支
+        AC-&gt;&gt;T: 执行 ActivityStarter
+        T-&gt;&gt;SSC: doShow 分支请求起始窗
+        SSC-&gt;&gt;AR: showStartingWindow
+    end
+    AR-&gt;&gt;AR: 前置门、主题与类型判定
+    alt 可以转交已有安排
+        AR-&gt;&gt;AR: transferStartingWindow 复用
+    else 常规新建 splash / snapshot
+        AR-&gt;&gt;SSC: StartingData.createStartingSurface
+        SSC-&gt;&gt;TOC: addStartingWindow
+        TOC-&gt;&gt;TOC: 最后注册的 organizer&lt;br/&gt;有 collecting 时带 token
+        TOC-&gt;&gt;Shell: ITaskOrganizer.addStartingWindow
+        Shell-&gt;&gt;Shell: 类型分流与资源创建&lt;br/&gt;splash addView / snapshot Session
+        Shell--&gt;&gt;AR: 普通 WindowSession 加窗后&lt;br/&gt;WMS 回填 mStartingWindow
+    end
+    Note over AR,Shell: 后续还需绘制与转场同步&lt;br/&gt;attach 或 binder 返回不是上屏回执</pre>
+</div>
+<h1 data-number="4" id="移除链路谁在什么条件下删"><span
+class="header-section-number">4</span> 移除链路：谁、在什么条件下删</h1>
+<h2 data-number="4.1" id="主路径真实窗口绘制状态回调"><span
+class="header-section-number">4.1</span>
+主路径：真实窗口绘制状态回调</h2>
+<p>常见主动路径是
+<code>WindowState#performShowLocked → ActivityRecord#onFirstWindowDrawn → removeStartingWindow</code>，但它<strong>不是唯一移除入口，也不是首帧
+present 证明</strong>。</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// WindowState.performShowLocked 摘录；回调在后续 isReadyForDisplay 检查之前。</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">int</span> drawState <span class="op">=</span> mWinAnimator<span class="op">.</span><span class="fu">mDrawState</span><span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">((</span>drawState <span class="op">==</span> HAS_DRAWN <span class="op">||</span> drawState <span class="op">==</span> READY_TO_SHOW<span class="op">)</span> <span class="op">&amp;&amp;</span> mActivityRecord <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>mAttrs<span class="op">.</span><span class="fu">type</span> <span class="op">!=</span> TYPE_APPLICATION_STARTING<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        mActivityRecord<span class="op">.</span><span class="fu">onFirstWindowDrawn</span><span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        mActivityRecord<span class="op">.</span><span class="fu">onStartingWindowDrawn</span><span class="op">();</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>回调在 READY_TO_SHOW <strong>或</strong> HAS_DRAWN
+时都可以进入；不能把这个方法的调用本身说成「真实窗口已经成功显示」。<code>WindowStateAnimator#commitFinishDrawingLocked</code>
+仍会调用 performShow，ShellTransition
+下也有对应的绘制同步门，所以不存在「不走 legacy app transition
+就必然跳过首窗回调」的通用结论。</p>
+<p>共享起始窗看的是
+<code>getSharedStartingWindowOwnerIfTaskDrawn()</code>：任务中不再有
+<code>visibleRequested &amp;&amp; !firstWindowDrawn</code> 的
+Activity，共享清理条件才满足。注意这里判断的是 <strong>Activity 的
+firstWindowDrawn 状态</strong>，不是全任务每个窗口
+allDrawn，更不是各窗口都已
+present。<code>setVisibleRequested(false)</code>
+也可能让共享起始窗满足移除条件。</p>
+<p><code>removeStartingWindow</code> 会结合 keyguard 延迟、SplashScreen
+接管、绘制同步等情况，决定下一步怎么走。接管路径上，若 StartingData
+存在且
+<code>getSyncTransactionCommitCallbackDepth() &gt; 0</code>，会先标记
+<code>AFTER_TRANSACTION_COPY_TO_CLIENT</code>；等 commit 回调再调用
+removeStartingWindow，重新评估复制。这个门和
+<code>removeStartingWindowAnimation</code> 里由 mSyncState 决定的
+<code>AFTER_TRANSACTION_REMOVE_DIRECTLY</code> 不是同一个。</p>
+<p><code>removeStartingWindowAnimation(prepareAnimation)</code>
+要按字段组合读：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>状态／分支</th>
+<th>意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mStartingWindow 尚未 attach</td>
+<td>可取消计划并清理相应 StartingData；不应假定已存在可 removeView
+的窗口</td>
+</tr>
+<tr>
+<td>data/window 均存在且同步仍活跃</td>
+<td>可设置
+<code>AFTER_TRANSACTION_REMOVE_DIRECTLY</code>，交由后续同步／转场路径兑现</td>
+</tr>
+<tr>
+<td>data/window 存在且可走正常清理</td>
+<td>保存 surface 句柄、清起始窗状态，再发送常规移除请求</td>
+</tr>
+<tr>
+<td>data 为空但其他字段／窗口仍存在</td>
+<td>需要继续看层级清理、surface
+句柄与在途请求；<strong>不能断言所有移除都 no-op
+或必然泄漏</strong></td>
+</tr>
+<tr>
+<td>普通 WindowState 被移除后的清理</td>
+<td><code>postWindowRemoveStartingWindowCleanup()</code> 可直接使用
+mStartingSurface，不要求 StartingData 非空</td>
+</tr>
+</tbody>
+</table>
+<p>常规路由是
+<code>StartingSurface#remove → TaskOrganizerController#removeStartingWindow → ITaskOrganizer#removeStartingWindow</code>，removalInfo
+交给 Shell 做清理。条件允许 reveal/shift-up
+时，<code>applyStartingWindowAnimation(mainWindow)</code>
+给<strong>真实应用主窗口</strong>创建动画 leash，交给 Shell
+协调退出——不是给起始窗套 leash，也不是每次 remove
+都有动画。动画还要满足这些条件：已准备动画、起始窗 policy 可见、display
+ON、主窗口存在；multi-window 会影响相应的动画路径。</p>
+<p>另有一条要单列的同步路由：<code>Transition#onTransactionReady → removeStartingWindowIfAny</code>。它在
+player 启用、参与者为 Activity、data/surface 存在且状态为
+<code>AFTER_TRANSACTION_REMOVE_DIRECTLY</code> 等条件下，经
+<strong><code>ITransitionPlayer.removeStartingWindow()</code></strong>
+下发，然后清起始窗状态。这条路由不经过常规的 StartingSurface →
+TaskOrganizer 回调链。</p>
+<h2 data-number="4.2" id="shell-侧等转场事务应用后再删"><span
+class="header-section-number">4.2</span> Shell
+侧：等转场事务应用后再删</h2>
+<p>实际跟踪类是
+<code>StartingWindowController.RemoveStartingObserver</code>，不是
+<code>RemoveStartingWindowObserver</code>。收到移除请求后关联
+WindowRecord 与 transition；满足以下条件才进入实际资源移除：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// executeRemovalIfPossible 的关键条件。</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">record</span><span class="op">.</span><span class="fu">mTransition</span> <span class="op">==</span> <span class="kw">null</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">||</span> <span class="op">(</span><span class="kw">record</span><span class="op">.</span><span class="fu">mTransactionApplied</span> <span class="op">&amp;&amp;</span> mUncertainTrackers<span class="op">.</span><span class="fu">isEmpty</span><span class="op">())</span></span></code></pre></div>
+<p><code>onTransitionReady()</code> 监听的是 <strong>start transaction
+committed</strong>：回调里置 mTransactionApplied
+后再试一次；这不要求动画已经 finish。uncertain tracker
+可能带来额外延迟，并有约 <strong>2000ms
+的超时</strong>机制；超时消息本身也受 executor
+调度，所以不保证任意卡死场景都能在两秒内移除。<code>onTransitionFinished()</code>
+是另一种解除等待/兜底的时机。</p>
+<p>要分清三个步骤：<strong>收到 removalInfo → 跟踪门放行 → 对应 creator
+清理窗口/surface 和退出动画</strong>。没有 transition
+的请求不必等它的事务；即使跟踪门放行了，动画或资源清理也不一定当场完成。</p>
+<h2 data-number="4.3" id="其他移除-转交路径"><span
+class="header-section-number">4.3</span> 其他移除 / 转交路径</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>路径</th>
+<th>触发／前提</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>activityStopped</code></td>
+<td>Activity stop，满足相应 surface 保留条件</td>
+<td>生命周期侧尝试移除仍在的起始窗</td>
+</tr>
+<tr>
+<td><code>removeAppToken</code></td>
+<td>Activity 移出窗口层级</td>
+<td>清理其起始窗安排／窗口；具体动作要结合字段状态</td>
+</tr>
+<tr>
+<td><code>cancelInitializing</code></td>
+<td>INITIALIZING Activity 被覆盖等条件</td>
+<td>取消失去用途的安排，尝试无动画移除</td>
+</tr>
+<tr>
+<td><code>setVisibleRequested(false)</code></td>
+<td>共享起始窗不再有可见但未 firstWindowDrawn 的 Activity</td>
+<td>也可主动触发共享起始窗移除，不仅 stop／token 兜底</td>
+</tr>
+<tr>
+<td><code>postWindowRemoveStartingWindowCleanup</code></td>
+<td>普通起始 WindowState 被移除</td>
+<td>有 surface 句柄时可继续清理，不以 data 非空为统一门</td>
+</tr>
+<tr>
+<td><code>transferStartingWindowToNextRunningIfNeeded</code></td>
+<td>trampoline Activity finish 等满足转交条件</td>
+<td>转给下一个符合条件的 Activity，不直接当作删除</td>
+</tr>
+<tr>
+<td><code>transferStartingWindowFromHiddenAboveTokenIfNeeded</code></td>
+<td>从上方隐藏 Activity 复用安排</td>
+<td>依复用与 bounds 等条件转交或清理</td>
+</tr>
+<tr>
+<td><code>transferSplashScreenIfNeeded</code> /
+<code>onCopySplashScreenFinish</code></td>
+<td>注册 listener 且 SplashScreenView 可以复制</td>
+<td>准备应用副本；不是复制 TaskSnapshot，原窗和副本分别清理</td>
+</tr>
+<tr>
+<td><code>onSyncTransactionCommitted</code></td>
+<td><code>AFTER_TRANSACTION_REMOVE_DIRECTLY / AFTER_TRANSACTION_COPY_TO_CLIENT</code>
+等待兑现</td>
+<td>前者继续 removeStartingWindowAnimation，后者重新调用
+removeStartingWindow 评估接管；不是唯一补刀</td>
+</tr>
+<tr>
+<td><code>Transition.removeStartingWindowIfAny</code></td>
+<td>相应 transition-ready 和 deferred-remove 条件</td>
+<td>可经 ITransitionPlayer 直接下发移除</td>
+</tr>
+<tr>
+<td><code>deferStartingWindowRemovalForKeyguardUnoccluding</code></td>
+<td>满足 keyguard／转场／可见性条件</td>
+<td>标记
+<code>AFTER_TRANSITION_FINISH</code>，特定分支确实等待收尾；不能推广到所有起始窗</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="移除与接管：常规路由、同步路由、应用副本分别清理">
+<pre class="mermaid">flowchart TB
+    T["首窗状态 / 可见性变化 / 生命周期清理"] --&gt; R["removeStartingWindow&lt;br/&gt;按状态与前置条件分支"]
+    R --&gt; K["keyguard 特定延迟&lt;br/&gt;AFTER_TRANSITION_FINISH"]
+    R --&gt; P["未 attach 的安排&lt;br/&gt;取消计划、清理状态"]
+    R --&gt; C["允许 SplashScreen 接管&lt;br/&gt;复制视图给应用"]
+    C --&gt; A["副本加入应用 DecorView&lt;br/&gt;绘制时同步隐藏原窗"]
+    A --&gt; O["帧提交后先报告 attached&lt;br/&gt;推动原窗清理"]
+    O --&gt;|"报告后，不等待 Shell 清理完成"| V["调用应用退出 listener&lt;br/&gt;动画结束/取消后 remove 副本"]
+    R --&gt; S["需要同步后继续&lt;br/&gt;延迟移除或 COPY_TO_CLIENT"]
+    S --&gt;|"REMOVE_DIRECTLY 条件成立"| TR["Transition.onTransactionReady&lt;br/&gt;直接移除分支"]
+    S --&gt; SC["onSyncTransactionCommitted&lt;br/&gt;继续兑现延迟操作"]
+    TR --&gt; TP["ITransitionPlayer.removeStartingWindow"]
+    R --&gt; N["正常路径：保存 surface&lt;br/&gt;清状态后发送请求"]
+    K --&gt;|"延迟解除后继续清理"| N
+    N --&gt; TOC["StartingSurface.remove&lt;br/&gt;TaskOrganizerController / ITaskOrganizer"]
+    SC --&gt;|"REMOVE_DIRECTLY"| N
+    SC --&gt;|"COPY_TO_CLIENT 重新评估"| R
+    O --&gt; TOC
+    TOC --&gt; SH["Shell RemoveStartingObserver&lt;br/&gt;接收/跟踪 removalInfo"]
+    TP --&gt; SH
+    SH --&gt; G{"跟踪门是否放行？"}
+    G --&gt;|"无 transition，或 committed&lt;br/&gt;且无 uncertain tracker"| D["对应 creator 清理窗口/surface&lt;br/&gt;可能还有退出动画"]
+    G --&gt;|"尚未满足"| W["等 committed / finish 回调&lt;br/&gt;或 uncertain 超时后重试"]
+    W --&gt; G
+    CL["WindowState 移除后独立清理&lt;br/&gt;不以 data 非空为统一门"] --&gt; TOC</pre>
+</div>
+<p>图中的同步继续路径和副本报告均需各自条件成立；它们不是每次启动都会执行的固定流水线。<strong>原窗移除和应用副本退出并行协调，不应画成“应用动画结束才删系统原窗”。</strong></p>
+<h1 data-number="5" id="与应用启动-wms-调度的耦合"><span
+class="header-section-number">5</span> 与应用启动 / WMS 调度的耦合</h1>
+<h2 data-number="5.1" id="多-intent-启动延迟合并并逆序选择候选"><span
+class="header-section-number">5.1</span> 多 Intent
+启动：延迟合并并逆序选择候选</h2>
+<p><code>ActivityStartController#startActivities</code> 对一次
+<code>startActivities(Intent[])</code>：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>mStartingSurfaceController<span class="op">.</span><span class="fu">beginDeferAddStartingWindow</span><span class="op">();</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 逐个执行 starter</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">finally</span> <span class="op">{</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    mStartingSurfaceController<span class="op">.</span><span class="fu">endDeferAddStartingWindow</span><span class="op">(</span>topOptions<span class="op">);</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>defer 期间只记录候选；flush 时
+<code>showStartingWindowFromDeferringActivities</code>
+从记录末端向前，逐个尝试仍在 task 中的
+Activity，<strong>到某个候选已有非空 mStartingData
+安排才停止</strong>。最高候选不满足创建条件时，会继续尝试下面的候选，所以不是「找到第一个还在的
+Activity
+就无条件停」。另外，这也只证明建立了安排，不证明实际窗口已创建/显示。</p>
+<p>newTask、taskSwitch、processRunning
+保存的是首次请求时的上下文，避免后续启动改变了过程状态后判断出错。不要把所有跨调用、异步的
+trampoline 都纳入这一次 defer 的生命周期。</p>
+<h2 data-number="5.2" id="起始窗画完可以提前放行转场"><span
+class="header-section-number">5.2</span> 起始窗画完可以提前放行转场</h2>
+<p><code>ActivityRecord#onStartingWindowDrawn</code> 更新 StartingData
+的 displayed 和 task 的 hasBeenVisible 等状态。相应的提前 ready
+分支还有一串条件：data 未重复标记
+displayed、<code>app == null</code>、未 finishing、非
+bubble、visibleRequested，以及 collecting 转场是向前的
+OPEN/TO_FRONT。</p>
+<p>本基线的 <code>DisplayContent#executeAppTransition()</code>
+方法名保留了历史术语，实际只调用
+<strong><code>TransitionController.setReady(this)</code></strong>；没有
+collecting 时直接返回。后面还要其它 readiness tracker 和 sync
+条件都满足，转场才可能 dispatch/播放。</p>
+<p>所以正确表述是：<strong>起始窗绘制状态可以在特定条件下推进转场
+ready，降低等待应用进程的延迟；不是无条件立即执行 legacy app
+transition。</strong></p>
+<h2 data-number="5.3" id="snapshot-型的数据来源"><span
+class="header-section-number">5.3</span> snapshot 型的数据来源</h2>
+<p><code>TaskSnapshotController</code>
+在任务可见性变化等相应路径里生成/缓存
+TaskSnapshot；<code>addStartingWindow</code>
+取到候选快照后，还要检查是否允许、组件与显示/尺寸是否兼容等条件，所以不保证每次后台切回都用
+snapshot。home task 的缓存使用另有额外限制。</p>
+<p>部分多 Activity、task fragment 共享的场景，会通过
+<code>associateStartingDataWithTask()</code> 让 task 持有
+mSharedStartingData；清理依据是相关 visibleRequested Activity 的
+firstWindowDrawn 条件，不是「所有 task 窗口均已 present」。</p>
+<h2 data-number="5.4" id="移除动画与转场的同步"><span
+class="header-section-number">5.4</span> 移除动画与转场的同步</h2>
+<p>这里有两种容易混的 leash：</p>
+<ul>
+<li>常规 reveal/shift-up
+条件下，<code>TaskOrganizerController#applyStartingWindowAnimation(mainWindow)</code>
+操作的是<strong>真实主窗口</strong>的动画
+leash，用来配合起始窗退出；并非每次移除都会创建。</li>
+<li>SplashScreen
+副本接管时，<code>ActivityRecord#onCopySplashScreenFinish</code>
+调的是同一个 helper 的
+<code>applyStartingWindowAnimation(mStartingWindow)</code>，创建<strong>原起始窗</strong>的
+leash
+交给客户端；客户端在副本绘制时同步隐藏它。这一条操作的对象和上一条真实主窗口的
+leash 不同，不能只凭 helper 方法名判断操作的是谁。</li>
+</ul>
+<p>Shell 移除跟踪主要在等关联的 start transaction
+committed，而实际动画结束是另一个时刻。legacy、立即移除、snapshot、windowless、副本接管，不应统一描述成相同的
+reveal 动画。</p>
+<h2 data-number="5.5" id="应用端接口样式接管与副本退出"><span
+class="header-section-number">5.5</span>
+应用端接口：样式、接管与副本退出</h2>
+<p>样式的来源包括 manifest/theme 配置，以及相应的 SplashScreen
+主题、ActivityOptions 的 splash-style 接口；不是只能靠退出 listener
+定制。主题值和车机资源 overlay 要在实际设备上核对。</p>
+<p>平台
+<code>android.window.SplashScreen#setOnExitAnimationListener</code>
+接管过程可按下面读：</p>
+<ol type="1">
+<li>Shell 复制可复制的 SplashScreenView，WM core
+把它安排交给客户端；这条链有失败/超时的清理边界，不保证所有类型都可复制。</li>
+<li><code>ActivityThread#createSplashScreen()</code> 重建副本并加入应用
+DecorView。</li>
+<li><code>syncTransferSplashscreenViewTransaction()</code>
+在副本绘制时同步隐藏原窗 leash，相关帧提交后继续报告。</li>
+<li><code>reportSplashscreenViewShown()</code> <strong>先报告
+<code>reportSplashScreenAttached</code>，再调用应用的退出
+listener</strong>；报告附着会推进原窗的后续清理，但不代表跨进程的 Shell
+资源已经同步销毁完毕。</li>
+<li>应用在自定义动画结束/取消或相关清理路径，调用副本的
+<code>SplashScreenView.remove()</code>，把 DecorView
+子视图移掉并释放资源。原窗隐藏不等待这个自定义动画结束。</li>
+</ol>
+<p>AndroidX <code>core-splashscreen</code> 是另一套兼容
+API。<code>setKeepOnScreenCondition</code> 不属于这里的平台 SplashScreen
+API；它的兼容实现本轮未核对，不能混写成 WM core 的某个固定移除门。</p>
+<h2 data-number="5.6" id="状态观察点drawreadycommitpresent"><span
+class="header-section-number">5.6</span>
+状态观察点：draw、ready、commit、present</h2>
+<p>这些是不同层的观察点，不是一份单一全局状态机：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>观察点</th>
+<th>能说明什么</th>
+<th>不能据此证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户端绘制／finishDrawing、READY_TO_SHOW</td>
+<td>绘制报告与窗口／sync 状态推进</td>
+<td>用户已经看见内容</td>
+</tr>
+<tr>
+<td>WMS <code>onFirstWindowDrawn</code></td>
+<td>对应真实窗口进入所述绘制状态回调，可触发起始窗处理</td>
+<td>performShow 后续可显示检查已通过、全 task 所有窗口已 present</td>
+</tr>
+<tr>
+<td>Transition <code>setReady</code></td>
+<td>某个容器／ready 门推进</td>
+<td>所有 ready/sync 都满足、动画已经开始</td>
+</tr>
+<tr>
+<td>start transaction committed</td>
+<td>关联启动事务提交回调达到</td>
+<td>动画已 finish、该显示帧已实际 present</td>
+</tr>
+<tr>
+<td>Shell 跟踪门放行／收到 remove 请求</td>
+<td>可以继续 creator 或动画清理</td>
+<td>起始 surface 当场消失、应用副本也已删除</td>
+</tr>
+<tr>
+<td>SurfaceFlinger／显示 present 证据</td>
+<td>相应显示帧的实际呈现情况</td>
+<td>不能用 layer 创建或窗口名出现代替，需要关联具体帧与显示</td>
+</tr>
+</tbody>
+</table>
+<p>相关链路可对照：<a
+href="04_Android_应用启动全流程.html">应用启动全流程</a>的首帧章节、<a
+href="11_Android_Transition_应用_Shell_WMS_三视角.html">Transition
+三视角</a>的 ready／sync／播放章节。</p>
+<h1 data-number="6" id="排障入口"><span
+class="header-section-number">6</span> 排障入口</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>目的</th>
+<th>命令／位置</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查普通起始窗</td>
+<td><code>adb shell dumpsys window windows</code>，搜索 Splash
+Screen、Snapshot、APPLICATION_STARTING，并关联
+Activity/task/displayId</td>
+<td>只搜 Splash Screen 会漏 snapshot；windowless 不保证存在同类
+WindowState</td>
+</tr>
+<tr>
+<td>查状态与所属窗口</td>
+<td>ActivityRecord 的 startingData/window/surface，WindowState 的
+drawState、mHasSurface、可见性和 bounds</td>
+<td>字段清空可能是请求已发送；isVisible 不等于 present</td>
+</tr>
+<tr>
+<td>WM core add/remove 日志</td>
+<td><code>WM_DEBUG_STARTING_WINDOW</code>，定位
+add、remove、transfer、取消／延迟状态</td>
+<td>ProtoLog 查询／启用方式以该设备 <code>dumpsys protolog</code>
+帮助及配置为准</td>
+</tr>
+<tr>
+<td>Shell 移除跟踪</td>
+<td><code>WM_SHELL_REMOVE_STARTING_TRACKER</code>、<code>RSO:</code>，查看
+WindowRecord、transition、mTransactionApplied、uncertain tracker</td>
+<td>区分已收到请求、门未放行、门已放行但动画尚未完成</td>
+</tr>
+<tr>
+<td>无 collecting 的创建</td>
+<td><code>The starting window is created without transition.</code>（TaskOrganizerController）</td>
+<td>warning 不等于创建失败；可能仍通过普通 organizer 请求</td>
+</tr>
+<tr>
+<td>图层与实际呈现</td>
+<td>SurfaceFlinger／Winscope 等跟踪中关联原窗、副本、主窗、leash、task
+与 display</td>
+<td>layer 存在或 createOutputLayer 记录不证明用户已经看到那一帧</td>
+</tr>
+<tr>
+<td>应用副本残留</td>
+<td>ActivityThread 接管报告、退出 listener 与 SplashScreenView.remove
+调用</td>
+<td>系统原窗已隐藏／删除，不代表应用副本也已清理</td>
+</tr>
+</tbody>
+</table>
+<p>建议按六步缩小范围：</p>
+<ol type="1">
+<li>先确认类型与创建方式：NONE、普通 splash、snapshot，还是
+windowless。</li>
+<li>分开查 WM core 是否建立安排、Shell 是否创建资源、普通 WindowState
+是否 attach；不要用单个成功日志代替整条链。</li>
+<li>若主内容未出现，核对客户端 draw／sync、窗口可见性、转场
+ready／启动事务提交，再检查实际呈现。</li>
+<li>若起始画面残留，先判断残留的是系统原窗还是应用副本，再追对应
+remove、transfer、listener 与清理路径。</li>
+<li>收到 removalInfo 后，检查 Shell 的 committed 与 uncertain
+跟踪门、超时消息和 executor 是否能执行；transition 未 finish
+本身不是残留的充分证据。</li>
+<li>核对 data/window/surface 组合、独立 WindowState
+清理及在途请求，不能仅据 data 为 null 判定永久孤儿。</li>
+</ol>
+<div class="callout info">
+<p><strong>记忆锚点</strong>：常规 add 取最后注册的 TaskOrganizer，常规
+StartingSurface remove 使用缓存引用；同步移除可能走
+ITransitionPlayer。draw／ready／committed／present／动画结束是不同观察点，原系统起始窗与应用
+SplashScreenView 副本是两个资源生命周期。</p>
+</div>
+<div class="callout warn">
+<p><strong>排查纪律</strong>：看到「首窗回调没出现」「data 为
+null」「转场未
+finish」，这些都只是定位线索，不能直接升级成「只有生命周期兜底」「所有移除无效」或「必然永久在屏」。要同时核对普通/windowless、共享安排、同步分支、转交、副本和
+Shell 清理条件。本轮结论来自代码核对，未冒充已复现实机故障。</p>
+</div>
+<h1 data-number="7" id="源码路径参考"><span
+class="header-section-number">7</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>文件／关键符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>计划、类型与移除</td>
+<td><code>wm/ActivityRecord.java</code>：<code>showStartingWindow</code>、<code>addStartingWindow</code>、<code>getStartingWindowType</code>、<code>evaluateStartingWindowTheme</code>、<code>validateStartingWindowTheme</code>、<code>getSharedStartingWindowOwnerIfTaskDrawn</code>、<code>removeStartingWindowAnimation</code>、<code>postWindowRemoveStartingWindowCleanup</code></td>
+</tr>
+<tr>
+<td>legacy 例外门限</td>
+<td><code>wm/SplashScreenExceptionList.java</code>：<code>isException</code>、DeviceConfig
+list 与 opt-out
+metadata；<code>StartingSurfaceController.makeStartingWindowTypeParameter</code>
+设置 legacy 位</td>
+</tr>
+<tr>
+<td>创建与 defer</td>
+<td><code>wm/StartingSurfaceController.java</code>、<code>StartingData.java</code>、<code>SplashScreenStartingData.java</code>、<code>SnapshotStartingData.java</code></td>
+</tr>
+<tr>
+<td>binder 路由与主窗动画 leash</td>
+<td><code>wm/TaskOrganizerController.java</code>：<code>getTaskOrganizer</code>、<code>addStartingWindow</code>、<code>getStartingWindowRemovalInfo</code>、<code>applyStartingWindowAnimation</code></td>
+</tr>
+<tr>
+<td>首窗绘制状态</td>
+<td><code>wm/WindowState.java</code>：<code>performShowLocked</code>；<code>WindowStateAnimator.java</code>：<code>commitFinishDrawingLocked</code></td>
+</tr>
+<tr>
+<td>ready 与直接移除</td>
+<td><code>wm/DisplayContent.java</code>：<code>executeAppTransition</code>；<code>TransitionController.java</code>：<code>setReady</code>；<code>Transition.java</code>：<code>onTransactionReady</code>、<code>removeStartingWindowIfAny</code></td>
+</tr>
+<tr>
+<td>Shell 跟踪</td>
+<td><code>shell/StartingWindowController.java</code>：<code>RemoveStartingObserver</code>、<code>executeRemovalIfPossible</code></td>
+</tr>
+<tr>
+<td>普通创建</td>
+<td><code>shell/SplashscreenWindowCreator.java</code>、<code>SplashscreenContentDrawer.java</code>、<code>TaskSnapshotWindow.java</code>；<code>window/SnapshotDrawerUtils.java</code></td>
+</tr>
+<tr>
+<td>windowless</td>
+<td><code>shell/WindowlessSnapshotWindowCreator.java</code>、<code>WindowlessSplashWindowCreator.java</code></td>
+</tr>
+<tr>
+<td>Shell 类型</td>
+<td><code>window/StartingWindowInfo.java</code>；<code>shell/phone/PhoneStartingWindowTypeAlgorithm.java</code>、<code>shell/tv/TvStartingWindowTypeAlgorithm.java</code></td>
+</tr>
+<tr>
+<td>应用副本接管</td>
+<td><code>app/ActivityThread.java</code>：<code>createSplashScreen</code>、<code>syncTransferSplashscreenViewTransaction</code>、<code>reportSplashscreenViewShown</code>；<code>window/SplashScreen.java</code>、<code>SplashScreenView.java</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="7.1" id="变更记录"><span
+class="header-section-number">7.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-17</td>
+<td>v1.0</td>
+<td>初稿：普通起始窗 add/remove、启动调度、转交与排障入口</td>
+</tr>
+<tr>
+<td>2026-11-17</td>
+<td>v1.1</td>
+<td>记录实际源码 HEAD；区分三类创建方式及类型选择；修正
+draw/ready/present、共享绘制条件和移除状态推论；补 ITransitionPlayer
+同步路由；纠正真实主窗口动画 leash；拆分原窗与应用副本生命周期；修正
+Shell
+committed/finish/超时边界，更新两张图并增加观察点、排障顺序与源码路径</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

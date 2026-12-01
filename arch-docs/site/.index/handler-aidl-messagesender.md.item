@@ -1,0 +1,1 @@
+1	架构文档	handler-aidl-messagesender.md	2026-11-27	- [**Handler 消息机制、AIDL 与 Messenger：实现原理与使用场景**](handler-aidl-messagesender.html) [评审中]{.badge data-s="评审中"} · v1.3 · 2026-11-27 [讲三条通信链的源码级原理与选型：同进程消息投递看 Handler + MessageQueue（四个实现与 DeliQueue 修改前后对比）；跨进程强类型接口调用看 AIDL（Stub/Proxy 生成模板与 Binder 线程模型）；只想跨进程发消息、不想定义接口时看 Messenger / AsyncChannel]{.doc-summary}

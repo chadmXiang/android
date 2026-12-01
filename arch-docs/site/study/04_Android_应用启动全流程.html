@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 - Android 应用启动全流程：从 startActivity 到首帧上屏</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">04 - Android 应用启动全流程：从 startActivity
+到首帧上屏</h1>
+      <p class="summary">以冷启动为主线，把进程创建、Activity
+新建与复用分开讲清楚：system_server 负责裁决任务和进程，app 进程按
+ClientTransaction
+依次执行生命周期并注册窗口；首帧画完之后还要经过合成与呈现，才算真正上屏。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.4</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责应用启动阶段：从 startActivity、进程与 Activity
+调度，到窗口建立和首帧提交。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16。下文文件路径省略
+<code>frameworks/base/</code> 前缀，按 <code>类名.方法名</code>
+定位。关键调用链对照 AOSP 源码；图示默认普通应用的新进程、新
+Activity、可见启动路径，复用、特性开关和厂商边界在对应段落区分。</p>
+</div>
+<h1 data-number="1" id="第一性原理拆解应用启动"><span
+class="header-section-number">1</span> 🧱 第一性原理拆解：应用启动</h1>
+<h2 data-number="1.1" id="一句话定义"><span
+class="header-section-number">1.1</span> 一句话定义</h2>
+<blockquote>
+<p>「打开一个应用」= 调用方请求 system_server 裁决 Activity 与 Task
+的新建/复用，再向可用的 app 进程派发启动、恢复或新
+Intent。<strong>只有目标进程尚不可用时才需要创建进程</strong>；普通冷启动经
+zygote 派生进程，app 建 Activity
+与窗口、提交首帧，最终由合成系统呈现。</p>
+</blockquote>
+<h2 data-number="1.2" id="它解决什么问题"><span
+class="header-section-number">1.2</span> 它解决什么问题？</h2>
+<p>没有这套体系时的替代做法和代价：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>替代做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每个应用自己拉起自己</td>
+<td>无法统一权限/沙箱/uid
+分配，恶意应用可伪装任意组件；前后台调度、任务栈、返回键全都无人记账</td>
+</tr>
+<tr>
+<td>每个新进程从零初始化运行时</td>
+<td>失去 zygote 已初始化内容的 COW
+复用，重复初始化与内存开销增加，实际幅度需测量</td>
+</tr>
+<tr>
+<td>窗口由应用自管</td>
+<td>任意应用可覆盖/窃取其它应用输入（按键、密码）</td>
+</tr>
+<tr>
+<td>生命周期由应用自查</td>
+<td>进程被杀、配置变化、内存回收时无从通知</td>
+</tr>
+</tbody>
+</table>
+<p>所以核心矛盾是：<strong>应用在隔离沙箱里，而系统必须对全局有唯一可信的记账</strong>。解法就是「双份世界」：服务端一份镜像（ActivityRecord/WindowState/ProcessRecord），客户端一份实体（Activity/ViewRootImpl/ActivityThread），两边用
+Binder token 对上。</p>
+<h2 data-number="1.3" id="基本事实first-principles"><span
+class="header-section-number">1.3</span> 基本事实（First
+Principles）</h2>
+<ol type="1">
+<li><strong>应用进程有独立地址空间和运行时</strong>：同一应用的多个普通进程通常共享
+uid；跨进程可以用 Binder、Socket、共享内存等，但不能直接共享一个 Java
+Activity/View 对象。</li>
+<li><strong>system_server 统一裁决
+Activity、任务与窗口</strong>：ATMS、AMS、WMS
+同住一个进程，它们的内部协作通常是本地接口调用而非跨进程
+Binder；像素合成则不由它们独占管理。</li>
+<li><strong>zygote 是进程模板机</strong>：预载选定的类与资源，fork
+后通过写时复制（COW）复用内存；仍有专门化、类加载与应用初始化成本，并非预载全部类或零成本启动。</li>
+<li><strong>Binder token 可作跨进程身份</strong>：两侧持有可对应的
+Binder 引用，服务端再按 token、调用 uid 和窗口类型等规则验证；token
+本身并非绕过权限的通行证。</li>
+<li><strong>View 树与可呈现内容分离</strong>：View 树在 app
+地址空间，Surface 是生产绘制内容的接口，buffer 和 SurfaceControl
+事务送往合成系统，输入则通过 InputChannel 等通道回到 app。</li>
+</ol>
+<h2 data-number="1.4" id="从零重建"><span
+class="header-section-number">1.4</span> 从零重建</h2>
+<p>如果你是设计者，从这 5 个事实倒推：</p>
+<ol type="1">
+<li>应用在沙箱里 → 它<strong>不能自己决定</strong>「我要在前台吗」→
+前台/任务/窗口的裁决必须放系统进程 → 有了 system_server 的
+ATMS/WMS。</li>
+<li>裁决需要账本 → 先有 Activity/Task
+的服务端决策，再派活；进程不存在时建 ProcessRecord，app
+后续登记窗口时才建
+WindowState。<strong>这三种记录不是同时创建</strong>，复用路径也不一定创建新实体。</li>
+<li>派活给沙箱进程要走 Binder → 进程 attach 时交出
+<code>IApplicationThread</code>（system_server→app 的传令通道）；只有
+pid、还没有该端点时，进程仍不能接收普通生命周期事务。</li>
+<li>新进程从哪来？冷加载太贵 → 预热模板进程，fork 走 COW → 有了
+zygote；启动协议采用 UNIX socket，避免在多线程 system_server
+中做未经专门处理的 fork。</li>
+<li>UI 在 app 进程、合成在 SurfaceFlinger → ViewRootImpl 组织绘制与
+BLASTBufferQueue，WindowState/WindowStateAnimator 管理服务端窗口和
+layer，两边用 <code>IWindowSession</code>/<code>IWindow</code>
+对讲。</li>
+</ol>
+<h1 data-number="2" id="费曼讲解应用启动"><span
+class="header-section-number">2</span> 🎓 费曼讲解：应用启动</h1>
+<h2 data-number="2.1" id="生活类比"><span
+class="header-section-number">2.1</span> 生活类比</h2>
+<blockquote>
+<p>把整台车机想成一栋<strong>写字楼</strong>： - <strong>system_server
+是物业总台</strong>：你（Launcher）想见某家公司（目标应用），必须去总台登记。
+- <strong>总台的两本账</strong>：ATMS
+记「哪家公司该在几楼哪个房间办公」（Task/ActivityRecord），AMS
+记「这家公司员工办了工卡没有」（ProcessRecord）。 - <strong>zygote
+是复印机</strong>：总台不会从零招人，而是用一份<strong>预先印好表格的模板</strong>复印一个新员工——复印模板（fork
++
+COW）省去部分重新排版（重复初始化），但新员工仍要完成自己的注册和业务准备。
+- <strong>token
+是工牌</strong>：总台发一张工牌（<code>ActivityRecord.token</code>），新员工拿着工牌去前台登记窗口（<code>ViewRootImpl</code>
+把 decor 交给
+WMS），前台核对工牌真伪——<strong>工牌本体在总台手里，员工只拿复印件（Binder
+代理）</strong>。 -
+<strong>装修队（RenderThread）</strong>：员工在自己房间里装修，成品是一张张照片（buffer），塞进传菜口（BLASTBufferQueue）送到楼下的<strong>展示厅（SurfaceFlinger）</strong>统一贴上大屏。</p>
+</blockquote>
+<div class="callout warn">
+<p><strong>类比局限</strong>：写字楼里「装修完才展示」，但 Android
+是<strong>先挂空画框再往里填内容</strong>（启动窗口/快照在前、首帧在后）；且总台账本（ActivityRecord）不只在启动时写，onPause、旋转、返回键全程都在改这本账。</p>
+</div>
+<h2 data-number="2.2" id="通俗解释"><span
+class="header-section-number">2.2</span> 通俗解释</h2>
+<p>按时间顺序口语化走一遍：</p>
+<ol type="1">
+<li><strong>你点图标</strong>。Launcher 调
+<code>startActivity</code>，一个 Binder 包飞进 system_server。</li>
+<li><strong>总台定归属</strong>。ATMS 经 PackageManager 解析 Intent，在
+<code>ActivityStarter.executeRequest</code> 构造本次启动请求的
+ActivityRecord，再裁决复用已有 Activity/Task
+还是把新记录挂入容器树。<strong>这时目标进程可能已有，也可能尚未创建</strong>；复用实例时不必新建客户端
+Activity。</li>
+<li><strong>查员工名册</strong>。<code>startSpecificActivity</code>
+发现这个包名下没有活进程——冷启动。ATMS 把「去 AMS
+启动进程」这件事<strong>发到另一个线程的 handler
+上</strong>（<code>startProcessAsync</code>），避免拿着 ATMS 的锁去等
+AMS。</li>
+<li><strong>复印新员工</strong>。AMS 的 ProcessList 先
+<code>new ProcessRecord</code>（进程的账，含
+<code>WindowProcessController</code> 给 WMS 侧互查），再通过本地 socket
+请求 zygote fork。zygote 回一个 pid，AMS 把 <code>mPidsSelfLocked</code>
+记上，同时<strong>挂一个 10 秒闹钟</strong>（进程启动超时）。</li>
+<li><strong>新员工报到</strong>。fork 出来的进程入口是写死的
+<code>android.app.ActivityThread</code>，<code>main()</code> 里
+<code>Looper.prepareMainLooper()</code> 之后立刻 Binder 回
+system_server：<code>attachApplication(mAppThread)</code>。总台对一下
+pid 和 startSeq，撤掉启动闹钟，改挂 15 秒「bindApplication」闹钟，然后把
+Application 的创建原料（apk 信息、providers 列表）发给它。</li>
+<li><strong>派活</strong>。默认等待 <code>finishAttachApplication</code>
+的路径，经
+<code>ActivityTaskManagerInternal.attachApplication</code>、<code>RootWindowContainer.attachApplication</code>
+找出等待该进程的可启动记录，调用
+<code>realStartActivityLocked</code>：把「新建 Activity +
+目标生命周期」打包成 ClientTransaction。<strong>新 Activity 的 launch
+事务（包括暖启动）要求立即派发</strong>，不是只有冷启动才立即发送；已有实例恢复则通常不带
+LaunchActivityItem。</li>
+<li><strong>新进程按剧本演戏</strong>。事务进入主线程
+Handler，<code>TransactionExecutor</code> 依 item 顺序执行，并按该 token
+的当前状态补齐生命周期。新实例经
+<code>Instrumentation.newActivity</code>/AppComponentFactory
+创建，<code>attach</code> 建 PhoneWindow，随后通常 onCreate → onStart →
+onResume；恢复状态回调只在相应 saved state/事务标志存在时发生。</li>
+<li><strong>登记普通 Activity 主窗口</strong>。新实例可见且未 finish
+等条件满足时，<code>handleResumeActivity</code> 在 onResume 后
+<code>wm.addView(decor)</code>，ViewRootImpl 经
+<code>IWindowSession.addToDisplayAsUser</code> 进入 WMS。传入的是
+<strong>ActivityRecord.token 这个 Binder</strong>，WMS 用它找到
+ActivityRecord（WindowToken 子类）并新建 WindowState；不是把
+ActivityRecord 对象传给 app。PhoneWindow 已在 attach
+时创建，复用/保留窗口不必再次 addView。</li>
+<li><strong>画首帧并等待呈现</strong>。traversal 经 relayout 取得
+SurfaceControl 句柄，measure/layout/draw 后由 RenderThread 生产
+buffer。同步绘制时 <code>reportDrawFinished</code> 把 post-draw
+transaction 随 <code>finishDrawing</code> 交给 WMS 合并；WMS
+推进绘制/sync 状态和启动窗收尾，之后事务还要提交、buffer
+latch、合成和显示。<strong>finishDrawing、allDrawn
+和启动窗移除都不等于像素已上屏</strong>，不能把它们硬排成相隔一次 vsync
+的固定顺序。</li>
+</ol>
+<h2 data-number="2.3" id="难点标记"><span
+class="header-section-number">2.3</span> 🔴 难点标记</h2>
+<ol type="1">
+<li><strong>「账本先行」有分阶段边界</strong>：新进程的 ProcessRecord
+在进程派生之前就已建立，新 Activity
+的服务端记录（ActivityRecord）也先于客户端对象出现；但 WindowState 要等
+app 跑完 onCreate/onResume
+之类代码、登记了窗口之后才出现。所以不能把这三个对象概括成「全部先于应用代码」。</li>
+<li><strong>token 双重身份</strong>：同一个 token 既是 ATMS 账本里
+Activity 的 key（<code>ActivityRecord.Token</code>），又是 WMS
+侧窗口合法性的凭证（<code>WindowToken</code>）——因为 ActivityRecord
+<strong>就是</strong> WindowToken
+的子类，两个体系用继承焊在了一起。</li>
+<li><strong>异步汇合点</strong>：冷启动是两条异步线（fork 线、ATMS
+事务线）在 <code>attachApplicationLocked</code> 处汇合，理解
+<code>startProcessAsync</code>
+为什么要换线程/换锁是理解死锁预防的关键。</li>
+</ol>
+<h1 data-number="3" id="架构设计应用启动"><span
+class="header-section-number">3</span> 🏗️ 架构设计：应用启动</h1>
+<h2 data-number="3.1" id="组成与职责"><span
+class="header-section-number">3.1</span> 组成与职责</h2>
+<p><strong>system_server 侧（记账方）</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+<th>关键字段/方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityTaskManagerService</code></td>
+<td>activity/task 总入口</td>
+<td><code>startActivity</code>、<code>startProcessAsync</code>、<code>getLifecycleManager()</code></td>
+</tr>
+<tr>
+<td><code>ActivityStarter</code> /
+<code>ActivityStartController</code></td>
+<td>解析 intent、建 ActivityRecord、定 Task</td>
+<td><code>ActivityStartController.obtainStarter</code>、<code>ActivityStarter.execute</code>、<code>executeRequest</code>、<code>startActivityInner</code></td>
+</tr>
+<tr>
+<td><code>ActivityTaskSupervisor</code></td>
+<td>真正派活（activity 的 launch/resume 调度中枢）</td>
+<td><code>realStartActivityLocked</code>、<code>startSpecificActivity</code>、<code>resolveActivity</code></td>
+</tr>
+<tr>
+<td><code>ActivityRecord</code></td>
+<td>服务端 activity 账（<strong>extends WindowToken</strong>）</td>
+<td><code>token</code>、<code>intent</code>、<code>info</code>、<code>app</code>、<code>setProcess</code>、<code>completeResumeLocked</code></td>
+</tr>
+<tr>
+<td><code>Task</code> / <code>TaskFragment</code></td>
+<td>任务容器（WindowState 家族的兄弟节点）</td>
+<td><code>mTaskId</code>、<code>getResumedActivity</code>、<code>reuseOrCreateTask</code>、<code>addChild</code></td>
+</tr>
+<tr>
+<td><code>RootWindowContainer</code> → <code>DisplayContent</code> →
+<code>TaskDisplayArea</code></td>
+<td>窗口/任务的层级根</td>
+<td><code>resumeFocusedTasksTopActivities</code></td>
+</tr>
+<tr>
+<td><code>ActivityManagerService</code></td>
+<td>进程/服务/广播总管</td>
+<td><code>attachApplicationLocked</code>、<code>finishAttachApplicationInner</code>、<code>handleProcessStartOrKillTimeoutLocked</code>（进程创建本身在
+ProcessList）</td>
+</tr>
+<tr>
+<td><code>ProcessList</code> / <code>ProcessRecord</code></td>
+<td>进程创建与进程账</td>
+<td><code>startProcessLocked</code>、<code>handleProcessStartedLocked</code>；<code>ProcessRecord.mPid</code>、<code>mThread</code>、<code>mStartSeq</code></td>
+</tr>
+<tr>
+<td><code>WindowProcessController</code></td>
+<td>ATMS/WMS 侧的进程代理（ProcessRecord 的镜像）</td>
+<td><code>setThread</code>、<code>mWindowSession</code></td>
+</tr>
+<tr>
+<td><code>ClientLifecycleManager</code></td>
+<td>组装并派发 ClientTransaction</td>
+<td><code>scheduleTransactionItems</code></td>
+</tr>
+<tr>
+<td><code>WindowManagerService</code> / <code>Session</code></td>
+<td>窗口记账与会话</td>
+<td><code>addWindow</code>、<code>openSession</code>、<code>relayoutWindow</code>、<code>createSurfaceControl</code></td>
+</tr>
+<tr>
+<td><code>WindowState</code> / <code>WindowStateAnimator</code></td>
+<td>服务端窗口账 + surface</td>
+<td><code>mClient</code>、<code>mToken</code>、<code>mActivityRecord</code>、<code>mSession</code>、<code>mWinAnimator</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>zygote 侧</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ZygoteServer.runSelectLoop</code></td>
+<td>监听 socket，收 fork 请求</td>
+</tr>
+<tr>
+<td><code>ZygoteConnection.processCommand</code></td>
+<td>选择 fork 路径（native 快路径 <code>forkSimpleApps</code> /
+<code>forkAndSpecialize</code>）</td>
+</tr>
+<tr>
+<td><code>ZygoteInit.zygoteInit</code></td>
+<td>子进程初始化：<code>commonInit</code> +
+<code>nativeZygoteInit</code>（起 binder 线程池）→ 跳
+<code>ActivityThread.main</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>app 进程侧（干活方）</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityThread</code></td>
+<td>进程主入口、主线程 Handler <code>H</code>、 Binder 端点
+<code>ApplicationThread</code></td>
+</tr>
+<tr>
+<td><code>ApplicationThread</code>（<code>IApplicationThread.Stub</code>）</td>
+<td>收 system_server 派发的事务</td>
+</tr>
+<tr>
+<td><code>TransactionExecutor</code></td>
+<td>按生命周期状态机执行 ClientTransaction</td>
+</tr>
+<tr>
+<td><code>ActivityClientRecord</code></td>
+<td>app 侧 activity 镜像（token、state、activity）</td>
+</tr>
+<tr>
+<td><code>Instrumentation</code></td>
+<td>创建 Activity 对象、包生命周期回调</td>
+</tr>
+<tr>
+<td><code>Activity</code> / <code>PhoneWindow</code></td>
+<td>业务实体 + 窗口容器（<code>mAppToken</code>）</td>
+</tr>
+<tr>
+<td><code>WindowManagerGlobal</code> /
+<code>WindowManagerImpl</code></td>
+<td>每进程的 ViewRootImpl 注册表</td>
+</tr>
+<tr>
+<td><code>ViewRootImpl</code></td>
+<td>视图树管家：<code>W</code>（IWindow）、<code>mWindowSession</code>、<code>mChoreographer</code>、traversal</td>
+</tr>
+<tr>
+<td><code>ActivityClient</code> /
+<code>IActivityClientController</code></td>
+<td>app→server 的状态回告门面；<code>ActivityClientController</code> 是
+ATMS 全局唯一实例（进程首次启动 activity 时随
+<code>LaunchActivityItem</code> 下发缓存），每次调用以 token 定位</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="3.2" id="进程与对象的对应关系"><span
+class="header-section-number">3.2</span> 进程与对象的对应关系</h2>
+<div class="diagram"
+data-caption="三个进程各自的对象与 Binder 对讲通道">
+<pre class="mermaid">flowchart TB
+    subgraph SS["system_server（记账方，唯一真相）"]
+        ATMS["ActivityTaskManagerService"]
+        AR["ActivityRecord&lt;br/&gt;= WindowToken"]
+        TASK["Task → TaskDisplayArea&lt;br/&gt;→ DisplayContent"]
+        PR["ProcessRecord"]
+        WPC["WindowProcessController"]
+        AMS["ActivityManagerService"]
+        WMS["WindowManagerService"]
+        WS["WindowState"]
+        SESSION["Session"]
+        AR --- TASK
+        PR --- WPC
+        WMS --- SESSION --- WS
+        WS ---|"mToken"| AR
+        WS ---|"mActivityRecord"| AR
+        SESSION ---|"mProcess"| WPC
+    end
+    subgraph ZG["zygote（模板进程）"]
+        ZS["ZygoteServer.runSelectLoop"]
+    end
+    subgraph APP["新 app 进程（干活方）"]
+        AT["ActivityThread + H"]
+        ATR["ActivityClientRecord"]
+        ACT["Activity + PhoneWindow"]
+        VRI["ViewRootImpl&lt;br/&gt;W + mWindowSession&lt;br/&gt;mChoreographer"]
+        BBQ["BlastBufferQueue&lt;br/&gt;+ RenderThread"]
+        AT --- ATR --- ACT --- VRI --- BBQ
+    end
+    SF["SurfaceFlinger"]
+    CALLER["调用方（Launcher）"]
+    CALLER --&gt;|"IActivityTaskManager.startActivity"| ATMS
+    AMS &lt;--&gt;|"LocalSocket fork（非 Binder）"| ZS
+    ZG ==&gt;|"fork + COW"| APP
+    AMS --&gt;|"IApplicationThread.bindApplication&lt;br/&gt;scheduleTransaction"| AT
+    AT --&gt;|"IActivityManager.attachApplication"| AMS
+    VRI --&gt;|"IWindowSession.addToDisplayAsUser&lt;br/&gt;relayout / finishDrawing"| WMS
+    WMS --&gt;|"IWindow: resized 等回调"| VRI
+    BBQ --&gt;|"buffer + transaction"| SF</pre>
+</div>
+<h2 data-number="3.3" id="关键设计决策"><span
+class="header-section-number">3.3</span> 关键设计决策</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>为什么这样选</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ATMS 与 AMS 同住 system_server 但用内部 handler
+中转（<code>startProcessAsync</code>）</td>
+<td>ATMS 直接同步调 AMS</td>
+<td>持 ATMS 锁走 Binder/等 fork 会长时间占全局锁，易死锁</td>
+<td>启动变成异步两段式，需要 pending launch 名单汇合，链路更绕</td>
+</tr>
+<tr>
+<td>进程由 zygote 派生</td>
+<td>system_server 自己 fork / exec</td>
+<td>复用选定预载内容与 COW；zygote 有专门的 fork
+前后运行时处理，避免直接复制 system_server 多线程锁状态</td>
+<td>socket 协议与普通 fork/USAP 等分支增加排查成本</td>
+</tr>
+<tr>
+<td><code>ActivityRecord extends WindowToken</code></td>
+<td>各持 token 互相引用</td>
+<td>activity 与其窗口身份本就一一对应，继承后 WMS 查 token 零跳转</td>
+<td>WMS 家族和 ATM 家族类型耦合（车机 ROM
+的厂商层级定制同样挂在这棵树上扩展）</td>
+</tr>
+<tr>
+<td>生命周期用 ClientTransaction item
+列表与状态机（<code>cycleToPath</code>）</td>
+<td>每个回调一个 Binder 调用</td>
+<td>按 item 顺序执行，为各 Activity token 补齐合法中间态；同进程多个
+Activity 的 item 可合入一包</td>
+<td>不是跨
+Binder/跨进程的全局排序器，也不自动恢复丢失事务；须同时看列表顺序与各
+token 当前状态</td>
+</tr>
+<tr>
+<td>窗口注册双向各持一半（app 持 ViewRootImpl/W，server 持
+WindowState）</td>
+<td>由一方全权管理</td>
+<td>UI 不可跨进程，只能各管一半、Binder 对讲</td>
+<td>输入事件、尺寸变化都要跨进程往返</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="实现流程应用启动"><span
+class="header-section-number">4</span> ⚙️ 实现流程：应用启动</h1>
+<p>三条主流程覆盖「进程怎么来（写入）」「生命周期怎么走（生效）」「窗口怎么连（读取方向：输入/上屏）」。先看总时序：</p>
+<h2 data-number="4.1" id="流程总览冷启动全时序"><span
+class="header-section-number">4.1</span> 流程总览：冷启动全时序</h2>
+<p><strong>先分清复用的层级</strong>——冷启动/暖启动/热启动这些名称只是观测口径，代码里真正判断的是对象和线程端点是否可用：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>进程 / Activity 状态</th>
+<th>实际分支</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>冷启动</td>
+<td>目标进程不可用</td>
+<td>创建/等待进程 → attach/bind →
+<code>LaunchActivityItem</code>；已保留的 ActivityRecord
+也可用于重建</td>
+</tr>
+<tr>
+<td>暖启动新实例</td>
+<td>已绑定、完成应用初始化的活进程有
+<code>IApplicationThread</code>，目标客户端实例不存在</td>
+<td>不 fork、不再 bind Application；直接
+<code>realStartActivityLocked</code> 发 Launch + 终态 item</td>
+</tr>
+<tr>
+<td>热恢复</td>
+<td>客户端 Activity/窗口仍存在</td>
+<td>走 restart/start/resume 等所需路径；不必 Launch、addView
+或产生一份新窗口</td>
+</tr>
+<tr>
+<td>launchMode/flag 复用实例</td>
+<td>top / 已有实例满足复用条件</td>
+<td><code>ActivityStarter.deliverToCurrentTopIfNeeded</code> /
+<code>complyActivityFlags</code> →
+<code>ActivityRecord.deliverNewIntentLocked</code> →
+<code>NewIntentItem</code> 或暂存
+Intent；<code>CLEAR_TOP + standard</code> 可能结束旧实例再新建</td>
+</tr>
+<tr>
+<td>有 pid 但未 attach</td>
+<td>进程正在启动、还没有可用线程端点</td>
+<td><code>startProcessAsync</code>/AMS 检查已有 pending start，等待
+attach，不等于重复 fork</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="一次冷启动的跨进程时序（★类细节见后续三节）">
+<pre class="mermaid">sequenceDiagram
+    participant LA as Launcher（调用方进程）
+    participant SS as system_server（ATM+AM+WMS）
+    participant ZG as zygote
+    participant NP as 新 app 进程
+    participant SF as SurfaceFlinger
+    LA-&gt;&gt;SS: IActivityTaskManager.startActivity
+    SS-&gt;&gt;SS: ActivityStarter.execute&lt;br/&gt;new ActivityRecord(token)&lt;br/&gt;Task.addChild
+    SS-&gt;&gt;SS: resumeFocusedTasksTopActivities&lt;br/&gt;startSpecificActivity：进程未活
+    SS-&gt;&gt;SS: startProcessAsync（post 到 android.display 线程 mH）&lt;br/&gt;new ProcessRecord（fork 前）
+    SS-&gt;&gt;ZG: LocalSocket fork 请求（非 Binder）
+    ZG-&gt;&gt;ZG: forkSimpleApps / forkAndSpecialize
+    ZG-&gt;&gt;NP: 子进程 ZygoteInit.zygoteInit&lt;br/&gt;RuntimeInit.findStaticMain&lt;br/&gt;→ ActivityThread.main
+    NP-&gt;&gt;SS: IActivityManager&lt;br/&gt;attachApplication(mAppThread)
+    SS--&gt;&gt;NP: 校验 pid + startSeq&lt;br/&gt;挂 BIND_APPLICATION_TIMEOUT
+    SS-&gt;&gt;NP: IApplicationThread&lt;br/&gt;bindApplication（Application+providers）
+    SS-&gt;&gt;SS: finishAttachApplicationInner&lt;br/&gt;（app 回告后）接回 pending launch
+    SS-&gt;&gt;NP: IApplicationThread.scheduleTransaction&lt;br/&gt;LaunchActivityItem + ResumeActivityItem
+    NP-&gt;&gt;NP: 主线程 H → TransactionExecutor&lt;br/&gt;onCreate → onStart → onResume
+    NP-&gt;&gt;SS: IWindowSession&lt;br/&gt;addToDisplayAsUser(IWindow, attrs.token 等参数)
+    SS-&gt;&gt;SS: new WindowState&lt;br/&gt;mToken = ActivityRecord 本身
+    NP-&gt;&gt;SS: IWindowSession.relayout（首次 traversal）
+    SS--&gt;&gt;NP: SurfaceControl handle 回传
+    NP-&gt;&gt;NP: measure / layout / draw&lt;br/&gt;RenderThread 渲染
+    NP-&gt;&gt;SS: 同步绘制：finishDrawing&lt;br/&gt;携 post-draw transaction + seqId
+    SS-&gt;&gt;SS: WindowState 推进 draw / sync 状态&lt;br/&gt;启动窗口收尾按相应条件处理
+    SS-&gt;&gt;SF: 合并后的 SurfaceControl transaction 提交
+    SF-&gt;&gt;SF: buffer latch / 合成 / 显示呈现
+    Note over NP,SF: 普通非同步帧可由 app 直接提交&lt;br/&gt;finishDrawing 与呈现不是同一事件</pre>
+</div>
+<h2 data-number="4.2"
+id="流程-1新进程怎么来atms-ams-zygote-attach"><span
+class="header-section-number">4.2</span> 流程 1：新进程怎么来（ATMS →
+AMS → zygote → attach）</h2>
+<p><strong>system_server 侧（ATMS 发现进程未活，转交
+AMS）</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ActivityTaskSupervisor.startSpecificActivity</code></td>
+<td>找到 <code>WindowProcessController</code> 且
+<code>hasThread()</code> 才调用
+<code>realStartActivityLocked</code>；不存在/无线程走
+<code>startProcessAsync</code>，由 AMS 区分创建与等待已有启动；Binder
+失败则按已知死亡处理</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ActivityTaskManagerService.startProcessAsync</code></td>
+<td>用 PooledLambda 把
+<code>ActivityManagerInternal::startProcess</code> post 到 ATMS 的
+<code>mH</code> 上执行（这个 <code>mH</code> 初始化时由 AMS 传入，用的是
+DisplayThread「android.display」的 looper）。目的：<strong>不持 ATMS
+全局锁去调 AMS</strong>，防死锁（源码注释原话「avoid possible deadlock
+of calling into AMS with the ATMS lock held」）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ActivityManagerService$LocalService.startProcess</code> →
+<code>startProcessLocked</code></td>
+<td>同进程内部调用（非 Binder）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ProcessList.startProcessLocked(processName, info, …)</code></td>
+<td><strong><code>new ProcessRecord</code></strong>（fork
+之前！构造器里同时 <code>new WindowProcessController</code> 给 WMS
+侧用）→ <code>addProcessNameLocked</code> 入名册</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ProcessList.startProcessLocked(app, hostingRecord, …)</code></td>
+<td>定 entryPoint =
+<code>"android.app.ActivityThread"</code>；<code>startSeq = ++mProcStartSeqCounter</code>
+存入 <code>mPendingStarts</code>，这是后续防「陈旧启动」的号令</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>ProcessList.handleProcessStart</code> →
+<code>startProcess</code> → <code>Process.start</code></td>
+<td>异步路径；WebView/应用 zygote 有专门分支</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>Process.start</code> → <code>ZygoteProcess.start</code> →
+<code>startViaZygote</code></td>
+<td>组装 uid、niceName、entryPoint、startSeq
+等参数，<code>zygoteSendArgsAndGetResult</code> 按条件发普通 zygote 或
+USAP socket；<code>ZYGOTE_PROCESS</code> 是 Process 侧持有的实例</td>
+</tr>
+</tbody>
+</table>
+<p><strong>zygote 侧（fork）</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td><code>ZygoteServer.runSelectLoop</code></td>
+<td>poll zygote/session/USAP 三类 FD；收到命令 →
+<code>ZygoteConnection.processCommand</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ZygoteConnection.processCommand</code></td>
+<td>仅在 USAP 未启用、线程挂起安全、调用者 uid 为 SYSTEM、无 invokeWith
+且非 child zygote 等条件满足时走 <code>forkSimpleApps</code>，否则走
+<code>forkAndSpecialize</code>；USAP 则向预先 fork
+的进程发专门化请求</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ZygoteConnection.handleChildProc</code> →
+<code>ZygoteInit.zygoteInit</code></td>
+<td><code>commonInit</code> +
+<code>nativeZygoteInit</code>（<strong>native 层起 binder
+线程池</strong>——fork 出的进程从此具备 Binder 能力）→
+<code>RuntimeInit.applicationInit</code> →
+<code>findStaticMain("android.app.ActivityThread")</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>新进程回 Binder + system_server 收尾</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11</td>
+<td><code>ActivityThread.main</code></td>
+<td><code>Looper.prepareMainLooper()</code>，从 argv 解析
+<code>seq=NN</code>，<code>thread.attach(false, startSeq)</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>ActivityThread.attach</code></td>
+<td>取
+<code>ActivityManager.getService()</code>，<strong><code>mgr.attachApplication(mAppThread, startSeq)</code></strong>
+—— 把进程的传令 Binder 端点交给系统</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>ActivityManagerService.attachApplication</code> →
+<code>attachApplicationLocked</code></td>
+<td>用 pid 查 <code>mPidsSelfLocked</code> 拿到 ProcessRecord，校验
+startSeq；然后撤掉 <code>PROC_START_TIMEOUT</code>，改挂
+<code>BIND_APPLICATION_TIMEOUT</code>（15s，soft/hard 两段）；接着
+<code>thread.bindApplication(...)</code> 把 Application
+的创建原料发过去，<code>app.makeActive(...)</code> 把
+<code>IApplicationThread</code> 存进
+<code>ProcessRecord.mThread</code>。pending 的服务/广播/本次
+activity，最后都在 <code>finishAttachApplicationInner</code>
+收口（见流程 4 步骤 9）</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>ProcessList.handleProcessStartedLocked</code></td>
+<td><strong>时序注意</strong>：<code>Process.start</code> 一拿到 pid
+它就会被调（同步路径直接调；开了 <code>FLAG_PROCESS_START_ASYNC</code>
+时，经
+<code>mProcStartHandler</code>「ActivityManager:procStart」线程异步调），通常早于
+app attach。它做的事依次是：撤 <code>mPendingStarts</code>、打 EventLog
+<code>AM_PROC_START</code>、<code>app.setPid(pid)</code>、把记录入
+<code>mPidsSelfLocked</code>、挂
+<code>PROC_START_TIMEOUT</code>（10s，wrapper 场景 1200s）</td>
+</tr>
+</tbody>
+</table>
+<p><code>ActivityThread.main</code>（core/java/android/app/ActivityThread.java，删节示意；省略参数解析和入口初始化）：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>Looper<span class="op">.</span><span class="fu">prepareMainLooper</span><span class="op">();</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">// ... 从参数解析 startSeq ...</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>ActivityThread thread <span class="op">=</span> <span class="kw">new</span> <span class="fu">ActivityThread</span><span class="op">();</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>thread<span class="op">.</span><span class="fu">attach</span><span class="op">(</span><span class="kw">false</span><span class="op">,</span> startSeq<span class="op">);</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">// ...</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>Looper<span class="op">.</span><span class="fu">loop</span><span class="op">();</span></span></code></pre></div>
+<p><code>ActivityThread.attach</code>（同文件，节选）：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>RuntimeInit<span class="op">.</span><span class="fu">setApplicationObject</span><span class="op">(</span>mAppThread<span class="op">.</span><span class="fu">asBinder</span><span class="op">());</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> IActivityManager mgr <span class="op">=</span> ActivityManager<span class="op">.</span><span class="fu">getService</span><span class="op">();</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    mgr<span class="op">.</span><span class="fu">attachApplication</span><span class="op">(</span>mAppThread<span class="op">,</span> startSeq<span class="op">);</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RemoteException</span> ex<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">throw</span> ex<span class="op">.</span><span class="fu">rethrowFromSystemServer</span><span class="op">();</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="callout ok">
+<p>关键结论：<strong>新进程的 ProcessRecord
+在请求派生进程之前就已建立</strong>；<code>IApplicationThread</code>
+要等进程 attach 之后才可用，而 Application
+初始化完成又是更晚的一个事件。两个超时各管一段：<code>PROC_START_TIMEOUT</code>
+通常 10s（wrapper 场景 1200s），管的是拿到 pid 后迟迟不
+attach，超时按初始化失败杀进程；<code>BIND_APPLICATION_TIMEOUT</code>
+通常 15s，管的是绑定/完成 attach，soft/hard 两条路径最终都可报
+ANR。注意数值还受硬件超时倍率影响，而且这两个超时不能统称「超时即
+ANR」。</p>
+</div>
+<h2 data-number="4.3"
+id="流程-2activity-调度与生命周期clienttransaction-状态机"><span
+class="header-section-number">4.3</span> 流程 2：Activity
+调度与生命周期（ClientTransaction 状态机）</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>Instrumentation.execStartActivity</code> →
+<code>ActivityTaskManager.getService().startActivity(...)</code></td>
+<td><strong>第一处 Binder</strong>：出 app 进程进 system_server</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ActivityTaskManagerService.startActivity</code> →
+<code>ActivityStartController.obtainStarter</code></td>
+<td><code>ActivityStarter</code> 从工厂池里取（复用对象）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ActivityStarter.execute</code> →
+<code>Request.resolveActivity</code> /
+<code>ActivityTaskSupervisor.resolveActivity</code></td>
+<td><strong>PackageManager 的角色</strong>：<code>resolveIntent</code>
+出 <code>ResolveInfo</code>，取 <code>activityInfo</code> 补 manifest
+信息（主题、launchMode、process 名等）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ActivityStarter.executeRequest</code></td>
+<td><code>new ActivityRecord.Builder(mService)...build()</code>：私有构造里
+<code>super(wm, new Token(), TYPE_APPLICATION, …)</code>，并把
+<code>Token.mActivityRef = new WeakReference&lt;&gt;(this)</code> ——
+<strong>token 与 ActivityRecord 双向绑定</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ActivityStarter.startActivityUnchecked</code> →
+<code>startActivityInner</code></td>
+<td>定位/新建目标 Task（<code>Task.reuseOrCreateTask</code> /
+<code>Task.Builder</code>），<code>newParent.addChild(mStartActivity, POSITION_TOP)</code>：<strong>ActivityRecord
+作为 TaskFragment 直接子节点挂进树</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>RootWindowContainer.resumeFocusedTasksTopActivities</code> →
+<code>Task.resumeTopActivityUncheckedLocked</code> →
+<code>TaskFragment.resumeTopActivity</code> →
+<code>ActivityTaskSupervisor.startSpecificActivity</code></td>
+<td>普通前台启动链；客户端实例/线程已就绪时可直接恢复，无实例才
+Launch；等待进程的记录随后由
+<code>RootWindowContainer.attachApplication</code> 调度</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>ActivityTaskSupervisor.realStartActivityLocked</code> →
+<code>tryRealStartActivityInner</code></td>
+<td><code>r.setProcess(proc)</code> 把账挂到
+<code>WindowProcessController</code>；组装
+<code>LaunchActivityItem</code> + 终态 item（Resume/Pause/Stop）</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ClientLifecycleManager.scheduleTransactionItems</code> →
+<code>ClientTransaction.schedule</code> →
+<code>IApplicationThread.scheduleTransaction</code></td>
+<td><strong>第二处 Binder</strong>。pending 事务按
+<code>client.asBinder()</code>（也就是按进程）合并，<strong>不是按
+display 或 Activity token 合并</strong>。Launch item
+固定请求立即派发；普通 item 遇到布局延迟/待
+traversal/布局中可以先暂存，由
+<code>RootWindowContainer.performSurfacePlacement</code> 等入口
+flush，没有待布局时也可以立即发出</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ApplicationThread.scheduleTransaction</code> →
+<code>ClientTransactionHandler.scheduleTransaction</code> →
+<code>sendMessage(H.EXECUTE_TRANSACTION)</code></td>
+<td>进程内切到<strong>主线程
+Handler</strong>，保证生命周期全部在主线程执行</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>TransactionExecutor.execute</code> →
+<code>executeTransactionItems</code></td>
+<td>按 <code>getTransactionItems()</code> 的顺序，交错处理普通 item 和
+lifecycle item；每个 item 取自己的 token，按该 token
+的当前状态补齐前置/后置状态。lifecycle item 先用
+<code>cycleToPath</code> 走到终态的前一跳，最后一跳由该 item
+自己执行；一包事务里可以装多个 Activity 的 item</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>LaunchActivityItem.execute</code> →
+<code>handleLaunchActivity</code> →
+<code>performLaunchActivity</code></td>
+<td><code>mInstrumentation.newActivity</code>（反射建 Activity 对象）→
+<code>activity.attach(...)</code>（绑 token、建 PhoneWindow）→
+<code>callActivityOnCreate(activity, r.state)</code> →
+<code>r.setState(ON_CREATE)</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>TransactionExecutor.executeLifecycleItem</code>（<code>cycleToPath</code>
+ON_CREATE→ON_RESUME）</td>
+<td>ON_START 分支 →
+<code>handleStartActivity</code>：<code>activity.performStart</code> +
+<code>onRestoreInstanceState</code> + <code>onPostCreate</code>（由
+<code>PendingTransactionActions</code> 标志触发，不需要独立 item）</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>ResumeActivityItem.execute</code> →
+<code>ActivityThread.handleResumeActivity</code></td>
+<td><code>performResumeActivity</code>（onResume）后，按可见/未结束/未添加条件
+<code>wm.addView(decor, l)</code>；已有窗口、preserveWindow
+或不应显示时不会重复添加（见流程 3）</td>
+</tr>
+<tr>
+<td>14</td>
+<td>（回程，与 app
+并发）<code>r.setState(RESUMED, "realStartActivityLocked")</code> +
+<code>r.completeResumeLocked()</code></td>
+<td>服务端不等 app
+回包就置位：<code>andResume &amp;&amp; readyToResume()</code> 时在
+launch 事务里内联 resume（源码注释明确说明：状态要与内联 resume
+同步更新）</td>
+</tr>
+</tbody>
+</table>
+<p><code>tryRealStartActivityInner</code>（services/core/java/com/android/server/wm/ActivityTaskSupervisor.java，节选）：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Create activity launch transaction.</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> LaunchActivityItem launchActivityItem <span class="op">=</span> <span class="kw">new</span> <span class="fu">LaunchActivityItem</span><span class="op">(</span>r<span class="op">.</span><span class="fu">token</span><span class="op">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        r<span class="op">.</span><span class="fu">intent</span><span class="op">,</span> <span class="bu">System</span><span class="op">.</span><span class="fu">identityHashCode</span><span class="op">(</span>r<span class="op">),</span> r<span class="op">.</span><span class="fu">info</span><span class="op">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        procConfig<span class="op">,</span> overrideConfig<span class="op">,</span> deviceId<span class="op">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        r<span class="op">.</span><span class="fu">getFilteredReferrer</span><span class="op">(</span>r<span class="op">.</span><span class="fu">launchedFromPackage</span><span class="op">),</span> task<span class="op">.</span><span class="fu">voiceInteractor</span><span class="op">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        proc<span class="op">.</span><span class="fu">getReportedProcState</span><span class="op">(),</span> r<span class="op">.</span><span class="fu">getSavedState</span><span class="op">(),</span> r<span class="op">.</span><span class="fu">getPersistentSavedState</span><span class="op">(),</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        results<span class="op">,</span> newIntents<span class="op">,</span> r<span class="op">.</span><span class="fu">takeSceneTransitionInfo</span><span class="op">(),</span> isTransitionForward<span class="op">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        proc<span class="op">.</span><span class="fu">createProfilerInfoIfNeeded</span><span class="op">(),</span> r<span class="op">.</span><span class="fu">assistToken</span><span class="op">,</span> activityClientController<span class="op">,</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        r<span class="op">.</span><span class="fu">shareableActivityToken</span><span class="op">,</span> r<span class="op">.</span><span class="fu">getLaunchedFromBubble</span><span class="op">(),</span> fragmentToken<span class="op">,</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        r<span class="op">.</span><span class="fu">initialCallerInfoAccessToken</span><span class="op">,</span> activityWindowInfo<span class="op">,</span> r<span class="op">.</span><span class="fu">getDisplayId</span><span class="op">());</span></span></code></pre></div>
+<p>终态 item
+三选一（andResume→Resume、启动后仍可见→Pause、不可见→Stop）：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Set desired final state.</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> ActivityLifecycleItem lifecycleItem<span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>andResume<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    lifecycleItem <span class="op">=</span> <span class="kw">new</span> <span class="fu">ResumeActivityItem</span><span class="op">(</span>r<span class="op">.</span><span class="fu">token</span><span class="op">,</span> isTransitionForward<span class="op">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>            r<span class="op">.</span><span class="fu">shouldSendCompatFakeFocus</span><span class="op">());</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>r<span class="op">.</span><span class="fu">isVisibleRequested</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    lifecycleItem <span class="op">=</span> <span class="kw">new</span> <span class="fu">PauseActivityItem</span><span class="op">(</span>r<span class="op">.</span><span class="fu">token</span><span class="op">);</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    lifecycleItem <span class="op">=</span> <span class="kw">new</span> <span class="fu">StopActivityItem</span><span class="op">(</span>r<span class="op">.</span><span class="fu">token</span><span class="op">);</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>最后一步是立即派发。注意这只是 Binder
+发送，并不等于同步等客户端把生命周期跑完；按兼容配置，这包事务可能与该进程先前
+pending 的 item 合并，也可能先把旧包 flush 再发
+Launch。源码注释写明了立即发送的理由——失败时服务端可以马上重启进程重试：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">boolean</span> isSuccessful <span class="op">=</span> mService<span class="op">.</span><span class="fu">getLifecycleManager</span><span class="op">().</span><span class="fu">scheduleTransactionItems</span><span class="op">(</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        proc<span class="op">.</span><span class="fu">getThread</span><span class="op">(),</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Immediately dispatch the transaction, so that if it fails, the server can</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="co">// restart the process and retry now.</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">true</span> <span class="co">/* shouldDispatchImmediately */</span><span class="op">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        launchActivityItem<span class="op">,</span> lifecycleItem<span class="op">);</span></span></code></pre></div>
+<p><code>ActivityThread.performLaunchActivity</code>（core/java/android/app/ActivityThread.java，原样摘录；创建后还会
+attach 并调用 onCreate）：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>activity <span class="op">=</span> mInstrumentation<span class="op">.</span><span class="fu">newActivity</span><span class="op">(</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        cl<span class="op">,</span> component<span class="op">.</span><span class="fu">getClassName</span><span class="op">(),</span> r<span class="op">.</span><span class="fu">intent</span><span class="op">);</span></span></code></pre></div>
+<p><code>ActivityThread.handleResumeActivity</code>（同文件，原样摘录；外层还检查窗口不存在、未
+finish、应可见，并处理 preserveWindow）：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>a<span class="op">.</span><span class="fu">mVisibleFromClient</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>a<span class="op">.</span><span class="fu">mWindowAdded</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        a<span class="op">.</span><span class="fu">mWindowAdded</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        wm<span class="op">.</span><span class="fu">addView</span><span class="op">(</span>decor<span class="op">,</span> l<span class="op">);</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="co">// The activity will get a callback for this {@link LayoutParams} change</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="co">// earlier. However, at that time the decor will not be set (this is set</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="co">// in this method), so no action will be taken. This call ensures the</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="co">// callback occurs with the decor set.</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        a<span class="op">.</span><span class="fu">onWindowAttributesChanged</span><span class="op">(</span>l<span class="op">);</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 data-number="4.3.1"
+id="system_server-侧的对象树task-如何容纳-activityrecord"><span
+class="header-section-number">4.3.1</span> system_server
+侧的对象树（Task 如何容纳 ActivityRecord）</h3>
+<div class="diagram" data-caption="窗口/任务层级树与 token 绑定">
+<pre class="mermaid">flowchart TD
+    RWC["RootWindowContainer"] --&gt; DC["DisplayContent&lt;br/&gt;(一块屏)"]
+    DC --&gt; TDA["TaskDisplayArea"]
+    TDA --&gt; TASK["root Task（可同时是 leaf Task）"]
+    TASK --&gt;|"可选：子 Task / 嵌入容器"| TF["Task / TaskFragment"]
+    TASK --&gt;|"可直接挂载"| AR["ActivityRecord&lt;br/&gt;extends WindowToken&lt;br/&gt;token = Token extends Binder"]
+    TF --&gt; AR
+    AR --&gt; WS1["WindowState&lt;br/&gt;(app 主窗口 / Activity Dialog)"]
+    WS1 --&gt; WS2["WindowState&lt;br/&gt;(子窗口)"]
+    AR --&gt;|"token 校验依据"| WMS["WindowManagerService.addWindow&lt;br/&gt;displayContent.getWindowToken(attrs.token)"]
+    WMAP["mWindowMap&lt;br/&gt;key = mClient.asBinder()"] --- WS1
+    TASKTAG["Task.mTaskId（int）&lt;br/&gt;TaskFragment.mFragmentToken（嵌入场景）"] -.-&gt; TASK
+    CLS["class 继承：Task extends TaskFragment&lt;br/&gt;TaskFragment extends WindowContainer"] -.-&gt; TASK</pre>
+</div>
+<p><code>ActivityRecord</code> / <code>Task</code>
+的关键字段与身份关系：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>类</th>
+<th>字段/方法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityRecord</code></td>
+<td><code>token</code>（继承自 WindowToken 侧）</td>
+<td><code>ActivityRecord.Token extends Binder</code>，<code>mActivityRef</code>
+弱引用回指——<strong>它就是跨进程身份证</strong></td>
+</tr>
+<tr>
+<td><code>ActivityRecord</code></td>
+<td><code>mActivityComponent</code></td>
+<td>别名（activity-alias）场景 =
+<code>new ComponentName(info.packageName, info.targetActivity)</code></td>
+</tr>
+<tr>
+<td><code>ActivityRecord</code></td>
+<td><code>intent</code> / <code>info</code> / <code>packageName</code> /
+<code>mUserId</code></td>
+<td>构造时由 Builder 传入</td>
+</tr>
+<tr>
+<td><code>ActivityRecord</code></td>
+<td><code>app</code>（<code>WindowProcessController</code>）+
+<code>setProcess</code></td>
+<td>与宿主进程的关联</td>
+</tr>
+<tr>
+<td><code>Task</code></td>
+<td><code>mTaskId</code></td>
+<td>任务唯一 id</td>
+</tr>
+<tr>
+<td><code>TaskFragment</code></td>
+<td><code>mResumedActivity</code> /
+<code>getResumedActivity()</code></td>
+<td>恢复态 activity 记在 TaskFragment 层</td>
+</tr>
+<tr>
+<td><code>TaskFragment</code></td>
+<td><code>mFragmentToken</code></td>
+<td>嵌入（TaskFragmentOrganizer）场景的身份 token</td>
+</tr>
+<tr>
+<td><code>TaskFragment</code></td>
+<td><code>getActivityType()</code></td>
+<td>STANDARD / HOME / RECENTS / ASSISTANT</td>
+</tr>
+<tr>
+<td>容器层级 / 类继承</td>
+<td>容器：<code>RootWindowContainer</code> → <code>DisplayContent</code>
+→ DisplayArea 层级 → <code>TaskDisplayArea</code> → root Task → 可选子
+Task/嵌入 TaskFragment →
+ActivityRecord；继承：<strong><code>Task extends TaskFragment extends WindowContainer</code></strong></td>
+<td>父子关系不是 Java 继承链；ActivityRecord 可直接挂 Task（也是
+TaskFragment）或嵌入 TaskFragment，root Task 与 leaf Task
+不一定是两层</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4.4"
+id="流程-3窗口建立与首帧viewrootimpl-windowstate-surfaceflinger"><span
+class="header-section-number">4.4</span> 流程
+3：窗口建立与首帧（ViewRootImpl ↔︎ WindowState ↔︎ SurfaceFlinger）</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步</th>
+<th>app 进程</th>
+<th>system_server 进程</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>handleResumeActivity</code> →
+<code>wm.addView(decor, l)</code>（type=TYPE_BASE_APPLICATION）</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>WindowManagerImpl.addView</code> →
+<code>WindowManagerGlobal.addView</code>：<code>new ViewRootImpl(ctx, display)</code>
+→ <code>root.setView</code></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ViewRootImpl</code>
+构造：<code>mWindowSession</code>（★<code>IWindowManager.openSession</code>
+Binder
+取得）、<code>mWindow = new W(this)</code>、<code>mChoreographer</code></td>
+<td><code>WindowManagerService.openSession</code> →
+<code>new Session(...)</code>，绑
+<code>WindowProcessController</code>（<code>mProcessMap.getProcess(mPid)</code>）</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ViewRootImpl.setView</code> →
+★<code>mWindowSession.addToDisplayAsUser(mWindow, …, inputChannel, addResult)</code></td>
+<td><code>Session.addToDisplayAsUser</code> →
+<strong><code>WindowManagerService.addWindow</code></strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td></td>
+<td><code>addWindow</code>：<code>displayContent.getWindowToken(attrs.token)</code>——app
+窗口命中 <strong>ActivityRecord（=WindowToken）</strong>；→
+<code>new WindowState(...)</code> →
+<code>win.openInputChannel</code>（<strong>输入通道在此建立</strong>）→
+<code>win.mSession.onWindowAdded(win)</code> →
+<code>mWindowMap.put(client.asBinder(), win)</code> →
+<code>win.mToken.addWindow(win)</code>（→
+<code>WindowToken.addChild</code>）</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>performTraversals</code> → <code>relayoutWindow</code> →
+★<code>mWindowSession.relayout(...)</code></td>
+<td><code>Session.relayout</code> →
+<code>WindowManagerService.relayoutWindow</code> →
+<code>createSurfaceControl</code> →
+<code>WindowStateAnimator.createSurfaceLocked</code>（BLAST layer）→
+surface handle 拷回 app</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>updateBlastSurfaceIfNeeded()</code> →
+<code>mBlastBufferQueue</code>；<code>ThreadedRenderer.setSurfaceControl(...)</code></td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ViewRootImpl.performTraversals</code> →
+<code>performMeasure</code> / <code>performLayout</code> /
+<code>performDraw</code> →
+<code>ThreadedRenderer.draw</code>；报告绘制时
+<code>createSyncIfNeeded</code> → <code>reportDrawFinished</code> →
+★<code>finishDrawing</code></td>
+<td><code>WindowManagerService.finishDrawingWindow</code> →
+<code>WindowState.finishDrawing</code> 推进 sync/draw
+状态并合并事务；placement 才继续更新 allDrawn/show。启动窗经
+<code>ActivityRecord.onFirstWindowDrawn</code> 等条件收尾，Shell
+transition readiness 看 sync；这些都不是呈现回执</td>
+</tr>
+</tbody>
+</table>
+<p><code>ViewRootImpl.setView</code>（core/java/android/view/ViewRootImpl.java，节选）：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>res <span class="op">=</span> mWindowSession<span class="op">.</span><span class="fu">addToDisplayAsUser</span><span class="op">(</span>mWindow<span class="op">,</span> mWindowAttributes<span class="op">,</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>        <span class="fu">getHostVisibility</span><span class="op">(),</span> mDisplay<span class="op">.</span><span class="fu">getDisplayId</span><span class="op">(),</span> userId<span class="op">,</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        mInsetsController<span class="op">.</span><span class="fu">getRequestedVisibleTypes</span><span class="op">(),</span> inputChannel<span class="op">,</span> addResult<span class="op">);</span></span></code></pre></div>
+<p>（<code>requestLayout()</code>
+在这段代码之前就已经调用——源码注释明说首个 layout
+要<strong>先于</strong> addWindow 排上。addToDisplay
+成功之后接着做几件事：<code>new WindowInputEventReceiver(inputChannel, …)</code>，从此键屏输入开始进
+app；<code>view.assignParent(this)</code>，把整棵 View 树的 parent
+顶点设为 ViewRootImpl；最后接上七级 InputStage 链、置
+<code>mAdded = true</code>。详见流程 4。）</p>
+<p><code>WindowManagerService.addWindow</code>（services/core/java/com/android/server/wm/WindowManagerService.java，删节示意；省略校验和中间步骤，箭头注释为说明）：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> WindowState win <span class="op">=</span> <span class="kw">new</span> <span class="fu">WindowState</span><span class="op">(</span><span class="kw">this</span><span class="op">,</span> session<span class="op">,</span> client<span class="op">,</span> token<span class="op">,</span> parentWindow<span class="op">,</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>        appOp<span class="op">[</span><span class="dv">0</span><span class="op">],</span> attrs<span class="op">,</span> viewVisibility<span class="op">,</span> session<span class="op">.</span><span class="fu">mUid</span><span class="op">,</span> userId<span class="op">,</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        session<span class="op">.</span><span class="fu">mCanAddInternalSystemWindow</span><span class="op">);</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> DisplayPolicy displayPolicy <span class="op">=</span> displayContent<span class="op">.</span><span class="fu">getDisplayPolicy</span><span class="op">();</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">...</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>win<span class="op">.</span><span class="fu">openInputChannel</span><span class="op">(</span>outInputChannel<span class="op">);</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">...</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>win<span class="op">.</span><span class="fu">mSession</span><span class="op">.</span><span class="fu">onWindowAdded</span><span class="op">(</span>win<span class="op">);</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>mWindowMap<span class="op">.</span><span class="fu">put</span><span class="op">(</span>client<span class="op">.</span><span class="fu">asBinder</span><span class="op">(),</span> win<span class="op">);</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="kw">...</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>win<span class="op">.</span><span class="fu">mToken</span><span class="op">.</span><span class="fu">addWindow</span><span class="op">(</span>win<span class="op">);</span>          <span class="co">// → WindowToken.addChild</span></span></code></pre></div>
+<h3 data-number="4.4.1" id="app-system_server-的窗口对端表"><span
+class="header-section-number">4.4.1</span> app ↔︎ system_server
+的窗口对端表</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>app 端（ViewRootImpl）</th>
+<th>system_server 端</th>
+<th>Binder 通道</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mWindow</code>（<code>W extends IWindow.Stub</code>）</td>
+<td><code>WindowState.mClient</code> +
+<code>mWindowMap</code>（key=<code>client.asBinder()</code>）</td>
+<td>W★：resized / dispatchAppVisibility 等由 server 反向调进 app</td>
+</tr>
+<tr>
+<td><code>mWindowSession</code>（IWindowSession 代理）</td>
+<td><code>Session</code>（<code>WMS.openSession</code> 创建）</td>
+<td>app★→server：addToDisplayAsUser / relayout / finishDrawing</td>
+</tr>
+<tr>
+<td><code>mSurfaceControl</code>（relayout 出参 <code>copyFrom</code>
+拷来的句柄）</td>
+<td><code>WindowStateAnimator.mSurfaceControl</code>（layer
+的创建/销毁与父子层级都在服务端）</td>
+<td>SurfaceControl handle 跨进程拷贝</td>
+</tr>
+<tr>
+<td><code>mBlastBufferQueue</code>（app 侧 buffer 生产者，内容归
+app）</td>
+<td><code>WindowStateAnimator.createSurfaceLocked</code> 建的
+layer（BLAST 模式下直接接收 app 提交的 buffer）</td>
+<td>buffer + transaction → SurfaceFlinger</td>
+</tr>
+<tr>
+<td><code>mWindowAttributes.token</code>（PhoneWindow 的
+<code>mAppToken</code> = ActivityRecord.token）</td>
+<td><code>WindowState.mToken</code> = <strong>ActivityRecord
+本身</strong></td>
+<td>IBinder token（随 LaunchActivityItem 下发）</td>
+</tr>
+</tbody>
+</table>
+<div class="callout warn">
+<p><strong>Surface 的「户口」与 buffer
+的「内容」分属两侧</strong>。layer 由 WMS
+创建并持有（<code>WindowStateAnimator.createSurfaceLocked</code> →
+<code>WindowState.makeSurface</code>），relayout 只是把句柄
+<code>copyFrom</code> 一份拷给 app；app 拿这份句柄组起
+<code>BLASTBufferQueue</code>，以 buffer 生产者的身份往该 layer
+提交内容。分工是：任务/窗口层级、排序、策略可见性归 WMS/ATMS 裁决；app
+负责生产内容、管理自己的渲染表面，也可以发窗口参数请求。但要记住：持有句柄不等于拥有任意跨窗口排序或越权展示的资格，不能因为句柄在
+app 手里，就把系统策略和应用内容管理混为一谈。</p>
+</div>
+<h3 data-number="4.4.2" id="首帧到上屏最小链路"><span
+class="header-section-number">4.4.2</span> 首帧到上屏最小链路</h3>
+<ol type="1">
+<li><code>ViewRootImpl.setView</code>
+里、<code>addToDisplayAsUser</code> <strong>之前</strong>
+<code>requestLayout()</code>（保证 relayout 先于任何系统事件）→
+<code>scheduleTraversals</code> →
+<code>mChoreographer.postCallback(CALLBACK_TRAVERSAL)</code> 等下一个
+vsync。</li>
+<li>vsync 到 →
+<code>performTraversals</code>：★<code>mWindowSession.relayout</code> →
+WMS <code>createSurfaceControl</code> →
+<code>WindowStateAnimator.createSurfaceLocked</code>，surface handle
+回传 app。</li>
+<li>app <code>performMeasure</code> → <code>performLayout</code> →
+<code>performDraw</code> →
+<code>ThreadedRenderer.draw</code>（RenderThread 渲染进
+<code>mBlastBufferQueue</code>，transaction 提交）。</li>
+<li>需要报告绘制的同步路径：<code>ViewRootImpl.createSyncIfNeeded</code>
+先收集绘制事务，<code>reportDrawFinished</code> 调
+★<code>IWindowSession.finishDrawing(mWindow, postDrawTransaction, seqId)</code>；WMS
+侧由 <code>WindowManagerService.finishDrawingWindow</code> /
+<code>WindowState.finishDrawing</code> 合并事务并推进 sync/draw
+状态。普通非同步帧则可由 app 直接提交。</li>
+<li>合并的事务提交之后，SurfaceFlinger 还要 latch
+buffer、合成，并等显示呈现完成。所以 allDrawn
+或启动窗移除都不能当呈现的证据，也不是固定「再等一个
+vsync」就保证能看见。另外 <code>ActivityRecord.onFirstWindowDrawn</code>
+还会检查共享启动窗等条件。</li>
+</ol>
+<p>Android 16 在 <code>ViewRootImpl.createSyncIfNeeded</code> 中用
+transaction completed listener 的 <strong>present fence</strong>
+记录首次呈现时间（同文件，原样摘录）：</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>SyncFence presentFence <span class="op">=</span> transactionStats<span class="op">.</span><span class="fu">getPresentFence</span><span class="op">();</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>presentFence<span class="op">.</span><span class="fu">awaitForever</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>mFirstFramePresentedTimeNs <span class="op">==</span> <span class="op">-</span><span class="dv">1</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Only trigger once per {@link ViewRootImpl} instance.</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        mFirstFramePresentedTimeNs <span class="op">=</span> presentFence<span class="op">.</span><span class="fu">getSignalTime</span><span class="op">();</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        <span class="fu">maybeSendAppStartTimes</span><span class="op">();</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>presentFence<span class="op">.</span><span class="fu">close</span><span class="op">();</span></span></code></pre></div>
+<p>这才把「RenderThread 开始画」「WMS
+收到画完」「显示呈现」分成三个可以独立观测的时间点；它不是一个让 app
+主线程同步等待的启动 API。</p>
+<h2 data-number="4.5"
+id="流程-4app-进程内部视角activitythread-与-viewrootimpl-的自传"><span
+class="header-section-number">4.5</span> 流程 4：app
+进程内部视角（ActivityThread 与 ViewRootImpl 的自传）</h2>
+<p>前三条流程以 system_server 为主角：建账、派发、对账。把镜头切进 app
+进程内部，主角换成两个骨架对象——<strong>ActivityThread（进程的心脏）</strong>
+和
+<strong>ViewRootImpl（每个窗口的心脏）</strong>——用时间线看启动在进程内部长什么样。</p>
+<div class="diagram"
+data-caption="app 进程内部线程时间线（冷启动到首帧）">
+<pre class="mermaid">sequenceDiagram
+    participant BT as binder 线程池&lt;br/&gt;（zygoteInit 时 native 启动）
+    participant MT as 主线程&lt;br/&gt;（ActivityThread + H）
+    participant CH as Choreographer&lt;br/&gt;（主线程，吃 vsync）
+    participant RT as RenderThread
+    Note over BT,MT: fork 醒来&lt;br/&gt;RuntimeInit.findStaticMain&lt;br/&gt;→ ActivityThread.main
+    MT-&gt;&gt;MT: Looper.prepareMainLooper&lt;br/&gt;new ActivityThread（字段初始化）
+    MT-&gt;&gt;MT: attach(false, startSeq)&lt;br/&gt;★向 AMS 交出 mAppThread
+    Note over MT: attach 返回后进入 Looper.loop&lt;br/&gt;后续 H 消息在该循环中执行
+    BT-&gt;&gt;MT: ★bindApplication(AppBindData)&lt;br/&gt;→ sendMessage(H.BIND_APPLICATION)
+    MT-&gt;&gt;MT: handleBindApplication&lt;br/&gt;LoadedApk → ContextImpl → Application&lt;br/&gt;→ providers → Application.onCreate
+    BT-&gt;&gt;MT: ★scheduleTransaction(ClientTransaction)&lt;br/&gt;→ sendMessage(H.EXECUTE_TRANSACTION)
+    MT-&gt;&gt;MT: handleLaunchActivity（onCreate）&lt;br/&gt;handleStartActivity（onStart）
+    MT-&gt;&gt;MT: handleResumeActivity（onResume）&lt;br/&gt;wm.addView → new ViewRootImpl
+    MT-&gt;&gt;MT: ViewRootImpl.setView&lt;br/&gt;requestLayout → postSyncBarrier
+    MT-&gt;&gt;CH: postCallback(CALLBACK_TRAVERSAL)
+    CH-&gt;&gt;MT: onVsync → doFrame → doTraversal&lt;br/&gt;performTraversals（★relayout）
+    MT-&gt;&gt;RT: ThreadedRenderer.draw
+    RT-&gt;&gt;RT: 渲染 buffer / BLASTBufferQueue
+    Note over MT,RT: SurfaceSyncGroup 收集绘制结果&lt;br/&gt;完成回调经 reportDrawFinished 回告 WMS&lt;br/&gt;不保证回调固定在 RenderThread 或主线程</pre>
+</div>
+<h3 data-number="4.5.1"
+id="activitythread-的自传从-fork-醒来到心跳循环"><span
+class="header-section-number">4.5.1</span> ActivityThread 的自传：从
+fork 醒来到心跳循环</h3>
+<p><strong>出生</strong>：普通 zygote 子进程经
+<code>RuntimeInit.findStaticMain("android.app.ActivityThread")</code>
+进入
+<code>ActivityThread.main</code>。<code>Looper.prepareMainLooper()</code>
+之后
+<code>new ActivityThread()</code>；关键骨架在<strong>字段初始化</strong>时建立（core/java/android/app/ActivityThread.java）：</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> ApplicationThread mAppThread <span class="op">=</span> <span class="kw">new</span> <span class="fu">ApplicationThread</span><span class="op">();</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> Looper mLooper <span class="op">=</span> Looper<span class="op">.</span><span class="fu">myLooper</span><span class="op">();</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> H mH <span class="op">=</span> <span class="kw">new</span> <span class="fu">H</span><span class="op">();</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="bu">Executor</span> mExecutor <span class="op">=</span> <span class="kw">new</span> <span class="fu">HandlerExecutor</span><span class="op">(</span>mH<span class="op">);</span></span></code></pre></div>
+<p><code>mAppThread</code>（<code>IApplicationThread.Stub</code>）是
+system_server 之后向我派活的 Binder 端点。binder
+线程池此刻已经在跑——它不是 Java 建的，而是 fork 初始化时
+<code>AppRuntime.onZygoteInit</code>（cmds/app_process/app_main.cpp）里用
+<code>sp&lt;ProcessState&gt;::self()-&gt;startThreadPool()</code> 起的
+native 线程池。<strong>我在 attach 之前就已具备接收 Binder
+的能力</strong>，<code>attachApplication</code> 和
+<code>bindApplication</code> 能进得来，前提就在这里。</p>
+<p><strong>报到</strong>：<code>attach(false, startSeq)</code> 里
+<code>mgr.attachApplication(mAppThread, startSeq)</code>（见流程 1 步骤
+12）。</p>
+<p><strong>第一单大活：BIND_APPLICATION</strong>。system_server
+发来的原料包
+<code>AppBindData</code>（processName、appInfo、<code>providers</code>、instrumentationName、config、compatInfo、buildSerial…）先落在
+binder 线程（<code>ApplicationThread.bindApplication</code>），立刻
+<code>sendMessage(H.BIND_APPLICATION, data)</code> 切进主线程
+<code>handleBindApplication</code>。这是一次<strong>进程身份的换血</strong>，顺序不能乱：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>步骤（<code>ActivityThread.handleBindApplication</code>）</th>
+<th>为什么在这个位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>Process.setArgV0(processName)</code>、<code>VMRuntime.setProcessPackageName</code>、DdmHandleAppName、TimeZone/Locale/字体、<code>mResourcesManager.applyConfigurationToResources</code></td>
+<td>先有进程身份与全局环境——后续任何代码都可能读它们</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>LoadedApk</strong>：<code>data.info = getPackageInfo(data.appInfo, mCompatibilityInfo, …)</code></td>
+<td>类加载器、资源、组件清单的载体；new 后入 <code>mPackages</code>
+缓存</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ContextImpl.createAppContext(this, data.info)</code>；<code>NetworkSecurityConfigProvider.install</code></td>
+<td>app context 与网络安全配置必须<strong>先于任何 app
+代码</strong>加载</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Instrumentation 实例化（<code>initInstrumentation</code> 或默认
+<code>new Instrumentation()</code> + <code>basicInit</code>）</td>
+<td>之后的 Application/Activity 创建都要经它</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>app = data.info.makeApplicationInner(...)</code>；<code>mInitialApplication = app</code></td>
+<td>经 <code>AppComponentFactory.instantiateApplication</code> 创建
+Application 并 attach</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong><code>installContentProviders(app, data.providers)</code></strong></td>
+<td>见下方 danger 提示框</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>mInstrumentation.onCreate</code>（源码注释明确 after
+providers）</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong><code>mInstrumentation.callApplicationOnCreate(app)</code></strong></td>
+<td>Application.onCreate 终于执行</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ActivityThread.handleBindApplication</code> →
+<code>IActivityManager.finishAttachApplication(mStartSeq, timestampApplicationOnCreateNs)</code></td>
+<td><code>finishAttachApplicationInner</code> 撤掉 bind
+闹钟并处理待服务/广播；默认还会经
+<code>RootWindowContainer.attachApplication</code> 找出待启动的
+Activity、调 <code>realStartActivityLocked</code>。要不要等回告，由
+<code>mEnableWaitForFinishAttachApplication</code> 控制（源码默认
+true，关闭则在 attach
+时直接收口）；<code>expediteActivityLaunchOnColdStart</code> 开启时，AMS
+在<strong>发完 bindApplication 并 makeActive 之后</strong>就提前派发
+Activity，不等 Application.onCreate 跑完。注意时间戳是在
+callApplicationOnCreate
+之前记录的，并非完成时间；运行时开关的实际值未据源码默认作断言</td>
+</tr>
+</tbody>
+</table>
+<p>删节示意（core/java/android/app/ActivityThread.java；省略中间逻辑，展示通常的
+providers / Application 顺序）：</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> data<span class="op">.</span><span class="fu">info</span><span class="op">.</span><span class="fu">makeApplicationInner</span><span class="op">(</span>data<span class="op">.</span><span class="fu">restrictedBackupMode</span><span class="op">,</span> <span class="kw">null</span><span class="op">);</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">...</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>data<span class="op">.</span><span class="fu">restrictedBackupMode</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>ArrayUtils<span class="op">.</span><span class="fu">isEmpty</span><span class="op">(</span>data<span class="op">.</span><span class="fu">providers</span><span class="op">))</span> <span class="op">{</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        <span class="fu">installContentProviders</span><span class="op">(</span>app<span class="op">,</span> data<span class="op">.</span><span class="fu">providers</span><span class="op">);</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="kw">...</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>timestampApplicationOnCreateNs <span class="op">=</span> SystemClock<span class="op">.</span><span class="fu">uptimeNanos</span><span class="op">();</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>mInstrumentation<span class="op">.</span><span class="fu">callApplicationOnCreate</span><span class="op">(</span>app<span class="op">);</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="kw">...</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>mgr<span class="op">.</span><span class="fu">finishAttachApplication</span><span class="op">(</span>mStartSeq<span class="op">,</span> timestampApplicationOnCreateNs<span class="op">);</span></span></code></pre></div>
+<div class="callout danger">
+<p><strong>ContentProvider 先于
+Application.onCreate</strong>。<code>installContentProviders</code> 在
+<code>callApplicationOnCreate</code> 之前——provider 的 onCreate
+看到的是「Application 对象已建、但 Application.onCreate
+还没跑」的状态；把依赖初始化放在 Application.onCreate 里的应用，provider
+里拿不到。这是多进程框架（WorkManager 一类）反复踩的顺序坑。</p>
+</div>
+<p><strong>之后的日子</strong>：<code>Looper.loop()</code>
+是心跳，bind/launch 这些 H
+消息本来就在这个循环里执行。<code>H.handleMessage</code> 覆盖
+BIND_APPLICATION、EXECUTE_TRANSACTION、RECEIVER、CREATE_SERVICE/BIND_SERVICE/SERVICE_ARGS、GC_WHEN_IDLE
+等主要组件工作。要注意：<strong>生命周期回调在主线程，不代表
+IApplicationThread 的所有命令都必须转主线程</strong>——事务的
+<code>preExecute</code>
+可以先在接收线程执行，调度组设置等命令还可以直接执行、不等主线程消息；ViewRootImpl
+的 <code>W.resized</code> 等回调也会再派发给它所属的线程。</p>
+<h3 data-number="4.5.2"
+id="viewrootimpl-的自传从被-new-到首帧与稳态"><span
+class="header-section-number">4.5.2</span> ViewRootImpl 的自传：从被 new
+到首帧与稳态</h3>
+<p><strong>出生</strong>：<code>handleResumeActivity</code> 里
+<code>wm.addView(decor, l)</code> →
+<code>WindowManagerGlobal.addView</code> →
+<code>new ViewRootImpl(ctx, display)</code>。构造器按序装好五脏（core/java/android/view/ViewRootImpl.java）：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>构造步骤（<code>ViewRootImpl</code> 构造器）</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mWindowSession</code>（外部传入，源自
+<code>WindowManagerGlobal.getWindowSession</code>
+★<code>IWindowManager.openSession</code>）</td>
+<td>唯一上行通道</td>
+</tr>
+<tr>
+<td><code>mThread = Thread.currentThread()</code></td>
+<td>主线程锚点，之后一切 UI 操作 <code>checkThread</code></td>
+</tr>
+<tr>
+<td><code>mWindow = new W(this)</code></td>
+<td>唯一下行回调端点（<code>IWindow.Stub</code>）</td>
+</tr>
+<tr>
+<td><code>mAttachInfo = new View.AttachInfo(mWindowSession, mWindow, ...)</code></td>
+<td>整棵 View 树共享的会话信息</td>
+</tr>
+<tr>
+<td><code>mChoreographer = Choreographer.getInstance()</code></td>
+<td>vsync 驱动器（Looper 绑定在此完成）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>接线（setView）</strong>：顺序有个反直觉点——<code>requestLayout()</code>
+在 <code>addToDisplayAsUser</code> <strong>之前</strong>：</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Schedule the first layout -before- adding to the window</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co">// manager, to make sure we do the relayout before receiving</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">// any other events from the system.</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="fu">requestLayout</span><span class="op">();</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>InputChannel inputChannel <span class="op">=</span> <span class="kw">null</span><span class="op">;</span></span></code></pre></div>
+<div class="callout warn">
+<p>为什么先 <code>requestLayout()</code> 再 addWindow：首个
+traversal（含
+relayout）要抢在窗口注册后可能涌来的任何系统事件（resize、输入、焦点）之前就位。addWindow
+成功后才是
+<code>new WindowInputEventReceiver(inputChannel, ...)</code>、<code>view.assignParent(this)</code>、七级
+InputStage 链、<code>mAdded = true</code>。</p>
+</div>
+<p><strong>首个 traversal</strong>：<code>scheduleTraversals</code> 先
+<code>postSyncBarrier</code>（挡住普通 message，让 traversal 优先），再
+<code>mChoreographer.postCallback(CALLBACK_TRAVERSAL, mTraversalRunnable, null)</code>。vsync
+一到，链条是：<code>Choreographer.FrameDisplayEventReceiver.onVsync</code>
+→ <code>doFrame</code> → <code>doCallbacks(CALLBACK_TRAVERSAL)</code> →
+<code>doTraversal()</code>（撤掉 barrier）→
+<code>performTraversals()</code> → <code>performMeasure</code> /
+<code>performLayout</code> / <code>performDraw</code>。relayout
+的触发条件是：<code>mFirst || windowShouldResize || viewVisibilityChanged || params != null || mForceNextWindowRelayout</code>。</p>
+<p><strong>首帧收尾</strong>：<code>mReportNextDraw</code> 时
+<code>createSyncIfNeeded</code> 建一个
+<code>SurfaceSyncGroup("wmsSync-...")</code>，完成回调走
+<code>reportDrawFinished(t, seqId)</code> →
+★<code>IWindowSession.finishDrawing</code>。两个容易误读的点：<code>performTraversals</code>
+看到 <code>RELAYOUT_RES_FIRST_TIME</code> 会触发
+<code>reportNextDraw</code>，但 <code>handleResized</code>
+并不直接宣告首帧完成；<code>dispatchDetachedFromWindow</code>
+清理时还会发一次
+<code>finishDrawing(null, Integer.MAX_VALUE)</code>，所以也不能把任意一次
+finishDrawing 当成「这一帧已经呈现」。</p>
+<p><strong>稳态</strong>（启动完成后我每天的日常）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>线索</th>
+<th>入口</th>
+<th>去向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入事件</td>
+<td><code>WindowInputEventReceiver.onInputEvent</code> →
+<code>processRawInputEvent</code> → <code>enqueueInputEvent</code> →
+<code>deliverInputEvent</code></td>
+<td>七级 InputStage
+链（NativePreIme→ViewPreIme→Ime→EarlyPostIme→NativePostIme→ViewPostIme→Synthetic）→
+View 树</td>
+</tr>
+<tr>
+<td><strong>窗口焦点</strong></td>
+<td><code>WindowInputEventReceiver.onFocusEvent</code>（<strong>inputChannel
+回调，不走 W</strong>）→ <code>ViewRootImpl.windowFocusChanged</code> →
+<code>handleWindowFocusChanged</code></td>
+<td>焦点变化派发给整棵树</td>
+</tr>
+<tr>
+<td>尺寸/可见性/insets</td>
+<td><code>W.resized</code> / <code>W.dispatchAppVisibility</code> /
+<code>W.insetsControlChanged</code>（binder 回调）</td>
+<td>各自的 handler</td>
+</tr>
+<tr>
+<td>局部重绘</td>
+<td><code>View.invalidate</code> →
+<code>invalidateRectOnScreen</code>（mDirty 并集）→
+<code>scheduleTraversals()</code></td>
+<td>下一个 vsync</td>
+</tr>
+<tr>
+<td>布局请求</td>
+<td><code>requestLayout</code> = <code>checkThread</code> +
+<code>mLayoutRequested=true</code> +
+<code>scheduleTraversals()</code></td>
+<td>下一个 vsync</td>
+</tr>
+</tbody>
+</table>
+<div class="callout ok">
+<p>两个心脏的关系一句话：<strong>ActivityThread
+管进程主线程的组件工作，ViewRootImpl 管一个根窗口的 UI
+工作</strong>。普通 Activity 窗口通常都挂在同一个主线程 Looper 上，但
+ViewRootImpl
+绑定的是创建它的那个线程——并不是进程内所有窗口都被强制绑到同一个
+Looper。sync barrier 的作用是让普通同步消息等待异步 traversal
+的调度；它不会抢占正在执行的耗时回调，也不是「永不掉帧/不饿死」的保证。</p>
+</div>
+<h2 data-number="4.6" id="生命周期线程与性能"><span
+class="header-section-number">4.6</span> 生命周期、线程与性能</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>执行点</th>
+<th>线程</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityStarter.execute</code> 等 system_server 前半程</td>
+<td>调用方 binder 线程</td>
+<td><code>Binder.clearCallingIdentity</code> 后持 ATMS 全局锁</td>
+</tr>
+<tr>
+<td><code>startProcessAsync</code> → AMS 转接</td>
+<td><code>android.display</code> 线程（ATMS <code>mH</code>）</td>
+<td>故意避开 ATMS 全局锁；<code>FLAG_PROCESS_START_ASYNC</code> 时
+<code>Process.start</code> 再转 <code>ActivityManager:procStart</code>
+线程（<code>mProcStartHandler</code>）</td>
+</tr>
+<tr>
+<td>zygote 派生进程</td>
+<td>普通路径在 zygote 命令处理线程；USAP 另有专门化路径</td>
+<td><code>ZygoteHooks.preFork/postForkCommon</code> 等处理 fork
+前后运行时；不能把 zygote 概括为始终单线程，或断言任意多线程 fork
+都绝对不可能</td>
+</tr>
+<tr>
+<td><code>ActivityThread.main</code> → 生命周期全部</td>
+<td>app 主线程</td>
+<td><code>EXECUTE_TRANSACTION</code> 消息保证</td>
+</tr>
+<tr>
+<td>measure/layout/draw 的 draw 部分</td>
+<td>RenderThread（硬件加速）</td>
+<td>buffer 生产者</td>
+</tr>
+<tr>
+<td>合成</td>
+<td>SurfaceFlinger 主线程</td>
+<td>vsync 驱动</td>
+</tr>
+</tbody>
+</table>
+<p>做性能排查时，这几段要分别量：进程派生/attach、<code>handleBindApplication</code>（Application/Provider
+初始化）、首帧 traversal、实际呈现——不能用服务端的 RESUMED/allDrawn
+代替客户端的完成时刻。超时方面：<code>PROC_START_TIMEOUT</code> 通常
+10s，走
+<code>ActivityManagerService.handleProcessStartOrKillTimeoutLocked</code>，按初始化失败杀进程；bind
+超时通常 15s，soft 段可考虑 CPU 调度延迟，hard 段走
+ANR。具体耗时占比和设备超时倍率必须实测。</p>
+<h1 data-number="5" id="应用与适用场景应用启动"><span
+class="header-section-number">5</span> 🛠️ 应用与适用场景：应用启动</h1>
+<h2 data-number="5.1" id="api-速查"><span
+class="header-section-number">5.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Context.startActivity(Intent)</code></td>
+<td>启动 activity</td>
+<td>非 Activity 的 Context（Application/Service）必须加
+<code>FLAG_ACTIVITY_NEW_TASK</code></td>
+</tr>
+<tr>
+<td><code>Activity.startActivityForResult</code> / AndroidX
+<code>ActivityResultLauncher</code></td>
+<td>带结果启动（前者为平台 API，后者为 AndroidX 封装）</td>
+<td>结果由服务端记账，经 <code>ActivityResultItem</code> /
+<code>ActivityThread.handleSendResult</code> 等下行到客户端；与是否
+fork、launch 终态没有必然对应</td>
+</tr>
+<tr>
+<td><code>PendingIntent.getActivity</code></td>
+<td>把启动请求打包成可跨进程转交的凭据</td>
+<td>通知/闹钟场景；授予的是「替你启动」的权限</td>
+</tr>
+<tr>
+<td><code>ActivityOptions</code></td>
+<td>动画/任务参数</td>
+<td>transition 在窗口建立后收尾时兑现</td>
+</tr>
+<tr>
+<td><code>android:process</code>（manifest）</td>
+<td>给组件指定独立进程</td>
+<td>该组件冷启动同样走流程 1，只是进程名不同</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2" id="典型用法"><span
+class="header-section-number">5.2</span> 典型用法</h2>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 用法 1：普通启动 —— 根据进程/实例是否已有，选择创建或复用路径</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co">// 对应 Phase 3：Instrumentation.execStartActivity 出进程，</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">// 若目标进程未活，system_server 会先建 ProcessRecord 再 fork</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> <span class="va">intent</span> <span class="op">=</span> Intent<span class="op">(</span><span class="kw">this</span><span class="op">,</span> DetailActivity<span class="op">::</span><span class="kw">class</span>.java).apply <span class="op">{</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    putExtra<span class="op">(</span><span class="st">&quot;id&quot;</span><span class="op">,</span> <span class="dv">42</span><span class="op">)</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 若从非 Activity Context 启动，必须：</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>startActivity<span class="op">(</span>intent<span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 用法 2：带结果 —— 结果通道不决定启动是否新建，也不决定终态 item</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">val</span> <span class="va">launcher</span> <span class="op">=</span> registerForActivityResult<span class="op">(</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    ActivityResultContracts<span class="op">.</span>StartActivityForResult<span class="op">())</span> <span class="op">{</span> result <span class="op">-&gt;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 平台结果经 ActivityResultItem 下行，AndroidX 再路由到该回调</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>launcher<span class="op">.</span>launch<span class="op">(</span>Intent<span class="op">(</span><span class="kw">this</span><span class="op">,</span> DetailActivity<span class="op">::</span><span class="kw">class</span>.java))</span></code></pre></div>
+<h2 data-number="5.3" id="适用场景"><span
+class="header-section-number">5.3</span> 适用场景</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么适合</th>
+<th>真实使用者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity 中打开页面 / 桌面启动</td>
+<td>解析、launchMode、任务复用交由 ActivityStarter；是否 fork
+看目标进程</td>
+<td>已核实框架调用方 <code>Activity.startActivityForResult</code> →
+<code>Instrumentation.execStartActivity</code>；具体 Launcher
+图标处理不在本文展开</td>
+</tr>
+<tr>
+<td>通知等 PendingIntent 启动</td>
+<td>按创建者身份封装可转交请求，仍受后台启动权限/策略约束</td>
+<td><code>PendingIntentRecord.sendInner</code> 的 activity 分支调用
+<code>ActivityTaskManagerInternal.startActivityInPackage</code>，不是绕过
+ActivityStarter</td>
+</tr>
+<tr>
+<td>指定 display</td>
+<td><code>ActivityOptions.setLaunchDisplayId</code> 指定偏好，最终还受
+display 访问/启动策略和任务复用影响</td>
+<td><code>ContextImpl</code> 的启动选项处理会补关联 display；具体车机
+launcher 未对照厂商源码</td>
+</tr>
+<tr>
+<td>标准语音/助手会话</td>
+<td>入口经语音服务，再由 ATMS/ActivityStarter 调度</td>
+<td><code>VoiceInteractionSession.startVoiceActivity/startAssistantActivity</code>；厂商语音
+action 路由不是 AOSP 本文已证实链路</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.4" id="不适用场景与替代方案"><span
+class="header-section-number">5.4</span> 不适用场景与替代方案</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么不适合</th>
+<th>改用什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后台无用户交互时拉起 activity</td>
+<td><code>BackgroundActivityStartController</code>
+等检查可能拒绝，PendingIntent 也不自动豁免</td>
+<td>优先普通通知让用户进入；只有符合权限/使用场景/政策时才考虑
+full-screen intent</td>
+</tr>
+<tr>
+<td>纯取数据不需要 UI</td>
+<td>启动任务/窗口不是合适的数据通道</td>
+<td><code>bindService</code> /
+<code>ContentProvider</code>，同时遵守组件权限</td>
+</tr>
+<tr>
+<td>频繁小交互跨进程</td>
+<td>Activity 启动仍需任务/权限裁决，缓存 PendingIntent
+不会省掉该链路</td>
+<td>使用适当的 Binder 服务接口；有用户导航需求时才启动 Activity</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.5" id="常见坑与排查"><span
+class="header-section-number">5.5</span> 常见坑与排查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AndroidRuntimeException: Calling startActivity from outside of an Activity context requires FLAG_ACTIVITY_NEW_TASK</code></td>
+<td>非 Activity Context 的 intent 没有 task 归属</td>
+<td>加 flag 或换 Activity Context</td>
+</tr>
+<tr>
+<td><code>Window ... token android.os.BinderProxy@... is not valid; is your activity running?</code></td>
+<td><code>WindowManagerService.addWindow</code> 校验 token/类型/Activity
+状态失败；finish 移除记录、错误 Context/token 等可触发，<strong>一次
+onDestroy 不等于 token 必被移除</strong></td>
+<td>普通 Activity Dialog 用仍有效的 Activity
+Context；按生命周期安排显示，<code>isFinishing/isDestroyed</code>
+可辅助过滤但不能当跨进程无竞态保证</td>
+</tr>
+<tr>
+<td>冷启动 ANR（Application 无响应）</td>
+<td><code>bindApplication</code> 里重活超
+15s（BIND_APPLICATION_TIMEOUT）</td>
+<td><code>Application.onCreate</code> 移除同步 IO /
+多进程下用进程名判断跳过非主进程初始化</td>
+</tr>
+<tr>
+<td>首启动画黑屏久</td>
+<td>首帧 traversal 慢：measure/layout 过深、主题无窗口背景</td>
+<td>windowBackground 预设 + 简化首屏布局</td>
+</tr>
+<tr>
+<td><code>android:process</code> 组件每进程一份 Application</td>
+<td>fork 后 <code>bindApplication</code> 每个进程都执行一次</td>
+<td><code>Application.onCreate</code> 里按进程名分支</td>
+</tr>
+<tr>
+<td>「activity 已启动但界面没出来」</td>
+<td>事务已派发（步骤 8）但 <code>realStartActivityLocked</code> 的
+<code>r.setVisibility</code> / 窗口链（流程 3 步 4）未走完</td>
+<td>dumpsys window 查 WindowState 是否存在、是否 relayout 过</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="6" id="苏格拉底提问应用启动"><span
+class="header-section-number">6</span> 🤔 苏格拉底提问：应用启动</h1>
+<h3 data-number="6.0.1" id="基础检验"><span
+class="header-section-number">6.0.1</span> 基础检验</h3>
+<p><strong>Q1 [概念澄清/L1]</strong>：token
+到底是什么对象？谁持有实体、谁持有代理？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p><code>ActivityRecord.Token</code> 是 <code>extends Binder</code>
+的服务端对象，创建于 <code>ActivityRecord</code>
+的私有构造里（<code>super(wm, new Token(), TYPE_APPLICATION, …)</code>
+之后
+<code>((Token) token).mActivityRef = new WeakReference&lt;&gt;(this)</code>，由
+<code>ActivityStarter.executeRequest</code> 的
+<code>ActivityRecord.Builder.build()</code>
+触发）。<strong>system_server 持有 Binder 实体</strong>，app 进程只持有
+<code>BinderProxy</code> 代理。app 侧的回告通常走
+<code>ActivityClient.getInstance()</code> 的方法：底层是与 activity
+无关、ATMS 全局唯一的一个
+<code>IActivityClientController</code>（<code>ActivityClientController</code>），进程首次启动
+activity 时随 <code>LaunchActivityItem</code>
+顺带下发缓存，之后每个调用都把这个 token 当参数传上去，服务端用
+<code>ActivityRecord.forTokenLocked(token)</code> 反查账本。Token 对
+ActivityRecord 只持<strong>弱引用</strong>——客户端若残留了 token
+代理，不会把已销毁的 ActivityRecord 钉在 system_server 的内存里。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：有人假设「system_server 和 app
+共享同一个 Activity 对象」——这个前提成立吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不成立。app 侧是 <code>ActivityClientRecord</code> +
+<code>Activity</code> 实体（流程 2 步 11 反射创建），system_server 侧是
+<code>ActivityRecord</code> 账本；两边唯一共享的是
+token（IBinder）。生命周期同步靠 ClientTransaction 下行 +
+<code>ActivityClient</code> 上行回告，且服务端在
+<code>andResume &amp;&amp; readyToResume()</code> 时
+<code>r.setState(RESUMED)</code> <strong>不等 app
+回包就置位</strong>（launch 事务内联 resume，realStartActivityLocked
+里紧接着
+<code>completeResumeLocked</code>）——所以服务端状态可能短暂领先于 app
+实际状态。</p>
+</details>
+<h3 data-number="6.0.2" id="进阶追问"><span
+class="header-section-number">6.0.2</span> 进阶追问</h3>
+<p><strong>Q3 [因果追问/L3]</strong>：如果去掉 zygote（system_server
+直接 exec 新进程），会发生什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>去掉 zygote 的模板后，exec 不保留其已初始化的运行时与 COW
+页，新进程要另行初始化环境；文件映射/boot image
+仍可能共享，不能据此断言「所有类都每次重载」或给出固定毫秒/内存退化值。Phase
+3 中 <code>ZygoteConnection.processCommand</code> 的 fork 路径调用专门的
+<code>ZygoteHooks.preFork/postForkCommon</code>，子进程再经
+<code>ZygoteInit.zygoteInit</code> / native 初始化
+Binder；这与直接在充满线程、锁和已有 Binder 状态的 system_server 中裸
+fork 不同。zygote 也不是始终没有其他线程，hook 内部运行时处理需继续看
+libcore，本文未据 frameworks/base 推导其全部细节。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：什么情况下 <code>wm.addView</code>
+时窗口 token 会校验失败？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p><code>WindowManagerService.addWindow</code> 按窗口类型查
+token、ActivityRecord 与状态。普通 Activity Dialog 若使用 Application
+Context，缺少有效 app token 就可能 ADD_BAD_APP_TOKEN；Activity 已
+finish/移除历史后才显示也可失败。<strong>onDestroy 本身不能推出
+ActivityRecord/token 已移除</strong>（配置重建、非 finishing
+销毁可保留服务端记录）。跨屏/多用户还涉及 display 访问、uid 与 token
+归属检查，不能用一个错误串概括所有拒绝原因；获准的系统/overlay
+窗口有各自 token 创建与权限规则，并非只有系统进程才能加非 app 窗口。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：Service 的启动链和 Activity
+启动链在哪里分叉、哪里汇合？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>共用的是 AMS/ProcessList 的进程创建与 attach/bind 原语，不是 ATMS 的
+<code>startSpecificActivity/startProcessAsync</code> 入口。Activity
+从流程 1 的 ATMS 路径转 AMS；Service 则由
+<code>ActiveServices.bringUpServiceLocked</code> 调
+<code>ActivityManagerService.startProcessLocked</code>，已有进程时也可直接启动服务。<code>finishAttachApplicationInner</code>
+分别通知 ATMS 与 ActiveServices；Activity 走
+<code>realStartActivityLocked</code> / ClientTransaction，Service 走
+<code>realStartServiceLocked</code> /
+<code>IApplicationThread.scheduleCreateService</code> 等，没有 Activity
+的任务和主窗口链。</p>
+</details>
+<h3 data-number="6.0.3" id="思想实验"><span
+class="header-section-number">6.0.3</span> 思想实验 🧪</h3>
+<p>给某个 Activity 声明
+<code>android:process=":remote"</code>，再点它：整条链哪里不一样？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>宿主进程的选择变为 manifest 指定的
+<code>包名:remote</code>：<code>startSpecificActivity</code>
+按进程名/uid 查
+WindowProcessController。<strong>若该进程尚不存在</strong>，才创建独立
+ProcessRecord、派生进程并跑它自己的
+bindApplication；若它已绑定且可用，就直接使用已有进程。是否发 Launch
+还取决于客户端 Activity 是否需要新建/重建，不能因
+<code>android:process</code> 就断言每次 fork。进程选择也不决定 Task
+归属、display 或窗口焦点：主进程与 remote 进程的 Activity
+可以按启动/任务策略共处一个任务，服务端统一维护这些关联。</p>
+</details>
+<h3 data-number="6.0.4" id="终极问题"><span
+class="header-section-number">6.0.4</span> 终极问题 🏆</h3>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说「onCreate
+里就能拿到窗口的真实尺寸，因为窗口已经建好了」——用流程 3
+的实现细节反驳。</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>先澄清「窗口」：<code>Activity.attach</code> 已创建 PhoneWindow，所以
+onCreate 能拿
+getWindow，<strong>不等于主窗口已登记/布局完成</strong>。普通新实例路径的
+DecorView 通常到 <code>handleResumeActivity</code> 才 addView，traversal
+经 relayout/measure/layout 才得到那次布局的尺寸；preserveWindow、额外
+Dialog/自定义窗口等不能套用「所有窗口此时不存在」。Display/WindowMetrics
+也不是某个 View 已布局后的宽高。需要 View 布局结果用
+<code>View.OnLayoutChangeListener</code> 或
+<code>ViewTreeObserver.addOnGlobalLayoutListener</code>，若要绘制前读取再考虑
+OnPreDrawListener；<code>onWindowFocusChanged</code>
+是输入焦点回调，不是可靠的首次/每次布局完成通知。同理，布局完成/finishDrawing
+也不是首帧呈现，需结合 Phase 3 的 present fence 证据。</p>
+</details>
+<h1 data-number="7" id="知识地图"><span
+class="header-section-number">7</span> 🗺️ 知识地图</h1>
+<h3 data-number="7.0.1" id="一句话总结"><span
+class="header-section-number">7.0.1</span> 一句话总结</h3>
+<blockquote>
+<p>应用启动先裁决任务/实例/进程是否复用；新进程需要派生和绑定，新实例需要
+Launch，窗口登记和绘制另有链路，画完之后还需合成与呈现。</p>
+</blockquote>
+<h3 data-number="7.0.2" id="核心要点记住这-3-点就够了"><span
+class="header-section-number">7.0.2</span> 核心要点（记住这 3
+点就够了）</h3>
+<ol type="1">
+<li><strong>分层复用、分阶段建账</strong>：Task、ActivityRecord、客户端
+Activity、进程/线程、窗口是不同的层，复用与否每层各自判断。建账也分先后：新
+ProcessRecord 先于进程派生建立，WindowState 却要等 app
+登记窗口时才出现。跨进程传来传去的是 Binder token（ActivityRecord 是
+WindowToken 的子类），不是记录对象本身。</li>
+<li><strong>Binder 派活、socket 派生进程</strong>：派活给 app 走
+Binder——下行 IApplicationThread、上行
+IActivityManager/ActivityClientController；派生进程走 socket 请求
+zygote。ClientTransaction 按进程 Binder 合并，逐 item/逐 token
+执行生命周期，不是「同屏一个终态」。Launch
+在暖启动也会发出，已有实例则可以只做恢复或收 onNewIntent。</li>
+<li><strong>窗口对象、画完与呈现分开</strong>：PhoneWindow 在 attach
+时就已创建；普通可见新实例通常到 onResume 后才登记
+DecorView。finishDrawing 只是推进 WMS 的 draw/sync 状态，allDrawn
+和启动窗收尾都不等于呈现；真实的首帧呈现可以由 present fence
+观测，但不能保证固定「再等一个 vsync」就看见。</li>
+</ol>
+<h3 data-number="7.0.3" id="延伸学习"><span
+class="header-section-number">7.0.3</span> 延伸学习</h3>
+<ul>
+<li><strong>深入方向</strong>：<code>TransactionExecutor.cycleToPath</code>
+的逐 token 状态路径与 ClientLifecycleManager 的进程级合批；结合 <a
+href="07_Android_WMS_Task_管理机制.html">07《WMS 的 Task 管理》</a> 对照
+multi-resume/top-resumed。</li>
+<li><strong>相关概念</strong>：<a
+href="08_RenderThread_一帧渲染.html">08《RenderThread 一帧渲染》</a>
+区分录制、渲染与呈现，<a
+href="10_Android_窗口对象映射_ViewRootImpl_WindowState.html">10《窗口对象映射》</a>
+对照 ViewRootImpl/WindowState；SplashScreen 收尾不是呈现回执。</li>
+<li><strong>实践建议</strong>：模拟器上
+<code>adb shell am start -W &lt;包/组件&gt;</code> 实测
+ThisTime/TotalTime，再 <code>dumpsys activity activities</code>
+对着本文对象树找 ActivityRecord/Task/WindowState；加
+<code>logcat -s ActivityTaskManager</code> 看真实派发序列。</li>
+</ul>
+<h1 data-number="8" id="源码路径参考"><span
+class="header-section-number">8</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>文件（frameworks/base 下）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>启动入口/调度</td>
+<td>core/java/android/app/Activity.java、ContextImpl.java、Instrumentation.java、ActivityThread.java、ClientTransactionHandler.java；core/java/android/app/servertransaction/ClientTransaction.java、LaunchActivityItem.java、ResumeActivityItem.java、NewIntentItem.java、ActivityResultItem.java、TransactionExecutor.java</td>
+</tr>
+<tr>
+<td>ATMS/ActivityRecord/Task</td>
+<td>services/core/java/com/android/server/wm/ActivityTaskManagerService.java、ActivityStarter.java、ActivityStartController.java、ActivityTaskSupervisor.java、ActivityRecord.java、Task.java、TaskFragment.java、RootWindowContainer.java、ClientLifecycleManager.java</td>
+</tr>
+<tr>
+<td>进程创建</td>
+<td>services/core/java/com/android/server/am/ActivityManagerService.java、ProcessList.java、ProcessRecord.java；core/java/android/os/Process.java、core/java/android/os/ZygoteProcess.java</td>
+</tr>
+<tr>
+<td>zygote</td>
+<td>core/java/com/android/internal/os/ZygoteServer.java、ZygoteConnection.java、ZygoteInit.java、RuntimeInit.java</td>
+</tr>
+<tr>
+<td>窗口</td>
+<td>core/java/android/view/ViewRootImpl.java、WindowManagerGlobal.java、WindowManagerImpl.java；services/core/java/com/android/server/wm/WindowManagerService.java、Session.java、WindowState.java、WindowStateAnimator.java、WindowToken.java、WindowProcessController.java</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+1	架构文档	android-process-memory-anr-watchdog.md	2026-11-27	- [**Android 进程优先级与稳定性：OOM、LMKD、冻结、ANR 与 Watchdog**](android-process-memory-anr-watchdog.html) [评审中]{.badge data-s="评审中"} · v1.3 · 2026-11-27 [从组件和依赖的变化一路追到优先级怎么算出来；再往后各管一段：LMKD 管内存压力下的回收，Binder/cgroup 冻结和页面整理管后台的持有成本，ANR 分源取证，Watchdog 盯系统关键线程。状态、执行、内存和故障处置各有边界，本文分别讲清。]{.doc-summary}

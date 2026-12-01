@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android
+动画机制全景：时钟基座、应用内动画、启动与转场、前后台混合场景</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android
+动画机制全景：时钟基座、应用内动画、启动与转场、前后台混合场景</h1>
+      <p class="summary">用「动画值谁产生、作用在什么载体、按谁的节拍生效」三个维度，串起
+Android 四类动画：应用内动画（View / 属性 / Compose / 过渡框架）、WMS
+窗口动画、A12+ Transitions 转场，以及前后台混合场景（冷启动
+splash、recents 手势、PIP、分屏、旋转折叠、预测返回、输入法
+inset）；附场景→机制速查表、同步机制专题与排查决策树；文末以第一性原理 /
+费曼 / 苏格拉底三个学习视角复盘</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v0.3</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责机制选型与节拍总览：区分应用内动画、WMS 窗口动画和 Shell
+Transition，并定位转场的同步环节。</p>
+<div class="callout info">
+<p><strong>源码基线与可信度</strong>：本文按 Android 12（Transitions
+引入）之后的形态整理，行文以 15/17
+语义为准；未经源码逐符号核对，锚点只到<strong>「目录 / 类 /
+方法」级别</strong>，不给行号；少数把握不足的具体类名统一列在文末「未验证项」。</p>
+<p><strong>路径缩写</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>缩写</th>
+<th>实际路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>view/</code></td>
+<td><code>frameworks/base/core/java/android/view/</code></td>
+</tr>
+<tr>
+<td><code>window/</code></td>
+<td><code>frameworks/base/core/java/android/window/</code></td>
+</tr>
+<tr>
+<td><code>anim/</code></td>
+<td><code>frameworks/base/core/java/android/animation/</code> 与
+<code>android/view/animation/</code></td>
+</tr>
+<tr>
+<td><code>app/</code></td>
+<td><code>frameworks/base/core/java/android/app/</code></td>
+</tr>
+<tr>
+<td><code>wm/</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/</code></td>
+</tr>
+<tr>
+<td><code>shell/</code></td>
+<td><code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/</code></td>
+</tr>
+<tr>
+<td><code>hwui/</code></td>
+<td><code>frameworks/base/libs/hwui/</code></td>
+</tr>
+</tbody>
+</table>
+<p>渲染链路细节（buffer 流转、VSYNC 两条流水线、SF
+内部阶段）另见《Android 渲染实现》一文，本文只在交界处引用。</p>
+</div>
+<h1 data-number="1" id="背景与目标"><span
+class="header-section-number">1</span> 背景与目标</h1>
+<p>一个「动画卡 / 跳 /
+不跟手」的问题，和「界面卡了」一样会分层误判：可能是值产生得晚（UI
+线程每帧回调超时）、值应用得贵（每帧 relayout）、载体不对（该动 surface
+却在重画内容）、跨进程转场没同步（窗口动完了内容才出现）、或者合成节拍没对齐（refresh
+rate
+切换丢帧）。想把病位说准，得先知道每类动画里<strong>谁在数数、谁在搬运、谁在打拍子</strong>。</p>
+<p>本文回答五个问题：</p>
+<ol type="1">
+<li>所有动画共享的<strong>时钟和帧节拍</strong>是什么，一个 vsync
+周期里动画值怎么变成像素；</li>
+<li><strong>应用内动画</strong>的层次：View
+动画、属性动画、Compose、Transition 框架各自动什么；</li>
+<li><strong>应用启动</strong>时从点击图标到内容出现，屏幕上的像素由谁负责、交接点在哪；</li>
+<li><strong>转场</strong>（Activity / Task 级）新旧两套体系：WMS
+老链路还在哪里用、A12+ Transitions 怎么把动画从 system_server 挪到 Shell
+/ Launcher；</li>
+<li><strong>前后台混合场景</strong>——上滑手势、最近任务、PIP、分屏、旋转折叠、预测返回、输入法——各自落在哪套机制上，以及为什么转场中间不闪一帧（BLASTSyncEngine
+/ SurfaceSyncGroup）。</li>
+</ol>
+<p>非目标：HWUI/Skia 绘制细节、Compose 内部实现、SurfaceFlinger
+合成内部（均见渲染文档）、OEM 特有的动画实现。</p>
+<h1 data-number="2" id="统一心智模型值载体节拍"><span
+class="header-section-number">2</span> 统一心智模型：值、载体、节拍</h1>
+<p>任何一段动画都能拆成三件事：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>维度</th>
+<th>问的问题</th>
+<th>参与者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 值的产生</td>
+<td>第 N 帧时这个属性应该是多少</td>
+<td><code>ValueAnimator</code>、物理动画、手指位置、shell 自己的
+animator</td>
+</tr>
+<tr>
+<td>② 值的载体</td>
+<td>改的是像素、还是 surface 几何、还是布局</td>
+<td><code>RenderNode</code>
+属性、<code>SurfaceControl.Transaction</code>、relayout/redraw</td>
+</tr>
+<tr>
+<td>③ 节拍</td>
+<td>这个值在哪一帧生效</td>
+<td>Choreographer（应用侧）、SF 的 latch/present（合成侧）</td>
+</tr>
+</tbody>
+</table>
+<p>载体决定成本：同一个「平移」效果，动
+<code>RenderNode.translationX</code> 不触发 layout、甚至不重画（只改
+draw 时的变换矩阵）；动 <code>left/margin</code> 触发 measure/layout
+全家桶；动 window surface 的 transform 则应用进程完全无感（system_server
+/ Shell 在改）。<strong>四类动画的本质区别只是「② 的载体」和「①
+的所在地」不同。</strong></p>
+<div class="diagram"
+data-caption="三层模型：一个动画里谁产生值、值作用在哪、按什么节拍生效">
+<pre class="mermaid">flowchart TB
+  subgraph VAL["① 值的产生"]
+    VA["ValueAnimator / ObjectAnimator&lt;br/&gt;AnimationHandler"]
+    PH["物理动画&lt;br/&gt;SpringAnimation / FlingAnimation"]
+    GE["手势位置&lt;br/&gt;recents 拖拽 / PIP 缩放"]
+    TR["Shell 侧 animator&lt;br/&gt;（SysUI / Launcher 自己的动画线程）"]
+  end
+  subgraph TGT["② 值的载体"]
+    RN["View 属性 → RenderNode&lt;br/&gt;translation / alpha / scale"]
+    SC["Surface 几何 → SurfaceControl.Transaction&lt;br/&gt;position / alpha / bounds / cornerRadius"]
+    LAY["内容 / 布局&lt;br/&gt;relayout + redraw"]
+  end
+  subgraph BEAT["③ 节拍"]
+    CH["Choreographer.doFrame&lt;br/&gt;（vsync-app）"]
+    SF["SurfaceFlinger&lt;br/&gt;（vsync-sf latch + present）"]
+  end
+  VA --&gt; RN
+  PH --&gt; RN
+  VA --&gt; LAY
+  GE --&gt; SC
+  TR --&gt; SC
+  CH --&gt;|"ANIMATION 回调出值"| VA
+  CH --&gt;|"同帧 TRAVERSAL 应用"| RN
+  RN --&gt; RT["RenderThread 出帧"] --&gt; SF
+  SC --&gt;|"跨进程事务直发"| SF
+  CH --&gt; RT</pre>
+</div>
+<p>两个推论：</p>
+<ul>
+<li><strong>应用内动画</strong>：①②③ 全在应用进程，走 Choreographer →
+invalidate → RenderThread；</li>
+<li><strong>窗口动画 / 转场</strong>：① 在 system_server 或 Shell /
+Launcher，② 是 SurfaceControl 事务，③ 直接落
+SF——<strong>被动画的窗口所属应用进程完全不知情</strong>，它只管继续出帧，几何由别人搬。这是两类动画所有行为差异的根源。</li>
+</ul>
+<h1 data-number="3" id="时钟与帧节拍所有动画的公共底座"><span
+class="header-section-number">3</span>
+时钟与帧节拍：所有动画的公共底座</h1>
+<h2 data-number="3.1" id="ui-线程的-choreographer"><span
+class="header-section-number">3.1</span> UI 线程的 Choreographer</h2>
+<p><code>ValueAnimator</code> 不自己拿时间，它通过
+<code>anim/ValueAnimator</code> 内部的 <code>AnimationHandler</code>
+挂到 Choreographer 的 <strong>ANIMATION 回调</strong>上；每个 vsync 周期
+<code>Choreographer.doFrame</code> 按固定顺序执行：</p>
+<pre><code>INPUT → ANIMATION → INSETS_ANIMATION → TRAVERSAL → COMMIT</code></pre>
+<p>这意味着同帧内动画值先更新、随后 TRAVERSAL
+阶段把新值应用并重画，<strong>值和像素可以落在同一帧</strong>，不会晚一拍。<code>Choreographer</code>
+本身由 vsync-app 驱动（与 SF 的 vsync-sf
+相位错开，细节见渲染文档）。<code>AnimationUtils.currentAnimationTimeMillis()</code>
+是这套时钟的公共取时点，窗口动画也用它。</p>
+<p>要点：</p>
+<ul>
+<li>回调在 <strong>UI 线程</strong>执行。<code>onAnimationUpdate</code>
+里做重活（大量对象创建、layout
+复杂层级的属性）直接吃掉帧预算——应用内动画掉帧第一嫌疑。</li>
+<li>动画<strong>不随生命周期自动暂停</strong>：<code>Activity</code>
+进入后台后 animator 仍每帧回调，只是 ViewRootImpl stopped 时不再走
+TRAVERSAL，<code>onAnimationUpdate</code> 照跑（CPU 空转 +
+潜在泄漏）。规范做法在 <code>onPause</code>/<code>onStop</code> 手动
+cancel 或 pause。</li>
+<li>一个进程一个 Choreographer（per-thread），多个窗口（多窗口/PIP
+场景）共享同一条 UI 线程的回调队列，动画多了会互相排队。</li>
+</ul>
+<h2 data-number="3.2" id="shell-launcher-侧的时钟"><span
+class="header-section-number">3.2</span> Shell / Launcher 侧的时钟</h2>
+<p>Shell（跑在 SystemUI 进程）和 Launcher
+的动画值产生<strong>不经过被动画应用的进程</strong>：</p>
+<ul>
+<li>Shell 各动画线程（如 PIP、转场 handler）持有<strong>自己的
+Choreographer 实例</strong>，同样吃 vsync-app；</li>
+<li>每帧算完 transform 直接以 <code>SurfaceControl.Transaction</code>
+提交 SF，<strong>不走任何应用的 UI 线程</strong>；</li>
+<li>Launcher 驱动的 RemoteTransition / recents 手势同样如此：Launcher
+自己的 Choreographer 数数，动的是 WMS 移交给它的 leash（见下文）。</li>
+</ul>
+<p>所以「窗口动画掉帧」的值产生侧在 SystemUI / Launcher
+进程，与应用进程的 UI
+线程负载无关——这是和「应用内动画掉帧」的分水岭，排查时先分清。</p>
+<h2 data-number="3.3" id="帧率投票与刷新率切换"><span
+class="header-section-number">3.3</span> 帧率投票与刷新率切换</h2>
+<p>动画期间帧率是协商出来的，不是声明出来的：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>参与者</th>
+<th>手段</th>
+<th>场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用</td>
+<td><code>Surface.setFrameRate()</code> /
+<code>Transaction.setFrameRate()</code></td>
+<td>滚动、动画期间投高帧率票</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td>转场期间对 leash 投票</td>
+<td>打开/关闭转场想跑满刷新率</td>
+</tr>
+<tr>
+<td>SF</td>
+<td><code>LayerHistory</code> + <code>Scheduler</code> 汇总各 layer
+的历史需求，决定当前刷新率</td>
+<td>有投票冲突时选最大公约</td>
+</tr>
+<tr>
+<td>系统</td>
+<td>动画/转场期间的 power boost（A15+ 有动画相关 boost
+通道，未验证具体接口）</td>
+<td>抬频防掉帧</td>
+</tr>
+</tbody>
+</table>
+<p>推论：<strong>转场期间恰逢刷新率切换（例如 60↔︎120），切换生效前的 1–2
+帧时长异常</strong>，表现为动画「顿一下」——不是丢帧，是节拍变了。Perfetto
+的 frame timeline 能直接看到这种帧长突变。</p>
+<h1 data-number="4" id="应用内动画"><span
+class="header-section-number">4</span> 应用内动画</h1>
+<h2 data-number="4.1" id="属性动画体系现代主力"><span
+class="header-section-number">4.1</span> 属性动画体系（现代主力）</h2>
+<p><code>anim/</code> 包：<code>ValueAnimator</code> 产生数值（可配
+<code>TypeEvaluator</code>），<code>ObjectAnimator</code> 反射/直接
+setter 到目标，<code>AnimatorSet</code>
+编排。<code>TimeInterpolator</code>
+决定「进度→分数」的映射。全链路：</p>
+<pre><code>vsync → Choreographer ANIMATION 回调 → AnimationHandler 遍历活跃 animator
+      → getAnimatedFraction()（插值后）→ onAnimationUpdate(target)
+      → 应用改 View 属性 → invalidate → TRAVERSAL → RenderThread</code></pre>
+<p>哪些 View 属性便宜（改完只影响 draw 时的变换，不动
+layout）：<code>translationX/Y/Z</code>、<code>alpha</code>、<code>scaleX/Y</code>、<code>rotation</code>。这些在硬件加速下映射为
+<strong>RenderNode 属性</strong>，由 RenderThread 在 draw
+阶段合并进变换矩阵，<strong>属性动画期间不重绘内容</strong>。哪些贵：<code>left/top/margin/width</code>——每改一次都走一遍
+requestLayout
+全链。经验法则：<strong>能平移就永远平移，别改布局参数</strong>。</p>
+<p><code>ViewPropertyAnimator.withLayer()</code> 动画期间把目标 View
+提为硬件层（<code>RenderNode</code> 独立纹理），复杂自绘内容 +
+简单几何动画的组合用它，代价是显存与一次离屏合成。</p>
+<h2 data-number="4.2" id="物理动画"><span
+class="header-section-number">4.2</span> 物理动画</h2>
+<p><code>androidx.dynamicanimation</code> 的
+<code>SpringAnimation</code> /
+<code>FlingAnimation</code>：值不再来自时长 +
+插值器，而是逐帧积分（质量/刚度/阻尼、摩擦），时间源仍是
+Choreographer。用途：手势随动（手指松开后按惯性收敛）、避免「补间动画时长与手指速度不匹配」的违和感。Compose
+的 <code>spring()</code> 同理，是 Compose
+动画默认插值语义。窗口动画侧同样有物理语义：PIP 进入/resize 用
+spring，recents 手势 settle 用速度外推。</p>
+<h2 data-number="4.3" id="compose-动画"><span
+class="header-section-number">4.3</span> Compose 动画</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>层</th>
+<th>API</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>状态级</td>
+<td><code>animate*AsState</code>、<code>AnimatedContent</code>、<code>Crossfade</code></td>
+<td>每帧改 state → recomposition</td>
+</tr>
+<tr>
+<td>值级</td>
+<td><code>Animatable.animateTo</code>、<code>rememberInfiniteTransition</code></td>
+<td>挂起式逐帧，时钟 <code>withFrameNanos</code>（Choreographer）</td>
+</tr>
+<tr>
+<td>布局级</td>
+<td><code>Modifier.layout</code>/<code>animateContentSize</code></td>
+<td>动画触发每帧 layout</td>
+</tr>
+<tr>
+<td>绘制级</td>
+<td><code>Modifier.graphicsLayer { }</code></td>
+<td>lambda 里读动画 state，只在 graphics 相位生效</td>
+</tr>
+</tbody>
+</table>
+<p>Compose 的坑在<strong>相位</strong>：<code>animate*AsState</code>
+每帧走 composition；若只是平移/缩放，把动画 state 的读取下沉到
+<code>Modifier.graphicsLayer</code> 的 lambda 里（graphics
+相位），可跳过重组与 layout，每帧成本接近 View 的 RenderNode
+属性动画。这与 View 体系「动 transform 不动 layout」是同一条原则在
+Compose 分阶段渲染下的翻译。</p>
+<h2 data-number="4.4" id="view-动画tween与-drawable-动画"><span
+class="header-section-number">4.4</span> View 动画（tween）与 Drawable
+动画</h2>
+<p><code>view/animation/Animation</code>（TranslateAnimation
+等）：只影响 <strong>draw 阶段的变换矩阵</strong>，不改 measure/layout
+结果——<strong>点击热区不跟着图走</strong>，这是老 API
+的根本缺陷。应用侧它基本被属性动画取代，但它没有死：<strong>窗口动画的
+XML（<code>@anim/…</code>，<code>R.style.WindowAnimation</code>、<code>ActivityRecord</code>
+的 enter/exit style）解析出来就是这套 <code>Animation</code>
+对象</strong>，由 WMS / Shell 的 <code>SurfaceAnimationRunner</code>
+等价物在系统侧逐帧映射到 SurfaceControl 几何。所以「tween
+动画」在现代系统里的主要宿主是 system_server 和 Shell。</p>
+<h2 data-number="4.5" id="布局-内容过渡transition-框架"><span
+class="header-section-number">4.5</span> 布局 / 内容过渡：Transition
+框架</h2>
+<p><code>android.transition</code>（<code>TransitionManager.beginDelayedTransition</code>
++
+<code>ChangeBounds/ChangeTransform/Fade/…</code>）的做法是：一次布局变化的前后各截一份快照（捕获
+view 属性），再对有差异的属性跑属性动画。<code>ChangeBounds</code>
+动的是 <strong>layout 参数本身</strong>，每帧
+relayout，是最贵的一类，层级深时就是帧预算杀手。Fragment
+转场、<code>MotionLayout</code>（约束插值，也逐帧触发
+layout/requestLayout）都属于这一族——功能强、成本高，长列表/深层级里慎用。</p>
+<h2 data-number="4.6" id="跨-activity-内容转场共享元素"><span
+class="header-section-number">4.6</span> 跨 Activity
+内容转场（共享元素）</h2>
+<p><code>ActivityOptions.makeSceneTransitionAnimation</code> +
+<code>android:windowActivityTransitions</code>：这是<strong>唯一需要两个应用进程协作</strong>的应用内转场。老的
+<code>ActivityTransitionCoordinator</code>（<code>app/</code> +
+<code>wm/ActivityTransitionController</code>）在旧窗口上抓共享元素的快照（ghost
+view），等新窗口进来之后，把两边坐标对齐，再淡入切换。WMS
+在这里只做两件事：按住旧窗口别拆、传递共享元素坐标；动画本身仍在两边的应用进程里跑。A12
+之后，窗口级的移动并入了
+Transitions，<strong>共享元素这套应用侧机制原样保留</strong>——窗口在动、内容也在动，两层叠在一起，是最容易掉帧的组合场景。</p>
+<h2 data-number="4.7" id="列表recyclerview"><span
+class="header-section-number">4.7</span> 列表：RecyclerView</h2>
+<ul>
+<li><code>ItemAnimator</code>（默认
+<code>DefaultItemAnimator</code>）：add/remove/move/change 四类 diff
+动画，动的是<strong>子 View 的
+translation/alpha</strong>（便宜）；predictive 动画要求
+<code>LayoutManager.supportsPredictiveItemAnimations()</code>（LinearLayoutManager
+支持），删除时新位置先算好再收尾。</li>
+<li>滚动/fling：<code>OverScroller</code> 物理积分，时间源是输入 +
+Choreographer，应用的是 scroll 偏移（内容整体平移，不需子项重排）。</li>
+<li>RV 的掉帧典型不在动画本身，而在动画帧里触发的
+<code>onBindViewHolder</code> +
+图片解码——动画只是把主线程余量吃光的放大器。</li>
+</ul>
+<h2 data-number="4.8" id="应用内动画常见坑速查"><span
+class="header-section-number">4.8</span> 应用内动画常见坑（速查）</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>症状</th>
+<th>根因</th>
+<th>检查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>动画整体每帧掉 8–16ms</td>
+<td><code>onAnimationUpdate</code> 里重活/每帧建对象</td>
+<td>Perfetto UI 线程切片</td>
+</tr>
+<tr>
+<td>平移卡但小圆点流畅</td>
+<td>动了 layout 属性而非 translation</td>
+<td>检查 setter</td>
+</tr>
+<tr>
+<td>转 <code>View.setLayerType</code> 后更卡</td>
+<td>软件层/滥用的离屏合成</td>
+<td>用 <code>withLayer()</code> 精确区间</td>
+</tr>
+<tr>
+<td>后台回来动画不恢复</td>
+<td>animator 被 onStop 场景 cancel 未恢复，或 callback 泄漏</td>
+<td>LeakCanary + 状态机</td>
+</tr>
+<tr>
+<td>Compose 动画掉帧</td>
+<td>每帧 recomposition</td>
+<td>Layout Inspector 的 phases 计数</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="5" id="窗口动画wms-侧的老链路仍在用"><span
+class="header-section-number">5</span> 窗口动画：WMS
+侧的老链路（仍在用）</h1>
+<p>窗口动画，就是对某个 <code>WindowContainer</code>（activity / task /
+window）镜像出来的 <strong>SurfaceControl</strong> 逐帧发几何事务。A12
+之前这套活全部在 system_server 里干：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>位置</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WindowAnimator</code></td>
+<td><code>wm/</code></td>
+<td>遍历所有 <code>WindowState</code> 的动画状态机，驱动点</td>
+</tr>
+<tr>
+<td><code>SurfaceAnimator</code></td>
+<td><code>wm/</code></td>
+<td>每个 <code>WindowContainer</code> 的动画代理，抽象出「谁来跑」</td>
+</tr>
+<tr>
+<td><code>LocalAnimationAdapter</code> +
+<code>SurfaceAnimationRunner</code></td>
+<td><code>wm/</code></td>
+<td><strong>核心本地执行</strong>：XML/代码算好关键帧，在 WMS
+的动画线程（“android.anim”）逐帧发
+<code>SurfaceControl.Transaction</code></td>
+</tr>
+<tr>
+<td><code>AppTransition</code> /
+<code>AppTransitionController</code></td>
+<td><code>wm/</code></td>
+<td>应用切换的编排：收集切换意图、决定时机（等首帧/超时）、<code>goodToGo</code>
+放行</td>
+</tr>
+<tr>
+<td><code>ActivityRecord</code> 的 enter/exit</td>
+<td><code>wm/</code></td>
+<td>读
+<code>windowAnimationStyle</code>、<code>overridePendingTransition</code>（A14
+后 <code>overrideActivityTransition</code>）</td>
+</tr>
+</tbody>
+</table>
+<p>老链路今天还有岗位：输入法窗口、普通 Dialog/Toast 的窗口进出场、一些
+SystemUI 自己的窗口动画——<strong>凡是不进 Task 组织体系的窗口动画，仍由
+<code>SurfaceAnimationRunner</code> 这套跑</strong>。Task/Activity
+级的转场则整体迁往下一节的体系。</p>
+<div class="callout warn">
+<p>老链路的结构性问题（Transitions 的动机）：动画跑在 system_server
+单点；XML 关键帧表达不了跨进程协同（launcher
+想接手）；起点不同步（新窗口首帧未到就开始播，闪白/闪黑）。理解这些才理解新体系为什么长成那样。</p>
+</div>
+<h2 data-number="5.1" id="leash窗口动画的通用脚手架"><span
+class="header-section-number">5.1</span>
+leash：窗口动画的通用脚手架</h2>
+<p>无论新旧体系，动画都不直接动原容器：WMS 先创建一个<strong>临时父
+layer（leash）</strong>，把被动画的子 reparent 到 leash 下，之后只动
+leash 的 transform/alpha/位置，转场结束把子 reparent 回原处、拆
+leash。</p>
+<p>好处：动画不改层级结构（WMS 的树保持不动）、多个子（一组
+task、一对分屏窗口）可以作为一个整体动、leash 可以移交给别的进程（Shell
+/ Launcher）去动而不放权层级。<strong>「谁拿到
+leash，谁就在做这段动画」</strong>——这是读所有转场代码的钥匙。</p>
+<div class="diagram"
+data-caption="Transition 期间的 layer 树：leash 临时接管，动画只动 leash">
+<pre class="mermaid">flowchart TB
+  subgraph TREE["转场期间的 Surface 层级（示意）"]
+    ROOT["DisplayArea / Task 层级&lt;br/&gt;（WMS 容器树，保持不动）"]
+    LEASH["动画 leash&lt;br/&gt;（临时 parent）"]
+    WA["旧 Activity 的窗口 surface&lt;br/&gt;（退出中）"]
+    WB["新 Activity 的窗口 surface&lt;br/&gt;（进入中）"]
+    ROOT --&gt; LEASH
+    LEASH --&gt; WA
+    LEASH --&gt; WB
+  end
+  CORE["system_server&lt;br/&gt;TransitionController：建 leash、定起终点、reparent"] --&gt;|"一次性几何"| LEASH
+  PLAYER["Shell / Launcher 转场 handler&lt;br/&gt;持有 leash，逐帧发事务"] --&gt;|"transform / alpha / bounds"| LEASH
+  APPA["被动画的应用进程"] -.-&gt;|"只管继续出帧&lt;br/&gt;不知情"| WA</pre>
+</div>
+<h1 data-number="6" id="应用启动动画"><span
+class="header-section-number">6</span> 应用启动动画</h1>
+<h2 data-number="6.1" id="三种启动动画各不同"><span
+class="header-section-number">6.1</span> 三种启动，动画各不同</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>类型</th>
+<th>进程</th>
+<th>动画构成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>冷启动</td>
+<td>无，需 zygote fork</td>
+<td>splash（starting window）→ OPEN 转场 → 首帧交接</td>
+</tr>
+<tr>
+<td>温启动</td>
+<td>在，activity 重建</td>
+<td>同上，但 splash 时间短，常见快照</td>
+</tr>
+<tr>
+<td>热启动</td>
+<td>都在，仅 TO_FRONT</td>
+<td>一般是最近任务快照 + TO_FRONT 转场，无 splash</td>
+</tr>
+</tbody>
+</table>
+<p>splash
+存在的唯一理由：<strong>从点击到应用首帧之间那几百毫秒不能让用户看到上一个画面/壁纸/黑屏</strong>。它是
+WMS
+建窗口、<strong>SystemUI（Shell）代画内容</strong>的一个假窗口（<code>TYPE_APPLICATION_STARTING</code>）。</p>
+<h2 data-number="6.2" id="冷启动全链路"><span
+class="header-section-number">6.2</span> 冷启动全链路</h2>
+<div class="diagram"
+data-caption="冷启动：splash 由 SystemUI 代画，首帧到达后与副本无缝交接">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant L as "Launcher"
+  participant A as "system_server&lt;br/&gt;ATMS + WMS core"
+  participant Z as "zygote"
+  participant S as "Shell（SystemUI）"
+  participant P as "App 进程"
+  participant F as "SurfaceFlinger"
+
+  L-&gt;&gt;A: startActivity + ActivityOptions
+  A-&gt;&gt;A: Task 归宿决策、startingWindow 类型决策
+  A-&gt;&gt;S: addStartingWindow（shell 的 IStartingWindow）
+  S-&gt;&gt;F: splash 上屏（背景色 + 图标动画）
+  A-&gt;&gt;Z: startProcess（冷启动独有）
+  Z--&gt;&gt;P: fork，ActivityThread.main
+  A-&gt;&gt;P: LaunchActivityItem 事务
+  P-&gt;&gt;A: relayoutWindow（setView / ViewRootImpl）
+  P-&gt;&gt;F: 首帧 buffer（BLAST 事务）
+  A--&gt;&gt;S: 首帧上报，可以撤 splash
+  A-&gt;&gt;P: 传递 splash 副本参数（icon / 位置 / 时机）
+  P-&gt;&gt;P: 首帧之上再画一份相同 splash（SplashScreenView 副本）
+  S--&gt;&gt;F: 撤 splash 窗口（同一个 latch 周期）
+  P-&gt;&gt;P: 副本淡出（App 自己的退出动画）
+  A-&gt;&gt;A: OPEN 转场收尾，快照记录</pre>
+</div>
+<p>关键设计点：</p>
+<p><strong>starting window
+的三种内容</strong>（<code>wm/StartingSurfaceController</code>
+调度，实现在 <code>shell/startingsurface/</code>）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>类型</th>
+<th>内容</th>
+<th>画的人</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>snapshot</td>
+<td>上次退到后台时的截屏（<code>wm/TaskSnapshotController</code>
+产出）</td>
+<td>Shell 的 <code>TaskSnapshotWindow</code></td>
+</tr>
+<tr>
+<td>splash</td>
+<td>主题里的 <code>windowSplashScreenBackground</code> + 图标动画（默认
+≤1s）+ branding</td>
+<td>Shell 的 <code>SplashScreenStartWindowImpl</code></td>
+</tr>
+<tr>
+<td>兜底</td>
+<td>纯色 / 无内容</td>
+<td>同上</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么 SystemUI
+画而不是应用画</strong>：应用进程还没活。splash 窗口的 surface 由 WMS
+创建，Shell 通过 binder 拿到后往里渲染——「窗口在 system_server，内容在
+SystemUI，归属在应用」的三方结构。</p>
+<p><strong>无缝交接（A12+ splash copy 机制）</strong>：直接拆 splash
+会闪一帧——app 首帧可能还没合成上去，或者内容和 splash
+对不上。做法是：首帧就绪后，系统把 splash 的视觉参数（icon
+位置、背景色）传给应用，<strong>应用在自己的首帧上面叠一份一模一样的
+<code>SplashScreenView</code></strong>；系统在同一个合成周期里撤掉真
+splash，屏幕像素不变。随后应用调
+<code>SplashScreen.setOnExitAnimationListener</code>，拿到
+<code>SplashScreenViewProvider</code>，自导一段退出动画（比如 icon 缩到
+toolbar），做完调
+<code>remove()</code>。<code>SplashScreen.setKeepOnScreenCondition(true)</code>
+还能把 splash 延长到数据就绪——splash 的生命周期由应用部分可控。</p>
+<p><strong>启动转场</strong>：icon 位置的窗口移动动画（launcher 接管的
+RemoteTransition 或 shell 默认 handler）和 splash
+并行跑。应用首帧来晚时，<code>AppTransition</code>
+有超时强放行，避免系统级死等。</p>
+<h2 data-number="6.3" id="各阶段屏幕像素归属"><span
+class="header-section-number">6.3</span> 各阶段屏幕像素归属</h2>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>屏幕上是谁</th>
+<th>谁在画/动</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>点击瞬间</td>
+<td>Launcher（可能已有 icon 按压反馈）</td>
+<td>Launcher</td>
+</tr>
+<tr>
+<td>splash 出现</td>
+<td>splash 窗口盖住 Launcher 目标区</td>
+<td>SystemUI（Shell）</td>
+</tr>
+<tr>
+<td>fork→首帧</td>
+<td>仍是 splash（icon 动画在跑）</td>
+<td>SystemUI</td>
+</tr>
+<tr>
+<td>首帧 latch</td>
+<td>app 首帧 + 副本 splash 叠加</td>
+<td>App（两份都是它画的）</td>
+</tr>
+<tr>
+<td>交接后</td>
+<td>app 内容 + 副本淡出中</td>
+<td>App 全责</td>
+</tr>
+</tbody>
+</table>
+<p><code>am start -W</code> 的 TotalTime 大致就是「splash 出现→app
+首帧」这段的 wall time，它衡量的是系统编排，不是动画流畅度。</p>
+<h1 data-number="7" id="transitions-转场体系a12"><span
+class="header-section-number">7</span> Transitions 转场体系（A12+）</h1>
+<h2 data-number="7.1" id="角色"><span
+class="header-section-number">7.1</span> 角色</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>角色</th>
+<th>进程</th>
+<th>类</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>收集与编排</td>
+<td>system_server</td>
+<td><code>wm/TransitionController</code>、<code>wm/Transition</code></td>
+<td>监听容器变化，圈参与者，建 leash，管理同步与生命周期</td>
+</tr>
+<tr>
+<td>同步</td>
+<td>system_server</td>
+<td><code>wm/BLASTSyncEngine</code></td>
+<td>保证转场起点的原子性（见同步专题）</td>
+</tr>
+<tr>
+<td>播放器</td>
+<td>SystemUI（Shell）</td>
+<td><code>shell/transitions/Transitions</code>（实现
+<code>ITransitionPlayer</code>）</td>
+<td>收到 ready 通知后选 handler 跑动画</td>
+</tr>
+<tr>
+<td>Handler</td>
+<td>SystemUI</td>
+<td><code>shell/transitions/</code> 下默认 + 各 feature
+包（PIP、splitscreen、desktop、显示形态变化…）</td>
+<td>真正逐帧发事务的人</td>
+</tr>
+<tr>
+<td>远端 handler</td>
+<td>Launcher 或任意进程</td>
+<td><code>android.window.RemoteTransition</code></td>
+<td>转场动画整体外包（launcher 最常用）</td>
+</tr>
+<tr>
+<td>信息载体</td>
+<td>—</td>
+<td><code>android.window.TransitionInfo</code></td>
+<td>变化类型、leash、起终点几何，跨进程快照</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="7.2" id="生命周期"><span
+class="header-section-number">7.2</span> 生命周期</h2>
+<div class="diagram"
+data-caption="Transition 生命周期：收集→同步→移交 shell 播放→收尾事务合并">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant E as "事件源&lt;br/&gt;（Binder IPC / 窗口操作）"
+  participant C as "core&lt;br/&gt;TransitionController"
+  participant B as "core&lt;br/&gt;BLASTSyncEngine"
+  participant S as "Shell&lt;br/&gt;Transitions + handler"
+  participant F as "SurfaceFlinger"
+
+  E-&gt;&gt;C: 窗口/Task 层级将变化
+  C-&gt;&gt;B: startSyncSet：冻结起点
+  B-&gt;&gt;F: 等所有参与者下一帧就绪
+  C-&gt;&gt;C: 圈参与者、建 leash、repaint 起点几何
+  C--&gt;&gt;S: onTransitionReady(info, finishTx, finishCallback)
+  S-&gt;&gt;S: 匹配 handler（类型/过滤）
+  S-&gt;&gt;F: 逐帧事务动 leash
+  S-&gt;&gt;S: 动画完成（或超时）
+  S-&gt;&gt;F: finishTx 合并终点几何
+  S--&gt;&gt;C: finish 回调
+  C-&gt;&gt;F: 拆 leash、reparent 回原层级、应用最终态</pre>
+</div>
+<p>补充点：</p>
+<ul>
+<li><strong>变化类型</strong>（<code>WindowManager.TRANSIT_*</code>）：OPEN
+/ CLOSE、TO_FRONT / TO_BACK（前后台切换一对）、REMAP（换
+Display/DisplayArea，折叠和外接屏）、REORDER、CHANGE（几何/尺寸变化）等。一个转场里通常同时含多个
+change——「B 进 + A 出」就是两条 change，共一个 leash 组。</li>
+<li><strong>Handler 匹配</strong>：shell 的 <code>Transitions</code> 按
+handler 注册优先级和类型过滤挑人。没人接的时候走默认 handler（fade/scale
+这类通用动画），或者走 <strong>Legacy handler</strong>——它转手把 core
+侧算好的老 XML
+关键帧动画播掉，这就是「旧动画资源在新体系里继续生效」的那座桥。</li>
+<li><strong>RemoteTransition</strong>：Launcher 向系统注册（比如
+<code>ActivityOptions.setRemoteTransition</code>，或平台注册），把整段转场的值产生外包给
+launcher。好处是：从最近任务点卡片回应用时，launcher
+能让卡片位置和最终窗口位置连续起来。动画期间 launcher 拿着 leash
+直接发事务，权限和 shell handler 同构。</li>
+<li><strong>超时兜底</strong>：shell handler 卡死时 core
+有超时强收尾，防孤儿 leash。</li>
+</ul>
+<h2 data-number="7.3" id="新旧并存的实际分工"><span
+class="header-section-number">7.3</span> 新旧并存的实际分工</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>动画</th>
+<th>走哪套</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activity/Task 打开、关闭、前后台</td>
+<td>Transitions（A12+ 全量）</td>
+</tr>
+<tr>
+<td>最近任务↔︎应用（launcher 参与）</td>
+<td>Transitions + RemoteTransition</td>
+</tr>
+<tr>
+<td>PIP 进入/退出、分屏、桌面窗口、折叠/换屏</td>
+<td>Transitions + shell feature handler</td>
+</tr>
+<tr>
+<td>输入法窗口、Dialog 进出场、Toast</td>
+<td>老 <code>LocalAnimationAdapter</code>（core 动画线程）</td>
+</tr>
+<tr>
+<td>共享元素内容动画</td>
+<td>应用侧 <code>ActivityTransitionCoordinator</code>（新旧无关）</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="8" id="前后台混合场景"><span
+class="header-section-number">8</span> 前后台混合场景</h1>
+<h2 data-number="8.1" id="场景-机制总表"><span
+class="header-section-number">8.1</span> 场景 → 机制总表</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>触发</th>
+<th>值产生</th>
+<th>动画载体</th>
+<th>收尾</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>点击图标冷启动</td>
+<td>Launcher→ATMS</td>
+<td>Shell 默认 handler 或 launcher RemoteTransition + SystemUI
+splash</td>
+<td>转场 leash + splash 窗口</td>
+<td>首帧交接，转场 finish</td>
+</tr>
+<tr>
+<td>最近任务点卡片</td>
+<td>Launcher→ATMS</td>
+<td>Launcher（RemoteTransition）</td>
+<td>task leash + 快照</td>
+<td>TO_FRONT</td>
+</tr>
+<tr>
+<td>上滑回桌面（手势）</td>
+<td>手势检测</td>
+<td><strong>Launcher（IRecentsAnimationRunner）</strong></td>
+<td>全屏 task leash（非 Transitions）</td>
+<td>finish-to-home</td>
+</tr>
+<tr>
+<td>快速切换（横滑）</td>
+<td>同上</td>
+<td>Launcher</td>
+<td>相邻 task leash</td>
+<td>settle 到目标 app</td>
+</tr>
+<tr>
+<td>按钮切 PIP</td>
+<td>应用/API</td>
+<td>Shell <code>shell/pip/</code>（spring 物理）</td>
+<td>pinned task leash</td>
+<td>分窗模式变更</td>
+</tr>
+<tr>
+<td>上滑中途进 PIP</td>
+<td>手势</td>
+<td>recents 动画转接 → shell pip</td>
+<td>同一 leash 换手</td>
+<td>模式变更</td>
+</tr>
+<tr>
+<td>分屏长按拖图标</td>
+<td>Launcher</td>
+<td>Shell <code>shell/splitscreen/</code> + 拖拽回调</td>
+<td>分屏 leash + 分隔线</td>
+<td>分屏成立/取消</td>
+</tr>
+<tr>
+<td>分屏拖分隔线 resize</td>
+<td>用户拖拽</td>
+<td>Shell divider 逐帧</td>
+<td>两侧 task bounds</td>
+<td>松手 settle（spring）</td>
+</tr>
+<tr>
+<td>返回（传统）</td>
+<td>back 键</td>
+<td>Shell 默认（CLOSE）</td>
+<td>leash</td>
+<td>finish</td>
+</tr>
+<tr>
+<td>返回（预测式）</td>
+<td>back 手势</td>
+<td><strong>system 进度驱动 + Shell 系统动画</strong></td>
+<td>当前后台层 + 目标预览</td>
+<td>commit→CLOSE / cancel 回弹</td>
+</tr>
+<tr>
+<td>旋转</td>
+<td>传感器</td>
+<td>core（fixed rotation 预热）</td>
+<td>窗口 surface 预变换</td>
+<td>单事务切换</td>
+</tr>
+<tr>
+<td>折叠/展开、内外屏</td>
+<td>显示变化</td>
+<td>Shell 显示形态 handler（REMAP）</td>
+<td>DisplayArea 级 leash</td>
+<td>remap 完成</td>
+</tr>
+<tr>
+<td>输入法弹出</td>
+<td>焦点变化</td>
+<td><strong>应用（inset 动画）+ WMS leash</strong></td>
+<td>IME surface + 应用 inset</td>
+<td>同步到达</td>
+</tr>
+<tr>
+<td>弹 Dialog</td>
+<td>应用</td>
+<td>core 动画线程（老链路）</td>
+<td>dialog window surface</td>
+<td>无转场参与</td>
+</tr>
+</tbody>
+</table>
+<p>总表里的规律：<strong>用户身体越靠近谁，值产生就在谁那</strong>——手指拖着的（recents、PIP、分屏线）在
+Launcher/Shell；按一下就完的（点卡片、点图标）在系统默认
+handler；内容自洽的（dialog、ime）各有专链。</p>
+<h2 data-number="8.2" id="上滑手势与-recents-animation"><span
+class="header-section-number">8.2</span> 上滑手势与 Recents
+Animation</h2>
+<p>recents 手势<strong>不走
+Transitions</strong>，它是独立体系（<code>wm/RecentsAnimationController</code>
++
+<code>IRecentsAnimationRunner</code>）。原因：手势动画要「跟手、可逆、可改判终点」，而转场体系是一次性收尾的模型，装不下这些要求。</p>
+<div class="diagram"
+data-caption="上滑手势状态机：可逆、可改判，最终三种结局">
+<pre class="mermaid">stateDiagram-v2
+  [*] --&gt; idle
+  idle --&gt; starting: 手势越过阈值
+  starting --&gt; driving: core 建全屏 leash&lt;br/&gt;runner 拿到 targets
+  driving --&gt; driving: 每帧按手指位算 transform&lt;br/&gt;（launcher 侧 choreographer）
+  driving --&gt; settleHome: 上滑到底松手
+  driving --&gt; cancel: 松手回底部
+  driving --&gt; toPip: 上滑停住且应用支持
+  driving --&gt; quickSwitch: 横滑换目标
+  settleHome --&gt; done: TO_BACK 收尾&lt;br/&gt;home 一直在底下画
+  cancel --&gt; done: leash 复位拆掉
+  toPip --&gt; done: 转交 shell pip handler
+  quickSwitch --&gt; done: settle 到相邻 task
+  done --&gt; [*]</pre>
+</div>
+<p>要点：</p>
+<ul>
+<li><code>RecentsAnimationController</code> 在 core：它截获当前
+task（加上 home、ime 等）的 leash 和几何快照，包装成
+<code>RecentsAnimationTargets</code> 递给 launcher 的
+<code>IRecentsAnimationRunner</code>。此后 core 退居二线，只等
+<code>finishRecentsAnimation</code>。</li>
+<li><strong>跟手的值在 Launcher 产生</strong>：launcher 用自己的
+Choreographer + 速度物理（fling 外推）每帧算 leash transform 直发
+SF，所以上滑掉帧要查 Launcher/SystemUI，不是查被最小化的应用。</li>
+<li>home 不需要动画进场——recents 期间 home
+一直活着垫底（这也是「壁纸不闪」的原因），应用侧做的是
+minimize（缩到侧边/缩小）。</li>
+<li>结局四选一：settle home、cancel（回应用）、转
+PIP（<code>PipTaskOrganizer</code> 接手同一 leash
+继续动，无需二次起播）、quick-switch settle。</li>
+<li>最近任务页本身（卡片瀑布、live tile）是 launcher
+的应用内动画，与上述窗口层动画叠乘——<strong>live tile
+是真正的窗口在实时动</strong>，不是录屏。</li>
+</ul>
+<h2 data-number="8.3" id="pip"><span
+class="header-section-number">8.3</span> PIP</h2>
+<p>进入 PIP 有三条路：应用主动调
+<code>enterPictureInPictureMode</code>（模式变更走 Transitions 的 PIP
+类型）、离开应用时 auto-enter（A12+
+<code>setAutoEnterEnabled</code>，省掉中间帧）、recents
+手势转接。三条路的执行者都是 shell <code>shell/pip/</code>：</p>
+<ul>
+<li><code>PipTaskOrganizer</code>：接收 pinned 模式变更，管理 pip
+生命周期；</li>
+<li><code>PipAnimationController</code>：进入/resize 动画（timed 与
+spring 两种实现），动的是 pinned task leash 的 bounds/缩放；</li>
+<li>手势 resize / 拖动：<code>PipResizeInputConsumer</code>
+截获触摸，值来自手指，逐帧改 bounds；</li>
+<li>退出回全屏：反向 transition（spring 拉回）。</li>
+</ul>
+<p>PIP 下应用的动画照常：应用进程可见、vsync 照发、Compose/animator
+照跑——<strong>前后台不是二值开关，是可见性 + inset +
+尺寸的连续状态</strong>，这正是「混合场景」的典型。</p>
+<h2 data-number="8.4" id="分屏多窗桌面窗口"><span
+class="header-section-number">8.4</span> 分屏、多窗、桌面窗口</h2>
+<ul>
+<li>进入：走 Transitions 对应类型 + <code>shell/splitscreen/</code>
+handler。launcher 的拖入（长按 icon 甩到边缘）本质是在拖拽回调里连续发
+<code>WindowContainerTransaction</code>。</li>
+<li>resize 拖拽：分隔线（divider）跟手，逐帧改两侧 bounds，松手后 spring
+settle。跟手期应用会连续收到 <code>onMultiWindowModeChanged</code>
+和尺寸变更，<strong>这一场景掉帧的主因是应用每帧
+relayout</strong>——系统侧动画很便宜，贵的在应用侧的
+measure/layout。</li>
+<li>桌面窗口（A15+ <code>shell/desktop/</code>）的拖动/边缘 resize
+同构：手势驱动 + 单 window 的几何事务。</li>
+</ul>
+<h2 data-number="8.5" id="旋转与折叠"><span
+class="header-section-number">8.5</span> 旋转与折叠</h2>
+<ul>
+<li><strong>fixed rotation（A13
+起主链路）</strong>：旋转不再「先转再重排」闪一下。core
+先冻结显示，<strong>让所有窗口在旧朝向下先按新尺寸重排</strong>（配合同步集），然后一个事务把所有
+surface
+一起预变换到新朝向。用户最后看到的直接就是新朝向、内容已适配。核心逻辑在
+<code>wm/DisplayContent</code> / <code>wm/DisplayRotation</code>
+一族。</li>
+<li><strong>折叠/展开、内外屏切换</strong>：容器跨 Display/DisplayArea
+移动，走 REMAP 转场，shell 的显示形态 handler
+负责搬家动画（展开时常见应用列表从半屏展开到全屏的包裹动画）。</li>
+<li>与前后台叠加的场景（比如展开瞬间前台恰好是 video/PIP）由 handler
+按类型组合处理——这是 REMAP + PIP 两类 change 共存在一个 Transition
+里的例子。</li>
+</ul>
+<h2 data-number="8.6" id="预测性返回predictive-back"><span
+class="header-section-number">8.6</span> 预测性返回（Predictive
+Back）</h2>
+<ul>
+<li>应用侧：<code>OnBackInvokedDispatcher</code>（A13+）取代 KeyEvent
+BACK；<code>OnBackInvokedCallback#onBackProgressed</code>
+按手势进度收到回调——<strong>应用可以在手势完成前渲染退出预览</strong>（<code>android:enableOnBackInvokedCallback</code>）。</li>
+<li>系统侧：core 的 <code>wm/PredictiveBackController</code>
+拦截手势进度；手势未松手期间，后台目标已可见/当前层缩小退让（跨 activity
+的系统动画由 shell 执行，视觉上是「当前 activity
+缩小露出底下那个」）。</li>
+<li>松手：commit → 正常 CLOSE
+转场（此时预览已经就位，几乎无动画距离）；cancel → 回弹动画回原状。</li>
+<li>本质是<strong>把「返回动画」的时间轴从「松手后」提前到「拖动中」</strong>——动画值产生者是手势进度，运行者是
+shell，应用只是被告知进度并可选择自绘。</li>
+<li>rollout 注意：A16 起对 gesture nav 默认开启，target SDK
+门槛逐版本演进（具体门槛见未验证项）。</li>
+</ul>
+<h2 data-number="8.7"
+id="输入法-inset-动画窗口动画与应用内动画的接缝"><span
+class="header-section-number">8.7</span> 输入法 inset
+动画：窗口动画与应用内动画的接缝</h2>
+<p>IME 弹出是「窗口动画 + 应用内容动画」必须同拍的教科书案例：</p>
+<ol type="1">
+<li>WMS 决定显示 IME，给 IME 窗口建
+leash（<code>wm/ImeInsetsSourceProvider</code>），并把<strong>动画执行权移交给应用</strong>——应用侧
+<code>view/InsetsController</code> 拿到 leash；</li>
+<li>应用在专用线程（<code>view/InsetsAnimationThread</code>）上逐帧改
+IME surface 的
+alpha/y——<strong>应用进程在动别人（IME）的窗口</strong>；</li>
+<li>同一帧里，应用按 <code>WindowInsetsAnimationCompat</code>
+的进度推进自己布局的 inset
+动画（编辑框随键盘上浮），保证<strong>内容位移和键盘位移同拍、不撕裂</strong>；</li>
+<li>结束后交还 leash。</li>
+</ol>
+<p>应用不参与时（不声明 inset 动画控制），退回 WMS 本地动画 +
+内容瞬移——「键盘弹上来内容跳一下」这个老观感就是从这来的。同类接缝还有导航条/状态栏
+inset。</p>
+<h2 data-number="8.8" id="后台进程的动画行为"><span
+class="header-section-number">8.8</span> 后台进程的动画行为</h2>
+<ul>
+<li>Choreographer 的 vsync
+分发以<strong>窗口可见性</strong>为准：surface 被完全遮挡后 SF
+不再合成，应用仍可能收到回调（见渲染文档），动画空转;</li>
+<li><code>onStop</code> 后 ViewRootImpl 停止 traversal，但 animator
+状态机活着，回到前台续跑——所以「后台动画回来跳帧」多半是回来第一帧冷路径（GC/缓存失效），而非动画被冻结；</li>
+<li>PIP/多窗口里「后台
+task」实际是<strong>可见的</strong>：vsync、动画、合成都全速运行，只是
+bounds 小——这是「前后台混合」里最贵的常态（视频 PIP 即如此）。</li>
+</ul>
+<h1 data-number="9" id="同步机制专题转场为什么不闪一帧"><span
+class="header-section-number">9</span>
+同步机制专题：转场为什么不闪一帧</h1>
+<p>窗口动画的问题从来不是「动」，而是<strong>起点和终点的原子性</strong>：</p>
+<ul>
+<li>起点不原子：新窗口第一帧没 latch 就开始播进入动画 →
+闪黑/白一帧；</li>
+<li>终点不原子：动画收尾事务与应用最新一帧竞速 → 结束瞬间跳变。</li>
+</ul>
+<p>解法是<strong>同步集（sync set）</strong>，两处使用：</p>
+<div class="diagram"
+data-caption="同步集：起点冻结与终点合并，两端各一次">
+<pre class="mermaid">flowchart TB
+  subgraph START["转场开始（起点同步）"]
+    A1["core: BLASTSyncEngine.startSyncSet"]
+    A2["参与者：每个窗口的下一帧 buffer&lt;br/&gt;（ViewRootImpl 侧 SurfaceSyncGroup）"]
+    A3["全部就绪 → 一个事务原子应用&lt;br/&gt;→ leash + 起点几何一起生效"]
+    A1 --&gt; A2 --&gt; A3
+  end
+  subgraph END["转场结束（终点同步）"]
+    B1["shell handler 播完，提交 finishTx"]
+    B2["core 合并：拆 leash + reparent&lt;br/&gt;+ 最终几何"]
+    B3["单事务发 SF，与应用最后一帧&lt;br/&gt;同 latch 周期生效"]
+    B1 --&gt; B2 --&gt; B3
+  end</pre>
+</div>
+<ul>
+<li><code>wm/BLASTSyncEngine</code>：core
+侧的同步编排器，<code>ViewRootImpl</code> 用
+<code>android.view.SurfaceSyncGroup</code>
+把「我的下一帧」注册进去；集合满足后回调，<strong>起点所有像素在同一合成周期生效</strong>。转场、resize、starting
+window 撤除都靠它。</li>
+<li>Splash
+交接（前文副本机制）是同一思想的应用级版本：两个内容一致的画面在同一周期换手。</li>
+<li>帧级对齐：动画值帧与内容帧可能差 ±1–2 个 vsync（shell 发的事务走
+vsync-sf
+latch，应用帧走完整管线）——视觉表现为「窗口动起来了、内容还停在旧位置」，这是<strong>结构性的</strong>，同步集消除的是起点/终点跳变，不是逐帧内容滞后。彻底消除需要
+<code>Transaction.setFrameTimeline</code>（把动画事务对齐到指定 deadline
+的 latch）之类的帧时间线手段。</li>
+<li>代价：同步 = 等最慢参与者。慢应用会拖住整个转场起点，所以 core 对
+sync
+也有超时强放行——<strong>卡转场的问题经常被这个超时掩盖</strong>：看到的是「动画照跑了」，其实是系统放弃了原子性。</li>
+</ul>
+<h1 data-number="10" id="排查与工具"><span
+class="header-section-number">10</span> 排查与工具</h1>
+<h2 data-number="10.1" id="工具表"><span
+class="header-section-number">10.1</span> 工具表</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>工具</th>
+<th>看什么</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Perfetto frame timeline</td>
+<td>帧的预期/实际 deadline、掉帧归类（app / SF / HWC）</td>
+<td>动画掉帧首选</td>
+</tr>
+<tr>
+<td>Perfetto <code>surfaceflinger.transactions</code> /
+<code>layers</code> track</td>
+<td>谁在哪个时刻发了什么事务、layer 几何逐帧变化</td>
+<td>窗口动画归因首选</td>
+</tr>
+<tr>
+<td>WinScope（WM trace + SF 事务轨迹回放）</td>
+<td>转场全过程的层级/事务动画</td>
+<td><code>adb shell cmd window tracing start</code>（SF
+侧见未验证项）</td>
+</tr>
+<tr>
+<td><code>dumpsys window transitions</code></td>
+<td>最近转场记录、类型、参与者、handler</td>
+<td>A12+</td>
+</tr>
+<tr>
+<td><code>dumpsys window animator</code></td>
+<td>当前进行中的窗口动画状态</td>
+<td>老链路</td>
+</tr>
+<tr>
+<td><code>dumpsys gfxinfo &lt;pkg&gt; framestats</code></td>
+<td>应用内动画帧耗时</td>
+<td>粗粒度</td>
+</tr>
+<tr>
+<td><code>am start -W</code></td>
+<td>启动编排时间（非流畅度）</td>
+<td></td>
+</tr>
+<tr>
+<td><code>dumpsys activity recents-animation</code>?</td>
+<td>recents 会话状态</td>
+<td>名称未验证</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="10.2" id="排查决策树"><span
+class="header-section-number">10.2</span> 排查决策树</h2>
+<div class="diagram" data-caption="动画掉帧/跳变的归因路径">
+<pre class="mermaid">flowchart TB
+  Q{"症状定性"}
+  Q --&gt;|"应用内动画不平滑"| A1{"动画改的是什么？"}
+  A1 --&gt;|"layout 属性 / ChangeBounds"| A2["每帧 relayout 成本&lt;br/&gt;Perfetto 看 traversal 切片"]
+  A1 --&gt;|"translation / alpha"| A3["UI 线程每帧回调超时&lt;br/&gt;或后台进程被限频"]
+  A1 --&gt;|"Compose"| A4["检查是否每帧 recomposition&lt;br/&gt;下沉到 graphicsLayer"]
+  Q --&gt;|"窗口 / 转场不平滑"| B1{"值产生在哪个进程？"}
+  B1 --&gt;|"跟手动画（recents / PIP / divider）"| B2["查 SystemUI / Launcher&lt;br/&gt;动画线程 + 输入线程"]
+  B1 --&gt;|"非跟手（默认 handler）"| B3["WinScope 看事务间隔&lt;br/&gt;是否有 sync 等待/超时"]
+  Q --&gt;|"起点或终点闪一下"| C1["同步集问题：&lt;br/&gt;被超时放行 / 应用首帧晚&lt;br/&gt;frame timeline 定位慢参与者"]
+  Q --&gt;|"动画整体慢动作感"| D1["刷新率切换中&lt;br/&gt;查 frame timeline 帧长突变"]</pre>
+</div>
+<h1 data-number="11" id="关键类速查表"><span
+class="header-section-number">11</span> 关键类速查表</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>类/包</th>
+<th>位置</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Choreographer</code> / <code>AnimationHandler</code></td>
+<td><code>view/</code> / <code>anim/</code></td>
+<td>应用动画的时钟与回调入口</td>
+</tr>
+<tr>
+<td><code>ValueAnimator</code> / <code>ObjectAnimator</code> /
+<code>TimeInterpolator</code></td>
+<td><code>anim/</code></td>
+<td>值的产生与插值</td>
+</tr>
+<tr>
+<td><code>RenderNode</code> 属性动画路径</td>
+<td><code>view/</code> + <code>hwui/</code></td>
+<td>translation/alpha 类属性的廉价动画</td>
+</tr>
+<tr>
+<td><code>android.transition</code> +
+<code>ActivityTransitionCoordinator</code></td>
+<td><code>app/</code>/<code>transition</code></td>
+<td>内容过渡与共享元素</td>
+</tr>
+<tr>
+<td><code>InsetsController</code> /
+<code>InsetsAnimationThread</code></td>
+<td><code>view/</code></td>
+<td>应用代跑 IME 窗口动画</td>
+</tr>
+<tr>
+<td><code>SurfaceSyncGroup</code></td>
+<td><code>view/</code></td>
+<td>应用侧「我的下一帧」注册同步集</td>
+</tr>
+<tr>
+<td><code>WindowAnimator</code> / <code>SurfaceAnimator</code> /
+<code>LocalAnimationAdapter</code></td>
+<td><code>wm/</code></td>
+<td>老窗口动画执行链（仍在用）</td>
+</tr>
+<tr>
+<td><code>AppTransition</code> /
+<code>AppTransitionController</code></td>
+<td><code>wm/</code></td>
+<td>老切换编排</td>
+</tr>
+<tr>
+<td><code>TransitionController</code> / <code>Transition</code> /
+<code>BLASTSyncEngine</code></td>
+<td><code>wm/</code></td>
+<td>转场编排 + 起点原子性</td>
+</tr>
+<tr>
+<td><code>StartingSurfaceController</code></td>
+<td><code>wm/</code></td>
+<td>starting window 调度</td>
+</tr>
+<tr>
+<td><code>TaskSnapshotController</code></td>
+<td><code>wm/</code></td>
+<td>后台快照（温启动/最近任务素材）</td>
+</tr>
+<tr>
+<td><code>RecentsAnimationController</code></td>
+<td><code>wm/</code></td>
+<td>手势前台后台专用通道</td>
+</tr>
+<tr>
+<td><code>PredictiveBackController</code></td>
+<td><code>wm/</code></td>
+<td>预测返回的进度分发</td>
+</tr>
+<tr>
+<td><code>ITransitionPlayer</code> / <code>Transitions</code> / 各
+handler</td>
+<td><code>shell/transitions/</code></td>
+<td>转场播放器与具体动画</td>
+</tr>
+<tr>
+<td><code>startingsurface/</code>（splash、快照窗口）</td>
+<td><code>shell/</code></td>
+<td>SystemUI 代画的启动画面</td>
+</tr>
+<tr>
+<td><code>pip/</code>（organizer、animation controller）</td>
+<td><code>shell/</code></td>
+<td>PIP 全链路</td>
+</tr>
+<tr>
+<td><code>splitscreen/</code> / <code>desktop/</code></td>
+<td><code>shell/</code></td>
+<td>分屏与桌面窗口 handler</td>
+</tr>
+<tr>
+<td><code>android.window.TransitionInfo</code> /
+<code>RemoteTransition</code></td>
+<td><code>window/</code></td>
+<td>转场跨进程数据与外包协议</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="12" id="第一性原理拆解android-动画机制"><span
+class="header-section-number">12</span> 🧱 第一性原理拆解：Android
+动画机制</h1>
+<p>前面各节是「系统已经长成什么样」的整理；这一节倒过来，把机制拆回基本事实，看它<strong>为什么只能是这个样子</strong>。</p>
+<h2 data-number="12.1" id="一句话定义"><span
+class="header-section-number">12.1</span> 一句话定义</h2>
+<blockquote>
+<p>动画 =
+在离散的显示节拍上，把某个视觉属性从上一个值推进到下一个值。Android
+动画机制的全部复杂度，不是来自「怎么动」，而是来自三个分工问题：<strong>谁算值、值作用在什么载体上、多个进程怎么对齐节拍</strong>。</p>
+</blockquote>
+<h2 data-number="12.2" id="它解决什么问题"><span
+class="header-section-number">12.2</span> 它解决什么问题？</h2>
+<p>在动画机制存在之前（假设的裸系统：有进程、有
+surface、有合成器），你也能做动画——每帧自己睡 16ms
+重画全屏——但代价是：</p>
+<ul>
+<li>值产生和绘制挤在同一个进程的同一帧预算里，动一下 100KB
+的自绘内容就要整帧重画；</li>
+<li>窗口移动要通知归属进程，而那个进程可能正在启动、被冻结、或者干脆没活过；</li>
+<li>两个进程各按各的时钟出帧，切画面瞬间一个先到一步，屏幕上闪一帧错位。</li>
+</ul>
+<p>也就是说：<strong>节拍是全局的，像素和权力是分散的</strong>——动画机制本质是在这个矛盾上打的补丁集合。</p>
+<h2 data-number="12.3" id="基本事实"><span
+class="header-section-number">12.3</span> 基本事实</h2>
+<ol type="1">
+<li><strong>屏幕按固定节拍取像，人眼把 ≥24
+张/秒的离散图感知为连续运动</strong>：动画不需要「中间过程真实存在」，只需要每个节拍有一张正确的图。</li>
+<li><strong>屏幕像素只有三个来源</strong>：应用画的内容（buffer）、系统对
+surface 施加的几何（transform / alpha / 位置）、SF
+对多层的合成结果。</li>
+<li><strong>几何变换不需要重新生成像素</strong>：GPU
+采样同一张纹理即可平移、缩放、旋转它——「动一张画」和「重画一张画」成本差一个数量级。</li>
+<li><strong>窗口归属进程不决定窗口出现在屏幕哪里</strong>：位置、层级、可见性是
+system_server 树上的决定，像素合成在 SF——应用只投稿件，不排版面。</li>
+<li><strong>进程会慢、会死、会还没出生，但屏幕节拍不能停</strong>：任何依赖「某个特定进程及时响应」的动画方案都是不可靠的。</li>
+</ol>
+<h2 data-number="12.4" id="从零重建"><span
+class="header-section-number">12.4</span> 从零重建</h2>
+<p>从事实 1+2 出发：动画要做的只是「每个节拍给 SF
+一张正确的图」。那最便宜的做法是什么？事实 3
+说，<strong>能不重画就不重画</strong>——于是有了第一条分水岭：动几何（便宜，动
+surface 属性）vs
+动内容（贵，重新出帧）。应用内动画选边：<code>translation/alpha</code>
+走 RenderNode 属性（事实 3），<code>ChangeBounds</code> 走
+relayout（违背事实
+3，所以贵）。这一步有别的选择吗？有——所有动画都重画，那就是软件渲染时代，被
+GPU 时代淘汰。</p>
+<p>接着事实
+4：既然位置从来不是应用决定的，那<strong>移动一个窗口根本不需要通知它的归属进程</strong>——system_server
+或任何拿到 surface
+控制权的人直接发几何事务就行。推论：窗口动画的执行者可以是任何「拿得到
+leash 的进程」。这是整个转场体系权力的物理基础。为什么 A12 前全在
+system_server？因为当时没人想清楚 leash 该外借给谁；为什么 A12 后 Shell
+/ Launcher
+能接管？不是能力变化，是<strong>协议</strong>变化（TransitionInfo +
+leash 移交）。</p>
+<p>事实 5 逼出 starting window：启动动画的时间窗口恰好横跨「进程还没出生
+→
+第一帧已好」，这段真空期必须有人<strong>代画</strong>——只能是不依赖目标进程的第三方（SystemUI）。而交接那一刻（真身顶替替身）要无缝，就得让两张图内容一致地同周期换手——splash
+副本机制是事实
+1（离散取像）的直接推论：只要两张图在换手的那个节拍像素一致，用户就感知不到换手。</p>
+<p>最后多进程节拍对齐：事实 1
+说取像是离散的，转场起点的「多个窗口各自新状态」要么同拍生效、要么被逐个取像——后者就是闪帧。所以需要同步集（BLASTSyncEngine
+/
+SurfaceSyncGroup）：<strong>把「就绪」从单点概念变成集合概念</strong>。备选方案是全局帧锁（所有进程硬对齐），代价是所有动画被最慢进程拖死；A12
+选的是按次组装的临时集合 + 超时强放行——放弃完美原子性换可用性。</p>
+<p>推导链收口：<strong>三层模型（值/载体/节拍）不是设计出来的分类，是五个基本事实各自逼出的结果</strong>。</p>
+<h1 data-number="13" id="费曼讲解android-动画机制"><span
+class="header-section-number">13</span> 🎓 费曼讲解：Android
+动画机制</h1>
+<h2 data-number="13.1" id="生活类比"><span
+class="header-section-number">13.1</span> 生活类比</h2>
+<blockquote>
+<p>想象一场<strong>电视直播的木偶剧</strong>：电视台每 1/60
+秒对着舞台拍一张照片播出去（vsync
+节拍）；摄像师把台上所有东西拍进同一张照片（SurfaceFlinger
+合成）；每个木偶背后有一个画家，赶在每次快门前给木偶换好新姿势（应用进程出帧）；舞台工作人员负责搬桌子、拉幕布、调灯光（system_server
+/ Shell 的几何事务）。</p>
+<p>观众看到木偶「动起来」，其实是画家每张换一点姿势——而木偶<strong>从舞台左边飘到右边</strong>，是工作人员整张桌子在搬：画家对此毫不知情，他还在专心画下一个姿势。</p>
+</blockquote>
+<div class="callout warn">
+<p><strong>类比失效的地方</strong>：直播里观众不能真的伸手拖桌子（真实系统里
+recents / PIP
+手势恰恰是「观众拖桌子」，而且是电视外的人——Launcher——在替观众搬）；快门之间没有「取像排队、赶不上下一班」的概念（真实系统里有
+latch / deadline）；木偶剧没有「画家还没到岗」的第三方代画（starting
+window）。</p>
+</div>
+<h2 data-number="13.2" id="通俗解释"><span
+class="header-section-number">13.2</span> 通俗解释</h2>
+<p>为什么「平移一个按钮」很便宜？把按钮想成画在一张透明胶片上的小人——移动胶片不用重画小人，只是把胶片贴到桌面的另一个位置。<code>translationX</code>
+动的是胶片位置，<code>margin</code>
+动的是重新排版桌面（周围所有东西都得跟着挪）——这就是「动画改什么」比「动画多长」更影响流畅度的原因。</p>
+<p>为什么你切到别的应用，那个应用被「搬走」时它自己毫不知情？因为它只负责往摄像机投稿件，从来不管自己在画面里的位置。搬桌子的人在电视台后台（system_server）或者特邀搬运工（Shell
+/
+Launcher）。所以转场掉帧时去查应用进程，多半查错了门——去查搬运工（SystemUI
+/ Launcher）的调度。</p>
+<p>为什么点开一个应用，先是「假画面」？因为画家（应用进程）还在路上——化妆间都没进（进程刚
+fork）。剧组不能让镜头空着，就先举一张和第一幕一模一样的大照片（splash）顶在台上。等画家画完第一幕，把照片换成真身，<strong>在换的那一拍两张内容一模一样</strong>，观众察觉不到——这也是为什么你偶尔会看到「闪一下」：多半是照片和第一幕没对上，或者换手没卡在同一拍（同步被超时放行了）。</p>
+<p>为什么转场开始和结束的瞬间最容易闪？想象快门是连续的，任何「一半部门改好了、另一半还没」的时刻都会被拍下来。同步机制就是导演喊「各就位」——所有人报「好了」才开机。但有个丑话说在前：<strong>如果有个画家特别慢，导演等不及就先开机</strong>（超时强放行）——你看到的某些「偶尔闪」，正是导演放弃了等待。</p>
+<h2 data-number="13.3" id="难点标记"><span
+class="header-section-number">13.3</span> 🔴 难点标记</h2>
+<ol type="1">
+<li><strong>「窗口在动，应用却不知道」</strong>——难接受是因为直觉认为窗口属于应用。破法：把「窗口」拆成两半——像素（应用投稿件）和位置（后台排版面），直觉里那个「窗口」其实是后一半，它从来就不归应用管。</li>
+<li><strong>「同步了还是有 1–2
+帧滞后」</strong>——同步解决的是<strong>起点/终点不跳变</strong>，不是<strong>逐帧内容跟随</strong>。窗口几何在
+vsync-sf 直接
+latch，内容要跑完整条应用管线，两条路长度天生不等——所以「窗口动起来了、内容还停在原地半拍」是结构性的，不是
+bug（见「同步机制专题」）。</li>
+</ol>
+<h1 data-number="14" id="苏格拉底提问android-动画机制"><span
+class="header-section-number">14</span> 🤔 苏格拉底提问：Android
+动画机制</h1>
+<p>下面的问题不要求背答案，先自己推一遍，再看参考思路。</p>
+<h2 data-number="14.1" id="基础检验"><span
+class="header-section-number">14.1</span> 基础检验</h2>
+<p><strong>Q1
+[概念澄清/L1]</strong>：「应用内动画」和「窗口动画」的分界到底是什么——动画代码写在哪、被改的属性属于谁、还是值产生进程是谁？用三个例子测试你的定义。</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>可靠的是后两个的组合：<strong>看值作用的载体属于谁的管辖，以及值在哪个进程产生</strong>。测试：IME
+弹出时，动画代码在应用里跑（<code>InsetsController</code>）、动的却是
+IME 的窗口
+surface——按「代码写在哪」分类它是应用动画，按载体它是窗口动画；这正是为什么它被本文放进「混合场景」。共享元素转场代码在两个应用进程里，动的也是各自
+View，但窗口的「按住不拆」归
+WMS——两层叠加。所以单一维度都会漏：<strong>载体定成本，进程定归属，两者一起定排查入口</strong>。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：一个常见预设是「动画卡 = 应用 UI
+线程超时」。这个前提在哪些场景系统性不成立？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>值产生不在应用进程的所有场景：转场（Shell / Launcher 出值）、recents
+手势（Launcher 出值）、PIP 进入（Shell spring）、分屏拖线（Shell
+divider）。此时应用 UI 线程即使完全空闲，动画照样掉帧——掉帧点在 SystemUI
+/ Launcher 的动画线程或输入线程。反过来，应用出值的场景（item
+animator、Compose 动画）里这个前提才成立。推论：<strong>排查第一步不是抓
+trace，是先给动画定类</strong>（对应「排查决策树」第一个分叉）。</p>
+</details>
+<h2 data-number="14.2" id="进阶追问"><span
+class="header-section-number">14.2</span> 进阶追问</h2>
+<p><strong>Q3
+[因果追问/L3]</strong>：如果系统里彻底去掉同步集（BLASTSyncEngine /
+SurfaceSyncGroup），用户具体会在什么时刻、看到什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>两类时刻：<strong>转场起点</strong>——新窗口第一帧未 latch
+而进入动画已开始，快门拍到「空 window
+或旧几何」，表现是转场第一拍闪黑/白/壁纸；<strong>splash
+换手</strong>——真身首帧和替身撤除不在同一 latch
+周期，表现是启动末尾闪一下。<strong>逐帧内容滞后不会变</strong>——那本来就不是同步集管的（两条管线长度差）。另外会失去的是「resize
+时的原子重排」（窗口新尺寸和内容新布局分两拍生效，一拍错位画面）。注意一个反向推论：今天你仍偶尔看到这些闪帧，说明<strong>超时强放行已经生效</strong>——同步集在但被放弃了等待。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：上滑手势为什么没有并入
+Transitions？如果强行把 recents 手势做成一个普通
+Transition，会在哪几个环节崩坏？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>三个环节：<strong>可逆性</strong>——手势随时可能 cancel
+回应用，Transition
+的模型是「开始即奔向终点」，回弹需要重新起一个反向转场，期间两套 leash
+接管会有缝；<strong>值产生</strong>——Transition 的动画在
+onTransitionReady 之后才开始，而跟手动画的值来自手指，必须在 ready
+之前就已在驱动（预建全屏 leash + snapshot 的
+<code>RecentsAnimationTargets</code>
+就是为此）；<strong>改判终点</strong>——一个手势可能终局 home / 回应用 /
+PIP / 相邻 task 四选一，且松手前不决定，Transition
+的类型在收集期就定死。反过来这解释了为什么 PIP 转接能丝滑：<strong>leash
+换手不换帧</strong>，<code>RecentsAnimationController</code>
+直接把在动的 leash 交给 shell pip handler，不需要二次起播。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：预测返回、recents 手势、IME inset
+动画都是「动画值来自手势进度」。对比三者的值产生者和值执行者，谁能把动画<strong>交到应用手里</strong>？这个能力的前提是什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>值产生</th>
+<th>值执行</th>
+<th>应用能接手吗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>recents 手势</td>
+<td>手指 → Launcher</td>
+<td>Launcher 动 leash</td>
+<td>不能，应用只是被动最小化</td>
+</tr>
+<tr>
+<td>预测返回</td>
+<td>手势进度 → system 分发</td>
+<td>Shell 系统动画 + 应用可自绘预览</td>
+<td><strong>部分</strong>：进度回调给应用（<code>OnBackInvokedCallback</code>），应用可选择渲染预览</td>
+</tr>
+<tr>
+<td>IME inset</td>
+<td>焦点事件</td>
+<td><strong>应用</strong>（<code>InsetsController</code> 拿 leash
+代跑）</td>
+<td><strong>完全</strong>：应用既动 IME 的窗口又动自己的布局</td>
+</tr>
+</tbody>
+</table>
+<p>前提是<strong>系统的进度可见 + surface 控制权可移交</strong>：IME
+场景两者都给（leash 外借 + inset
+进度回调），所以才有「内容与键盘同拍」的可能性；recents
+两者都不给，应用全程无感。预测返回是折中态——只给进度不给
+leash。判断一个混合场景的应用可参与度，就看这两样给了什么。</p>
+</details>
+<h2 data-number="14.3" id="思想实验"><span
+class="header-section-number">14.3</span> 思想实验 🧪</h2>
+<p>假设把 vsync-app 和 vsync-sf
+的相位<strong>完全锁死为同一时刻</strong>（应用出帧与 SF
+取像同拍），转场会更顺还是更卡？先自己推三步再往下看。</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>更卡。锁死后应用必须在「快门前」完成 measure→draw→queue buffer
+的全链路，而这链路（UI 线程 + RenderThread +
+跨进程事务）本来就吃不完一个完整周期——现状的错开相位正是给这条链路留出的流水线槽。锁死等于把流水线退化为逐帧串行：每个节拍要么丢帧要么被迫降频。错开的代价是<strong>结构性滞后
+1–2 帧</strong>（难点标记
+2），收益是吞吐。这也是为什么「彻底消除窗口动画与内容的半拍错位」在物理上没有免费方案——<code>setFrameTimeline</code>
+类手段是把滞后<strong>变成可声明的</strong>（选哪个
+deadline），而不是消灭它。</p>
+</details>
+<h2 data-number="14.4" id="终极问题"><span
+class="header-section-number">14.4</span> 终极问题 🏆</h2>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说：「Transitions 把动画从
+system_server 挪到 Shell 是过度设计——动画最终都是发几何事务给
+SF，那不如全部下沉到 SurfaceFlinger 里做：core 报状态变化，SF
+自己插值播放，一个进程搞定，还天然同拍。」你怎么反驳，或部分认同？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>先承认它对的部分：SF 下沉确实天然解决「值与合成同拍」（难点标记 2
+消失），且少一次跨进程。但三个结构性反驳：</p>
+<ol type="1">
+<li><strong>SF 不认识语义</strong>。转场是语义事件（哪个 task 对应哪个
+launcher 图标、PIP 该 morph 到哪个矩形、back 的目标是谁）——SF 只见
+layer。值计算需要语义坐标（图标位、布局感知），下沉就得把语义搬进
+SF，破坏「SF 不认识窗口」的分层（渲染文档的分工表正是刻意的边界）。</li>
+<li><strong>下沉没有终点</strong>。recents 手势跟手需要 launcher
+的速度物理与预测，back 预览需要应用自绘，splash 需要主题语义——都下沉等于
+SF 变成第二个
+shell，而它同时还是合成器：<strong>实时性与非实时任务抢同一个进程</strong>，掉帧的反而是合成。</li>
+<li><strong>A12
+的挪动方向本来就不是「换进程」，是「立协议」</strong>：leash +
+TransitionInfo 把「谁动窗口」从权力问题变成接口问题，Shell / Launcher /
+应用都能按需接手。SF 方案是把这个开放协议重新焊死在一个进程里。</li>
+</ol>
+<p>收口：同拍问题的正解是帧时间线（把 deadline 声明给
+SF），而不是把大脑搬进合成器。</p>
+</details>
+<h1 data-number="15" id="未验证项"><span
+class="header-section-number">15</span> 未验证项</h1>
+<p>以下内容为机制层面的把握 + 名称/参数级的不确定，引用前需查证：</p>
+<ul>
+<li>shell 侧具体 handler
+类名（<code>DefaultTransitionHandler</code>、<code>LegacyTransitionHandler</code>、<code>MixedTransitionHandler</code>、显示形态变化的
+<code>DisplayChangeTransitionHandler</code>）与注册优先级机制；</li>
+<li>预测返回在 shell/SystemUI 侧的具体执行类与各版本默认开启门槛（target
+SDK 线）；</li>
+<li>fixed rotation 的具体类名（<code>SeamlessRotator</code>
+所在包）与预变换事务细节；</li>
+<li>recents 手势的输入检测归属（SystemUI navbar gestural 包 vs shell
+gesture 包，A13 后有迁移）；</li>
+<li><code>dumpsys activity recents-animation</code>、SF 事务 trace
+的准确开关命令（WinScope 面板一键开关最稳）；</li>
+<li>动画期间 power boost 的公开接口（A15+
+方向正确，接口名未查证）；</li>
+<li><code>RemoteTransition</code> 公开 API 的引入版本（平台内部用远早于
+public API）；</li>
+<li><code>SurfaceSyncGroup</code> 的公开 SDK 版本；</li>
+<li>hwui 是否仍存在 RenderThread
+直接驱动的动画上下文（<code>hwui/animation/</code>，历史上服务
+RenderNodeAnimator）。</li>
+</ul>
+<h1 data-number="16" id="变更记录"><span
+class="header-section-number">16</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-06</td>
+<td>v0.1</td>
+<td>初稿：三层模型、时钟基座、应用内动画、启动与 splash
+交接、Transitions、前后台混合场景、同步专题、排查路径</td>
+</tr>
+<tr>
+<td>2026-11-06</td>
+<td>v0.2</td>
+<td>补学习视角：第一性原理拆解（五个基本事实重建三层模型）、费曼讲解（木偶剧类比与难点标记）、苏格拉底提问（L1–L6
++ 思想实验）</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v0.3</td>
+<td>可读性修订：拆写正文流程与结论段的长句、补全主语，事实与结构不变</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

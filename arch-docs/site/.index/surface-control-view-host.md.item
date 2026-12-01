@@ -1,0 +1,1 @@
+1	架构文档	surface-control-view-host.md	2026-11-27	- [**SurfaceControlViewHost 实现原理与焦点 / BACK 问题**](surface-control-view-host.html) [评审中]{.badge data-s="评审中"} · v2.1 · 2026-11-27 [基于 AOSP Android 17 源码讲清 SurfaceControlViewHost：跨进程嵌入 View 的渲染、输入、焦点与 BACK 各自怎么走，并回答三个典型问题------首次进不去焦点 / 点一下就好 / 怎么响应 BACK。]{.doc-summary}

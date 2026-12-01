@@ -1,0 +1,1 @@
+1	架构文档	android-shell-transition-merge.md	2026-11-27	- [**Shell Transition 多进程请求组合、动画合并与 ready group**](android-shell-transition-merge.html) [评审中]{.badge data-s="评审中"} · v1.2 · 2026-11-27 [用应用 A 点返回、后排按键把 display 3 置顶这两件事同时发生的例子，把四件容易混的事拆开讲：WM 怎么把多个请求合并进同一场 transition、ready 为什么能被撤销、同步完成到底在等什么、Shell 又怎么合并动画；并解释这轮页面切换为什么等了约 5 秒。]{.doc-summary}

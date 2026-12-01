@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>13 - Android 窗口与图层
+reparent：嵌入、动画、覆盖层与任务迁移</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">13 - Android 窗口与图层
+reparent：嵌入、动画、覆盖层与任务迁移</h1>
+      <p class="summary">reparent
+就是把已有对象从一个父节点换到另一个父节点；Android 里要先分清换的是
+View 树、WMS 逻辑容器树还是 SurfaceFlinger 图层树。本文对照
+SCVH、TaskView、动画、IME、拖拽、镜像、分屏、跨屏、PiP 与 Activity
+Embedding，讲清换父前后的关系、效果、输入、同步和资源边界。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.1</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责层级换接与归位阶段：区分 WMS 逻辑 reparent 和图层
+reparent，理解动画 leash、临时 root 与恢复。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16。TaskView
+小节分别解释标准实现的现代 Shell-Transitions 与非 Transitions 分支，车机
+ROM 差异单列，不混写调用链。普通 app 示例对照正式 SDK 36 public
+API；源码中的 public、隐藏／Test API 与已进入 SDK
+的接口不是同一概念。示例未在实机编译运行，视觉与输入问题仍应按具体产品验证。</p>
+<p><strong>路径缩写</strong>：<code>view/</code> =
+<code>frameworks/base/core/java/android/view/</code>；<code>window/</code>
+=
+<code>frameworks/base/core/java/android/window/</code>；<code>wm/</code>
+=
+<code>frameworks/base/services/core/java/com/android/server/wm/</code>；<code>shell/</code>
+=
+<code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/</code>；<code>gui/</code>
+= <code>frameworks/native/libs/gui/</code>；<code>sf/</code> =
+<code>frameworks/native/services/surfaceflinger/</code>。定位使用 Java
+<code>类.方法</code> 与 C++ <code>类::方法</code>，不依赖行号。</p>
+</div>
+<h1 data-number="1" id="第一性原理拆解reparent"><span
+class="header-section-number">1</span> 🧱 第一性原理拆解：reparent</h1>
+<h2 data-number="1.1" id="一句话定义"><span
+class="header-section-number">1.1</span> 一句话定义</h2>
+<blockquote>
+<p>reparent 是把已有对象从一个父节点换到另一个父节点。Android
+中要先分清：换的是 <strong>Java View 的父、Task／Activity
+的逻辑父，还是合成图层的父</strong>。图层换父改变内容如何进入显示树，不自动迁移
+Activity、进程或输入焦点。</p>
+</blockquote>
+<h2 data-number="1.2" id="它解决什么问题"><span
+class="header-section-number">1.2</span> 它解决什么问题？</h2>
+<p>运行中的内容常常需要换一个显示位置或组织方式：跨进程 View 嵌入、完整
+Task 嵌入、整组窗口动画、进入分屏、迁到另一个
+Display、让阴影脱离源窗口裁剪等。</p>
+<p>不重挂接的话，可能只能重建内容、复制图片，或者分别改每个子层。重建会增加布局／绘制与状态恢复成本；静态图片会丢失实时交互；逐层变换又容易出现不同步。重挂现有子树则可以保留已有的内容生产者，同时改变显示或调度组织。</p>
+<p><strong>reparent 操作本身不复制
+buffer，但这不代表整个场景从不新建图层。</strong>动画可能创建
+leash；拖拽会先创建并绘制 shadow；放大镜会先取得
+mirror——它们都是随后才把相应节点挂到目标父层。</p>
+<h2 data-number="1.3" id="基本事实first-principles"><span
+class="header-section-number">1.3</span> 基本事实（First
+Principles）</h2>
+<ol type="1">
+<li><strong>内容与组织分离</strong>：buffer
+的生产链路和图层父边是不同状态；换父本身不要求重建已有
+ViewRoot、Activity 或 buffer producer。</li>
+<li><strong>坐标相对父层</strong>：子层局部位置不变，换父后屏幕位置仍可能变化；父变换、裁剪、隐藏和
+alpha 也影响子树。</li>
+<li><strong>逻辑树和显示树不同</strong>：WMS 管理 Task／Activity／Window
+的归属和配置，SurfaceFlinger 管理显示组织；动画可以只临时改显示树。</li>
+<li><strong>可见、交互、存活不同</strong>：图层挂上不等于宿主输入、焦点、可访问性与资源所有权都已经协调。</li>
+<li><strong>提交、应用、呈现不同</strong>：跨线程／进程的事务需要排队和同步；apply
+返回不是屏幕 present，也不是与 WCT／焦点更新组成分布式原子操作。</li>
+</ol>
+<h2 data-number="1.4" id="从零重建"><span
+class="header-section-number">1.4</span> 从零重建</h2>
+<p>按这些事实推导：</p>
+<ol type="1">
+<li>若想复用已有内容，就给它一个可跨进程传递的控制句柄：SurfaceControl。</li>
+<li>若要整组变换，就在内容前加入
+container／leash，而不是逐个改所有子层。</li>
+<li>若父层和位置必须协调，就用 Transaction 记录 reparent、position、crop
+等状态，再按同步边界提交。</li>
+<li>若要改变任务、Activity 或 Display 归属，则需要 WMS／WCT
+同时更新逻辑层级、配置与焦点；不能拿一笔图层事务代替。</li>
+<li>若要退出或替换，则分别撤下显示子树、释放控制引用、销毁内容生产者；动画结束还要恢复当前应有的父层及几何。</li>
+</ol>
+<div class="callout ok">
+<p><strong>判断一个 reparent
+场景，先回答五问：子节点是什么、旧父是谁、新父是谁、哪些状态没有自动改变、何时恢复或清理。</strong>不能只搜索到一行
+reparent 就把整个机制解释完。</p>
+</div>
+<h1 data-number="2" id="费曼讲解换展柜不等于搬整个部门"><span
+class="header-section-number">2</span> 🎓
+费曼讲解：换展柜，不等于搬整个部门</h1>
+<h2 data-number="2.1" id="生活类比"><span
+class="header-section-number">2.1</span> 生活类比</h2>
+<p>想象一块实时更新的电子展板：</p>
+<ul>
+<li><strong>图层
+reparent</strong>像把展板从一个展柜挂进另一个展柜。展板继续更新，但位置、可见范围和展柜的移动会影响它。</li>
+<li><strong>Task 逻辑
+reparent</strong>像把一个部门调到另一层楼：还要更新归属、地址、权限和工作安排。</li>
+<li><strong>输入关联</strong>像联系电话：展板搬过去，不代表电话自动转接给新接待台。</li>
+<li><strong>动画
+leash</strong>像临时搬运框：先把一组展板装进框，移动框即可；结束后必须正确卸回。</li>
+</ul>
+<div class="callout warn">
+<p><strong>类比局限</strong>：图层不一定有像素，container／leash
+可以只是组织节点；Android 还有异步事务、相对 Z-order
+和输入关联。不是每一次 reparent 都搬一个普通窗口，也不保证创建了新
+layer。</p>
+</div>
+<h2 data-number="2.2" id="通俗解释"><span
+class="header-section-number">2.2</span> 通俗解释</h2>
+<p>SCVH 把独立 ViewRoot 的显示子树交给宿主；TaskView 把整个 Task
+的图层挂入槽位；SurfaceAnimator
+给真实内容插一个动画父层。它们用的都是换父，但换的对象、输入和生命周期并不相同。</p>
+<p>只考虑平移时：旧父在 <code>(100,50)</code>，子局部位置
+<code>(20,10)</code>，屏幕位置就是 <code>(120,60)</code>。换到
+<code>(400,200)</code> 的新父后，如果不改局部位置，屏幕位置就变成
+<code>(420,210)</code>。若要保持屏幕位置不变，新的局部位置应是
+<code>(-280,-140)</code>。</p>
+<p>有缩放／旋转时要使用变换矩阵；有裁剪时，仅补偿位置也不保证内容完整可见。普通几何关系为
+<code>M_screen = M_parent × M_local</code>，不能认为 reparent
+会自动保存原屏幕坐标。</p>
+<h2 data-number="2.3" id="难点标记"><span
+class="header-section-number">2.3</span> 🔴 难点标记</h2>
+<ol type="1">
+<li><strong>同一个窗口涉及多棵树</strong>：挂到宿主
+SurfaceView，不意味着应用的 Java View 或 Activity
+也成为宿主子对象。</li>
+<li><strong>leash 是用途，不保证新建一层</strong>：SurfaceAnimator
+常创建包装层，Task organizer／Transition 的 leash 也可能只是已有
+Task/container 的控制引用。</li>
+<li><strong>能显示不等于能交互</strong>：SF
+会根据图层层级更新几何，但输入通道、宿主
+token、焦点和宿主触摸区域还有独立协议。</li>
+<li><strong>detach 不等于销毁</strong>：reparent(null)、release、宿主
+Surface 销毁、Task remove 和内容 ViewRoot teardown 要分开。</li>
+</ol>
+<h1 data-number="3" id="架构设计三棵树与场景分工"><span
+class="header-section-number">3</span> 🏗️
+架构设计：三棵树与场景分工</h1>
+<h2 data-number="3.1" id="组成与职责"><span
+class="header-section-number">3.1</span> 组成与职责</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+<th>关键符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>View／ViewGroup</td>
+<td>Java 布局与事件树，不是每个 View 都有独立 SurfaceControl</td>
+<td>这里用于区分逻辑，不把图层 reparent 解释成 addView</td>
+</tr>
+<tr>
+<td>SurfaceControl／Transaction</td>
+<td>客户端控制引用和显示状态事务</td>
+<td><code>SurfaceControl.Transaction.reparent</code>、<code>apply</code>、<code>SurfaceControl.release</code></td>
+</tr>
+<tr>
+<td>SCVH</td>
+<td>独立 windowless ViewRoot 及内容导出</td>
+<td><code>SurfaceControlViewHost.setView</code>、<code>getSurfacePackage</code>、<code>release</code></td>
+</tr>
+<tr>
+<td>WindowlessWindowManager</td>
+<td>embedded window 的 Surface 树和输入 session</td>
+<td><code>getParentSurface</code>、<code>addToDisplay</code>、<code>updateInputChannel</code>、<code>remove</code></td>
+</tr>
+<tr>
+<td>SurfaceView</td>
+<td>提供 container／BLAST 父层，接入 package</td>
+<td><code>setChildSurfacePackage</code>、<code>reparentSurfacePackage</code>、<code>clearChildSurfacePackage</code></td>
+</tr>
+<tr>
+<td>TaskView 控制器</td>
+<td>在宿主槽位中组织完整 Task 画面与可见性</td>
+<td><code>TaskViewTaskController.surfaceCreated</code>、<code>prepareOpen</code>、<code>prepareHideAnimation</code></td>
+</tr>
+<tr>
+<td>TaskViewTransitions</td>
+<td>用 start／finish Transaction 和 WCT 协调接入</td>
+<td><code>prepareOpenAnimation</code>、<code>updateBounds</code>、<code>setTaskViewVisible</code></td>
+</tr>
+<tr>
+<td>WMS 容器／WCT</td>
+<td>真正改变 Task／Activity 的逻辑父与配置</td>
+<td><code>WindowOrganizerController.applyHierarchyOp</code>、<code>WindowContainer.reparent</code>、<code>Task.reparent</code></td>
+</tr>
+<tr>
+<td>SurfaceAnimator／Transition</td>
+<td>动画 leash、转场临时 root 和归位</td>
+<td><code>createAnimationLeash</code>、<code>removeLeash</code>；<code>Transition.buildFinishTransaction</code></td>
+</tr>
+<tr>
+<td>SF 前端</td>
+<td>合并请求态、重建父边、生成合成及输入相关快照</td>
+<td><code>LayerLifecycleManager.applyTransactions</code>、<code>LayerHierarchyBuilder.update</code>、<code>LayerSnapshotBuilder.update</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="3.2" id="scvh-与-taskview-的实际父层对照"><span
+class="header-section-number">3.2</span> SCVH 与 TaskView
+的实际父层对照</h2>
+<p>以下省略部分辅助层，表示两种宿主槽位方案：</p>
+<div class="diagram"
+data-caption="SCVH 挂到 BLAST 层；TaskView 挂到外层 container，不是同一条父边">
+<pre class="mermaid">flowchart TB
+    H["宿主窗口的显示子树"]
+    subgraph SCVH["SCVH 方案：嵌入独立 ViewRoot"]
+        A["SurfaceView 外层 container&lt;br/&gt;mSurfaceControl"] --&gt; B["SurfaceView BLAST 层&lt;br/&gt;mBlastSurfaceControl"]
+        B --&gt; C["SurfacePackage 的 root"]
+        C --&gt; D["windowless window leash&lt;br/&gt;及 embedded BLAST 内容"]
+    end
+    subgraph TASKVIEW["TaskView 方案：嵌入整个 Task"]
+        E["SurfaceView 外层 container&lt;br/&gt;getSurfaceControl 返回值"] --&gt; F["SurfaceView 自身 BLAST 层"]
+        E --&gt; G["Task container / leash&lt;br/&gt;不保证新建包装层"]
+        G --&gt; I["Task 的 Activity / Window 子树"]
+    end
+    H --&gt; A
+    H --&gt; E</pre>
+</div>
+<p><strong>SCVH 的 root 是独立子树的
+root，不等于显示根层。</strong>SurfacePackage 不是 View 对象，不是
+Activity，也不是像素副本；它携带的是 SurfaceControl 引用、embedded 输入
+token、可访问性连接与远端 SCVH 接口。</p>
+<h2 data-number="3.3" id="关键设计决策"><span
+class="header-section-number">3.3</span> 关键设计决策</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>替代方案</th>
+<th>为什么采用</th>
+<th>代价／边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>复用已有显示子树</td>
+<td>重建 View／Activity、复制静态图片</td>
+<td>保留内容状态与实时更新</td>
+<td>仍需协调几何、输入、所有权</td>
+</tr>
+<tr>
+<td>用 container／leash 控制整组内容</td>
+<td>每个子层分别改位置、alpha</td>
+<td>简化统一动画与排序</td>
+<td>需要正确恢复父层、位置和 layer</td>
+</tr>
+<tr>
+<td>逻辑迁移与临时动画分工</td>
+<td>把所有变更都等同于裸 reparent</td>
+<td>动画可独立组织，最终按 WMS 应有层级归位</td>
+<td>开始与结束父层可能不同，不可盲用缓存</td>
+</tr>
+<tr>
+<td>Transaction 成组更新显示状态</td>
+<td>每个 setter 单独提交</td>
+<td>避免父层与几何分开生效</td>
+<td>不等于 present，也不包办 WCT／焦点 Binder 协议</td>
+</tr>
+<tr>
+<td>完整嵌入 API 处理配套</td>
+<td>拿 package root 裸 reparent</td>
+<td>建立宿主、输入与 accessibility 关联</td>
+<td>SDK、组织器和内容所有权各有范围</td>
+</tr>
+<tr>
+<td>把引用与显示生命周期分开</td>
+<td>release 即同步销毁一切</td>
+<td>支持跨进程、多引用与临时 detach</td>
+<td>最后 handle、父边、在途资源都需考虑</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="实现流程建立生效与退出"><span
+class="header-section-number">4</span> ⚙️
+实现流程：建立、生效与退出</h1>
+<h2 data-number="4.1" id="流程-1transaction-怎样改变-sf-图层树"><span
+class="header-section-number">4.1</span> 流程 1：Transaction 怎样改变 SF
+图层树</h2>
+<div class="diagram"
+data-caption="客户端记录父层变更，SF 合并请求态再派生层级与快照">
+<pre class="mermaid">sequenceDiagram
+    participant C as SurfaceControl.Transaction
+    participant N as JNI / SurfaceComposerClient
+    participant S as SurfaceFlinger
+    participant L as LayerLifecycleManager
+    participant H as Hierarchy / Snapshot Builder
+    C-&gt;&gt;N: reparent：记录 eReparent 与新父
+    Note over C,N: 此时不是屏幕已经换父
+    C-&gt;&gt;N: apply 提交事务
+    N-&gt;&gt;S: setTransactionState
+    S-&gt;&gt;S: 父对象解析为 parentId&lt;br/&gt;事务进入队列
+    S-&gt;&gt;L: updateLayerSnapshots&lt;br/&gt;applyTransactions / merge
+    L-&gt;&gt;H: update：拆旧父边、挂新父边
+    H-&gt;&gt;H: 派生几何、显隐、alpha&lt;br/&gt;及合成/输入相关快照
+    Note over S,H: 后续仍需合成与显示呈现&lt;br/&gt;不自动迁移 Task 或输入焦点</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法／调用点</th>
+<th>做了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>SurfaceControl.Transaction.reparent</code></td>
+<td>检查本地对象未 release，记录操作；不改变 Java View 的父</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>nativeReparent</code> →
+<code>SurfaceComposerClient::Transaction::reparent</code></td>
+<td>转为 native 控制对象，把新父写入 layer state</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>layer_state_t::updateParentLayer</code></td>
+<td>设置 eReparent 和父控制引用，不复制 buffer／重连 producer</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>SurfaceComposerClient::Transaction::apply</code> →
+<code>SurfaceFlinger::setTransactionState</code></td>
+<td>经 Binder 提交，解析 parentId 并入队</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>SurfaceFlinger::updateLayerSnapshots</code> →
+<code>LayerLifecycleManager::applyTransactions</code> →
+<code>RequestedLayerState::merge</code></td>
+<td>可应用的事务合并到 requested state，更新父关系</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>LayerHierarchyBuilder::update/doUpdate/attachToParent</code> →
+<code>LayerSnapshotBuilder::update</code></td>
+<td>重建层级并按新父派生状态，不是旧资料中的 Layer.reparent 主链</td>
+</tr>
+</tbody>
+</table>
+<p><code>layer_state_t::updateParentLayer</code> 原样摘录：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="dt">layer_state_t</span><span class="op">::</span>updateParentLayer<span class="op">(</span><span class="at">const</span> sp<span class="op">&lt;</span>SurfaceControl<span class="op">&gt;&amp;</span> newParent<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    what <span class="op">|=</span> <span class="dt">layer_state_t</span><span class="op">::</span>eReparent<span class="op">;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    mNotDefCmpState<span class="op">.</span>parentSurfaceControlForChild <span class="op">=</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>            newParent <span class="op">?</span> newParent<span class="op">-&gt;</span>getParentingLayer<span class="op">()</span> <span class="op">:</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><code>LayerSnapshotBuilder.updateLayerBounds</code>
+组合父变换与局部变换；<code>updateSnapshot</code>
+继承父的隐藏状态，并把父子 alpha 相乘。普通层级还会受父范围裁剪；车机
+ROM 可能有特殊的裁剪扩展，不应推广成所有实现的规则。</p>
+<p>reparent 本身不写 position、matrix 或 crop。换父后，不变的局部
+transform 会产生不同的屏幕几何
+<code>[推断，基于上述变换组合]</code>。relative-Z
+另有一套排序关系，不能用一个全局 Z 数字解释全部遮挡。</p>
+<h2 data-number="4.2" id="流程-2scvh-创建嵌入替换与销毁"><span
+class="header-section-number">4.2</span> 流程 2：SCVH
+创建、嵌入、替换与销毁</h2>
+<h3 data-number="4.2.1"
+id="建立独立-viewroot-的-root-挂到宿主-blast-层"><span
+class="header-section-number">4.2.1</span> 建立：独立 ViewRoot 的 root
+挂到宿主 BLAST 层</h3>
+<div class="diagram"
+data-caption="SCVH 显示挂接与宿主关联分工；清包不自动销毁内容 ViewRoot">
+<pre class="mermaid">sequenceDiagram
+    participant P as 内容提供者 / SCVH
+    participant V as 宿主 SurfaceView
+    participant W as WWM / WMS 输入关联
+    P-&gt;&gt;P: 创建 container + windowless ViewRoot
+    P-&gt;&gt;P: setView / getSurfacePackage
+    P-&gt;&gt;V: setChildSurfacePackage
+    V-&gt;&gt;V: 先链接 accessibility&lt;br/&gt;root reparent 到 mBlastSurfaceControl&lt;br/&gt;show + 宿主 draw 同步事务
+    V-&gt;&gt;P: dispatchScvhAttachedToHost
+    P-&gt;&gt;W: 必要时更新 host token / input channel
+    V-&gt;&gt;V: 已聚焦时请求 embedded focus
+    Note over P,V: 不迁移 Activity、进程或 Java View 父
+    V-&gt;&gt;V: clearChildSurfacePackage&lt;br/&gt;detach root + release 包引用
+    P-&gt;&gt;P: release 内容 host&lt;br/&gt;ViewRoot / 渲染 / 输入 teardown</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法／调用点</th>
+<th>做了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>SurfaceControlViewHost</code> 构造</td>
+<td>建 SCVH root container、WindowlessWindowManager、独立
+ViewRootImpl</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>SurfaceControlViewHost.setView</code> →
+<code>ViewRootImpl.setView</code> →
+<code>WindowlessWindowManager.addToDisplay</code></td>
+<td>创建 embedded window leash 与 BLAST 内容，申请输入通道</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>SurfaceControlViewHost.getSurfacePackage</code></td>
+<td>导出 root 引用、InputTransferToken、可访问性和远端接口</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>SurfaceView.setChildSurfacePackage</code> →
+<code>reparentSurfacePackage</code> →
+<code>applyTransactionOnVriDraw</code></td>
+<td>包 root 挂到 mBlastSurfaceControl，按宿主 draw 边界应用事务</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>SurfaceView.dispatchScvhAttachedToHost</code> →
+<code>ISurfaceControlViewHostImpl.onDispatchAttachedToWindow</code></td>
+<td>通知当前宿主 token；需要时经 WWM/WMS updateInputChannel
+重新关联</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>SurfaceView.requestEmbeddedFocus</code></td>
+<td>已聚焦的宿主按条件通过 grantEmbeddedWindowFocus 请求焦点；不是
+reparent 的自动副作用</td>
+</tr>
+</tbody>
+</table>
+<p>SCVH 内部创建原样摘录：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>        mSurfaceControl <span class="op">=</span> <span class="kw">new</span> SurfaceControl<span class="op">.</span><span class="fu">Builder</span><span class="op">()</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">setContainerLayer</span><span class="op">()</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">setName</span><span class="op">(</span><span class="st">&quot;SurfaceControlViewHost&quot;</span><span class="op">)</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">setCallsite</span><span class="op">(</span><span class="st">&quot;SurfaceControlViewHost[&quot;</span> <span class="op">+</span> callsite <span class="op">+</span> <span class="st">&quot;]&quot;</span><span class="op">)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        mOwnsSurfaceControl <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        mWm <span class="op">=</span> <span class="kw">new</span> <span class="fu">WindowlessWindowManager</span><span class="op">(</span>context<span class="op">.</span><span class="fu">getResources</span><span class="op">().</span><span class="fu">getConfiguration</span><span class="op">(),</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>                mSurfaceControl<span class="op">,</span> hostToken<span class="op">);</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        mViewRoot <span class="op">=</span> <span class="kw">new</span> <span class="fu">ViewRootImpl</span><span class="op">(</span>context<span class="op">,</span> display<span class="op">,</span> mWm<span class="op">,</span> <span class="kw">new</span> <span class="fu">WindowlessWindowLayout</span><span class="op">());</span></span></code></pre></div>
+<p>真正换父层的 <code>SurfaceView.reparentSurfacePackage</code>
+原样摘录：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">void</span> <span class="fu">reparentSurfacePackage</span><span class="op">(</span>SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> t<span class="op">,</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>            SurfaceControlViewHost<span class="op">.</span><span class="fu">SurfacePackage</span> p<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="dt">final</span> SurfaceControl sc <span class="op">=</span> p<span class="op">.</span><span class="fu">getSurfaceControl</span><span class="op">();</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>sc <span class="op">==</span> <span class="kw">null</span> <span class="op">||</span> <span class="op">!</span>sc<span class="op">.</span><span class="fu">isValid</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="fu">initEmbeddedHierarchyForAccessibility</span><span class="op">(</span>p<span class="op">);</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>sc<span class="op">,</span> mBlastSurfaceControl<span class="op">).</span><span class="fu">show</span><span class="op">(</span>sc<span class="op">);</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<h3 data-number="4.2.2" id="撤下与销毁谁清理哪一层"><span
+class="header-section-number">4.2.2</span> 撤下与销毁：谁清理哪一层</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>事件</th>
+<th>方法／调用点</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>设置时父层尚未创建</td>
+<td><code>SurfaceView.setChildSurfacePackage</code></td>
+<td>保存 package，父层创建时再挂；不要求只能在 surfaceCreated 调用</td>
+</tr>
+<tr>
+<td>替换已接入内容</td>
+<td><code>SurfaceView.setChildSurfacePackage</code></td>
+<td>对应分支在同一事务撤下旧
+root、释放旧包引用、接入新包；内容提供者仍负责旧 host</td>
+</tr>
+<tr>
+<td>宿主 Surface 暂时销毁</td>
+<td><code>SurfaceView.releaseSurfaces(false)</code></td>
+<td>可保留 package，Surface 重建后由 performSurfaceTransaction
+再重挂</td>
+</tr>
+<tr>
+<td>显式清包</td>
+<td><code>SurfaceView.clearChildSurfacePackage</code></td>
+<td>detach root、清宿主关联并释放包引用；不调用 SCVH.release</td>
+</tr>
+<tr>
+<td>宿主 View detach</td>
+<td><code>SurfaceView.onDetachedFromWindow</code> →
+<code>releaseSurfaces(true)</code></td>
+<td>release 并清空 package，不自动销毁独立 SCVH</td>
+</tr>
+<tr>
+<td>内容提供者销毁</td>
+<td><code>SurfaceControlViewHost.release</code> →
+<code>ViewRootImpl.die/doDie</code> →
+<code>WindowlessWindowManager.remove</code></td>
+<td>清 ViewRoot、渲染、输入、embedded State 与 surface/leash</td>
+</tr>
+<tr>
+<td>包引用释放</td>
+<td><code>SurfacePackage.release</code></td>
+<td>只释放本包控制引用，不等于销毁 SCVH</td>
+</tr>
+</tbody>
+</table>
+<p><code>getSurfacePackage()</code> 的包交给 SurfaceView
+后，由接收方管理该包引用，交付者不要再
+release。<code>getChildSurfacePackage()</code>
+返回的是借用的原对象，读取者也不要 release 或直接重复交付。</p>
+<p>包的 copy constructor 只创建独立的引用生命周期，仍指向同一个
+root，不会复制 ViewRoot、子树或像素；同一物理 root
+不能同时拥有两个父层。跨进程传包时，发送方的引用是否释放还要看 AIDL
+返回值与 callback 参数规则，不能认为所有 Binder 发送都会自动
+release。</p>
+<p>SCVH root 控制引用的释放有所有权与特性开关条件；外部 WWM 构造的 host
+不拥有外部根，不应把 host.release 简化成无条件 release 所有 root
+引用。示例只使用普通公开构造器。</p>
+<h3 data-number="4.2.3" id="输入与可访问性为什么不能省略"><span
+class="header-section-number">4.2.3</span>
+输入与可访问性为什么不能省略</h3>
+<p>WWM 经真实 session 的 <code>grantInputChannel</code> 建 embedded
+输入；setChildSurfacePackage 还会通知内容侧更新 host
+token，并按需更新输入记录。WMS 会关联宿主的
+WindowState／ActivityRecord，<strong>但这不是 ActivityRecord
+的逻辑迁移</strong>。</p>
+<p><code>initEmbeddedHierarchyForAccessibility</code> 和 embedded matrix
+更新负责链接可访问性。直接拿 <code>pkg.getSurfaceControl()</code> 裸
+reparent，只完成了显示父边，不等价于完整的
+setChildSurfacePackage。也不要把其他 Android 版本的 SCVH 焦点/BACK
+接口拼进这条路径。</p>
+<h2 data-number="4.3" id="流程-3taskview-接入整个-task-的图层"><span
+class="header-section-number">4.3</span> 流程 3：TaskView 接入整个 Task
+的图层</h2>
+<h3 data-number="4.3.1" id="task-leash-是什么"><span
+class="header-section-number">4.3.1</span> Task leash 是什么</h3>
+<p>Organizer 的 <code>TaskOrganizerCallbacks.prepareLeash</code>
+对已有的 Task SurfaceControl
+建控制引用；<code>ShellTaskOrganizer.onTaskAppeared</code> 按
+listener／launch cookie 等路由。现代开场还使用
+<code>TransitionInfo.Change.getLeash()</code>，它的 Task
+目标通常是既有的 Task container；变量名叫
+leash，并不保证新建了动画包装层。</p>
+<p><code>TaskView.surfaceCreated</code> 会把
+<code>getSurfaceControl()</code> 交给 controller。SurfaceView
+的这个返回值是 <strong>mSurfaceControl 外层 container</strong>，不是
+SCVH 接入用的 mBlastSurfaceControl。</p>
+<h3 data-number="4.3.2" id="现代与非-transitions-分支"><span
+class="header-section-number">4.3.2</span> 现代与非 Transitions
+分支</h3>
+<div class="diagram"
+data-caption="TaskView 标准实现：现代转场接入与直接接入分开，隐藏不是删除 Task">
+<pre class="mermaid">flowchart TB
+    A["宿主 Surface 准备 + Task 信息"] --&gt; B{"使用 Shell Transitions？"}
+    B --&gt;|"是"| C["prepareOpenAnimation&lt;br/&gt;controller.prepareOpen"]
+    C --&gt; D["updateBounds：start / finish&lt;br/&gt;均接入外层 container"]
+    D --&gt; E["Surface 销毁：请求 visible=false&lt;br/&gt;TO_BACK 转场"]
+    E --&gt; F["prepareHideAnimation&lt;br/&gt;finish 中 reparent(null)"]
+    F --&gt; G["Surface 再建：TO_FRONT&lt;br/&gt;重新走开场接入"]
+    B --&gt;|"否"| H["onTaskAppeared / surfaceCreated&lt;br/&gt;直接 reparent + show + apply"]
+    H --&gt; I["surfaceDestroyed 直接 detach&lt;br/&gt;再更新 WCT hidden"]
+    I --&gt; J["Surface 再建：直接重新接入"]
+    G -.-&gt; K["Task 仍可存在&lt;br/&gt;removeTask 是另一个操作"]
+    J -.-&gt; K</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段</th>
+<th>标准非 Transitions 分支</th>
+<th>标准 Shell-Transitions 分支</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分支选择</td>
+<td><code>TaskViewTaskController.onTaskAppeared</code></td>
+<td><code>TaskViewTransitions.isUsingShellTransitions</code> 检查
+Transitions 注册</td>
+</tr>
+<tr>
+<td>Surface 就绪</td>
+<td><code>TaskViewTaskController.surfaceCreated</code> 保存
+container，已有 Task 可直接重挂</td>
+<td>同方法保存 container，并通过 TaskViewController 请求可见</td>
+</tr>
+<tr>
+<td>Task 出现</td>
+<td><code>onTaskAppeared</code> 保存 taskInfo/token/leash，再按 Surface
+状态接入或隐藏</td>
+<td><code>onTaskAppeared</code> 只保存 pending info，其他交给 enter
+transition</td>
+</tr>
+<tr>
+<td>开场接入</td>
+<td>直接 reparent/show/apply</td>
+<td><code>TaskViewTransitions.startAnimation/prepareOpenAnimation</code>
+→ <code>TaskViewTaskController.prepareOpen</code> →
+<code>updateBounds</code></td>
+</tr>
+<tr>
+<td>配置与几何</td>
+<td><code>TaskView.onLocationChanged/surfaceChanged</code>、<code>TaskViewController.setTaskBounds</code>，WCT
+与 SyncTransactionQueue 协调</td>
+<td><code>updateBounds</code> 结合 start/finish Transaction 与
+<code>WCT.setBounds</code></td>
+</tr>
+<tr>
+<td>Surface 销毁</td>
+<td><code>surfaceDestroyed</code> 直接 reparent(null)，再
+updateTaskVisibility</td>
+<td>请求 setTaskViewVisible(false)，由 <code>prepareHideAnimation</code>
+在 finish Transaction detach</td>
+</tr>
+<tr>
+<td>Surface 重建</td>
+<td>直接接到新 container，再更新可见性</td>
+<td>请求 TO_FRONT，重新经开场流程接入</td>
+</tr>
+<tr>
+<td>Task 结束</td>
+<td><code>onTaskVanished</code>、resetTaskInfo 等清理</td>
+<td>受控关闭有 prepareCloseAnimation，vanished 仍是非受控关闭兜底</td>
+</tr>
+</tbody>
+</table>
+<p>标准现代 <code>TaskViewTransitions.updateBounds</code> 原样摘录：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>        <span class="dt">final</span> SurfaceControl tvSurface <span class="op">=</span> taskView<span class="op">.</span><span class="fu">getSurfaceControl</span><span class="op">();</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Surface is ready, so just reparent the task to this surface control</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        startTransaction<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>leash<span class="op">,</span> tvSurface<span class="op">)</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">show</span><span class="op">(</span>leash<span class="op">);</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Also reparent on finishTransaction since the finishTransaction will reparent back</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="co">// to its &quot;original&quot; parent by default.</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>finishTransaction <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>            finishTransaction<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>leash<span class="op">,</span> tvSurface<span class="op">)</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">setPosition</span><span class="op">(</span>leash<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">setWindowCrop</span><span class="op">(</span>leash<span class="op">,</span> boundsOnScreen<span class="op">.</span><span class="fu">width</span><span class="op">(),</span> boundsOnScreen<span class="op">.</span><span class="fu">height</span><span class="op">());</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p><strong>必须处理 finish 事务</strong>：转场默认的归位动作可能把 Task
+接回其他父层，所以最终也要把它接到 TaskView container。这个标准片段的
+start 事务只做 reparent/show，本地 position/crop 放在 finish 里；不要把
+unfold 或厂商路径中的所有 setter 都拼进 start。</p>
+<p>标准非 Transitions <code>onTaskAppeared</code> 原样摘录：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>mSurfaceCreated<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>            <span class="co">// Surface is ready, so just reparent the task to this surface control</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>            mTransaction<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>mTaskLeash<span class="op">,</span> mSurfaceControl<span class="op">)</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">show</span><span class="op">(</span>mTaskLeash<span class="op">)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            <span class="co">// The surface has already been destroyed before the task has appeared,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            <span class="co">// so go ahead and hide the task entirely</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>            <span class="fu">updateTaskVisibility</span><span class="op">();</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>车机 ROM 可能有各种改动：删除非 Transitions 分支、改变 Surface
+重建时是否立即接入、增加 position 设置或「是否随 Surface
+隐藏」的开关。上表只是标准路径；排查具体产品时必须读对应的
+controller，不能假定 legacy 分支仍存在，也不能假定两个分支都在运行。</p>
+<h3 data-number="4.3.3" id="可见性输入与所有权"><span
+class="header-section-number">4.3.3</span> 可见性、输入与所有权</h3>
+<ul>
+<li><code>Transaction.reparent(leash,null)</code>：显示子树 detach，不是
+Task 移回默认 Display。</li>
+<li><code>WCT.setHidden</code>：WM 请求可见性，不是图层换父。</li>
+<li><code>WCT.removeTask</code>／<code>TaskView.removeTask</code>：结束
+Task，不是简单隐藏；view.release 主要撤监听和控制记录，不能当成同一
+API。</li>
+<li><code>TaskView.onComputeInternalInsets</code> 从宿主 touchableRegion
+减去 TaskView 区域，再合并 obscured region。它是在宿主输入区域留洞，不是
+Java 把 MotionEvent 转发到另一 Activity 的 View 树。</li>
+<li>Task、Activity、Window 与配置仍由 ATMS/WMS 管理，应用仍有自己的
+ViewRoot 和输入通道。图层接入不要求同时 <code>WCT.reparent</code>，Task
+可仍留在原 TaskDisplayArea。</li>
+</ul>
+<h2 data-number="4.4" id="流程-4动画-leash-建立使用与恢复"><span
+class="header-section-number">4.4</span> 流程 4：动画 leash
+建立、使用与恢复</h2>
+<div class="diagram"
+data-caption="普通 WindowContainer 动画：插入 leash，结束恢复当前应有父层">
+<pre class="mermaid">flowchart LR
+    subgraph BEFORE["动画前"]
+        P1["正常父 surface"] --&gt; S1["真实内容 surface"]
+    end
+    subgraph DURING["动画中"]
+        P2["动画 leash parent"] --&gt; L["leash：位置 / crop / alpha"]
+        L --&gt; S2["真实内容 surface&lt;br/&gt;局部位置归零"]
+    end
+    subgraph AFTER["动画结束"]
+        P3["当前逻辑父对应的 surface"] --&gt; S3["真实内容 surface&lt;br/&gt;恢复位置与 layer"]
+        X["leash 清理"]
+    end
+    S1 -.-&gt;|"createAnimationLeash"| L
+    S2 -.-&gt;|"removeLeash"| S3
+    L -.-&gt; X</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法／调用点</th>
+<th>原理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>建立控制父层</td>
+<td><code>SurfaceAnimator.createAnimationLeash</code></td>
+<td>用 getAnimationLeashParent 建 effect leash，设置
+crop、位置、alpha，再挂内容</td>
+</tr>
+<tr>
+<td>转移几何职责</td>
+<td><code>WindowContainer.onAnimationLeashCreated</code></td>
+<td>真实 surface 位置归零，位移交给 leash，避免父子位置叠加</td>
+</tr>
+<tr>
+<td>使用</td>
+<td><code>SurfaceAnimator</code> 与所选 AnimationAdapter</td>
+<td>动画控制 leash；不因此改变 WindowContainer 逻辑父</td>
+</tr>
+<tr>
+<td>恢复</td>
+<td><code>SurfaceAnimator.removeLeash</code></td>
+<td>取得 animatable 当前 getParentSurfaceControl；对象有效且未被新 leash
+替代时挂回</td>
+</tr>
+<tr>
+<td>收尾</td>
+<td><code>WindowContainer.onAnimationLeashLost</code></td>
+<td>重新分配 layer、更新真实 surface 位置，清理临时 leash</td>
+</tr>
+</tbody>
+</table>
+<p><code>createAnimationLeash</code> 原样摘录：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>        <span class="dt">final</span> SurfaceControl leash <span class="op">=</span> builder<span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">setWindowCrop</span><span class="op">(</span>leash<span class="op">,</span> width<span class="op">,</span> height<span class="op">);</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">setPosition</span><span class="op">(</span>leash<span class="op">,</span> x<span class="op">,</span> y<span class="op">);</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">show</span><span class="op">(</span>leash<span class="op">);</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">setAlpha</span><span class="op">(</span>leash<span class="op">,</span> hidden <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>surface<span class="op">,</span> leash<span class="op">);</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> leash<span class="op">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>普通 WindowContainer 的动画父通常就是它的正常父 surface，但其他
+Animatable 可以提供不同父层。恢复时取的是当前逻辑父，不是永久缓存的旧
+parent；如果动画期间发生了合法的逻辑迁移，结束时的父层可以和开始时不同。</p>
+<h2 data-number="4.5"
+id="流程-5wct-的逻辑-reparent-怎样关联显示层级"><span
+class="header-section-number">4.5</span> 流程 5：WCT 的逻辑 reparent
+怎样关联显示层级</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法／调用点</th>
+<th>做了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>记录逻辑操作</td>
+<td><code>WindowContainerTransaction.reparent</code></td>
+<td>记录 HierarchyOp，而非立即向 SF 发送图层换父</td>
+</tr>
+<tr>
+<td>服务端校验与执行</td>
+<td><code>WindowOrganizerController.applyTransaction/applyHierarchyOp</code>
+→ <code>sanitizeAndApplyHierarchyOpForTask</code></td>
+<td>校验并按目标 Task／TaskDisplayArea 选择迁移</td>
+</tr>
+<tr>
+<td>更新逻辑父</td>
+<td><code>Task.reparent</code> →
+<code>WindowContainer.reparent</code></td>
+<td>移除旧父边、加入新父，必要时更新 Display、布局和 sync</td>
+</tr>
+<tr>
+<td>关联图层调整</td>
+<td><code>Task.onParentChanged</code> →
+<code>WindowContainer.onParentChanged/reparentSurfaceControl</code></td>
+<td>同步更新 surface 父，但有 animator/organizer 的职责例外</td>
+</tr>
+<tr>
+<td>配套</td>
+<td>相应 task／display／transition 调用方</td>
+<td>处理 windowing mode、bounds、焦点、可见性与结束归位</td>
+</tr>
+</tbody>
+</table>
+<p><code>WindowContainer.reparentSurfaceControl</code> 原样摘录：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="dt">void</span> <span class="fu">reparentSurfaceControl</span><span class="op">(</span>Transaction t<span class="op">,</span> SurfaceControl newParent<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Don&#39;t reparent active leashes since the animator won&#39;t know about the change.</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>mSurfaceAnimator<span class="op">.</span><span class="fu">hasLeash</span><span class="op">())</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span><span class="fu">getSurfaceControl</span><span class="op">(),</span> newParent<span class="op">);</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>organized 且 always-on-top 的 Task 也可能由 organizer 管理
+Surface。正确的理解是“逻辑迁移会关联显示层级调整，由相应控制方兑现”，而不是“任何逻辑父改变都立即裸
+reparent 当前 Task Surface”。</p>
+<h2 data-number="4.6" id="生命周期线程与性能"><span
+class="header-section-number">4.6</span> 生命周期、线程与性能</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>操作</th>
+<th>作用与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建时 Builder.setParent</td>
+<td>为新 layer 指定初始父；不是移动已有 layer</td>
+</tr>
+<tr>
+<td>reparent(child,parent)</td>
+<td>记录已有 layer 的父边变更；布局和生命周期不是同一个操作</td>
+</tr>
+<tr>
+<td>显式 reparent(child,null)</td>
+<td>事务生效后脱离显示树，句柄仍在时可保留离屏状态并重新挂回</td>
+</tr>
+<tr>
+<td>创建时无父、root-capable</td>
+<td>由创建权限／参数决定能否成为显示根，不等于显式 reparent(null)</td>
+</tr>
+<tr>
+<td>SurfaceControl.release</td>
+<td>释放本地引用，不保证服务端 layer 立刻销毁或内容当场下屏</td>
+</tr>
+<tr>
+<td>Transaction.remove</td>
+<td>隐藏 API：记录 reparent(null)，并立即 release 此 Java 控制对象</td>
+</tr>
+<tr>
+<td>SurfacePackage.release</td>
+<td>释放此包引用，不自动销毁内容 SCVH</td>
+</tr>
+<tr>
+<td>宿主 Surface 销毁</td>
+<td>SCVH 可保包重挂、TaskView 可隐藏；不等于应用 Task 删除</td>
+</tr>
+</tbody>
+</table>
+<p><code>RequestedLayerState.merge</code> 原样摘录：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>clientState<span class="op">.</span>what <span class="op">&amp;</span> <span class="dt">layer_state_t</span><span class="op">::</span>eReparent<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>        changes <span class="op">|=</span> RequestedLayerState<span class="op">::</span>Changes<span class="op">::</span>Parent<span class="op">;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        parentId <span class="op">=</span> resolvedComposerState<span class="op">.</span>parentId<span class="op">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        mNotDefCmpState<span class="op">.</span>parentSurfaceControlForChild <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Once a layer has be reparented, it cannot be placed at the root. It sounds odd</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="co">// but thats the existing logic and until we make this behavior more explicit, we need</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="co">// to maintain this logic.</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        canBeRoot <span class="op">=</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>这段代码解释了<strong>显式 reparent(null) 为什么不把内容提升为显示
+root</strong>：此时对象无父，且 canBeRoot 已被清除，层级构建会把它放到
+offscreen root。不要把所有 parent=null 的对象都说成同一种状态。</p>
+<p>隐藏 <code>Transaction.remove</code> 原样实现：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> Transaction <span class="fu">remove</span><span class="op">(</span><span class="at">@NonNull</span> SurfaceControl sc<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>            <span class="fu">reparent</span><span class="op">(</span>sc<span class="op">,</span> <span class="kw">null</span><span class="op">);</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>            sc<span class="op">.</span><span class="fu">release</span><span class="op">();</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="kw">this</span><span class="op">;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>本地对象在 remove 构造期间就被 release 了，而显示树的 detach
+还要等事务生效；之后不能再把这个 Java 对象当有效控制对象用。服务端
+canBeDestroyed 的条件是
+<code>!handleAlive &amp;&amp; parentId == UNASSIGNED_LAYER_ID</code>；其他引用、父关系和在途资源仍会影响真正的回收。</p>
+<p>SCVH 和宿主 View 的生命周期在各自的 ViewRoot／UI 线程上管理；TaskView
+的视图事件、Shell executor 与 transition 边界需要协调；WMS
+在自己的窗口同步体系中调度；SF
+在事务、层级派生与合成周期应用状态。不能跨这些边界把“提交”解释成“所有状态已经同时完成”。</p>
+<p>事务提交、层级／快照更新都有成本；新的裁剪、变换、遮挡可能改变合成策略
+<code>[推断，具体需测量]</code>。不复制 buffer
+不等于不绘制、不合成，也不等于零 GPU 成本。</p>
+<div class="callout warn">
+<p><strong>不要把没有报错当作拓扑合法。</strong>本地有效性检查不等于完整服务端验证；自挂父、失效父引用、父子循环与
+relative-Z 环的处理也不完全相同。不要构造父子环。层级测试的
+ParentBecomesTheChild 展示父挂到后代后整组失去根可达性，不是“所有非法
+reparent 都统一抛异常或返回 BAD_VALUE”。</p>
+</div>
+<h1 data-number="5" id="应用与适用场景分别是什么效果"><span
+class="header-section-number">5</span> 🛠️
+应用与适用场景：分别是什么效果</h1>
+<h2 data-number="5.1" id="场景总览"><span
+class="header-section-number">5.1</span> 场景总览</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>移动的节点／父关系</th>
+<th>效果与不自动改变项</th>
+<th>真实调用方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SCVH 嵌入 View</td>
+<td>package root → SurfaceView BLAST</td>
+<td>独立实时 ViewRoot 显示进槽位，不迁移 Activity／进程</td>
+<td><code>SurfaceView.reparentSurfacePackage</code>；<code>InlineSuggestionRenderService.handleRenderSuggestion</code>、<code>InlineContentView.onAttachedToWindow</code></td>
+</tr>
+<tr>
+<td>TaskView</td>
+<td>Task container/leash → SurfaceView container</td>
+<td>整个 Task 画面承载到槽位，不必改变 Task 逻辑父</td>
+<td><code>TaskViewTransitions.updateBounds</code>、<code>TaskViewTaskController.onTaskAppeared</code>（标准非
+Transitions）</td>
+</tr>
+<tr>
+<td>WMS 动画 leash</td>
+<td>内容 → leash；结束回当前父</td>
+<td>整组变换，不是改 Task 归属</td>
+<td><code>SurfaceAnimator.createAnimationLeash/removeLeash</code></td>
+</tr>
+<tr>
+<td>Shell Transition root</td>
+<td>独立 change leash → 对应显示的临时 root</td>
+<td>统一动画层级与排序，结束按逻辑目标归位</td>
+<td><code>Transitions.setupAnimHierarchy</code>、<code>Transition.buildFinishTransaction</code></td>
+</tr>
+<tr>
+<td>IME 选父</td>
+<td>IME container → 目标 app 或策略父层</td>
+<td>全屏共同变换／避开非全屏裁剪与放大；输入目标不是同一概念</td>
+<td><code>DisplayContent.updateImeParent/computeImeParent</code></td>
+</tr>
+<tr>
+<td>拖拽阴影</td>
+<td>drag surface → display overlay</td>
+<td>阴影脱离源窗口裁剪，原 View/窗口/Task 不迁移</td>
+<td><code>DragDropController.performDrag</code>、<code>DisplayContent.reparentToOverlay</code></td>
+</tr>
+<tr>
+<td>放大镜镜像</td>
+<td>mirror surface → 放大器 SurfaceView container</td>
+<td>镜像取样与缩放，原窗口不迁移</td>
+<td><code>WindowMagnificationController.createMirror</code></td>
+</tr>
+<tr>
+<td>已运行 Task 进分屏</td>
+<td>Task 逻辑父 → stage root Task</td>
+<td>进入分屏并继承 stage 配置</td>
+<td><code>StageCoordinator.prepareActiveSplit</code>、<code>StageTaskListener.addTask</code></td>
+</tr>
+<tr>
+<td>Root Task 跨 Display</td>
+<td>原 TDA → 目标显示 TDA</td>
+<td>整个 Task 子树、Display 与配置/焦点迁移</td>
+<td><code>RootWindowContainer.moveRootTaskToDisplay</code>、<code>Task.reparent</code></td>
+</tr>
+<tr>
+<td>进入 PiP</td>
+<td>有条件 Task／Activity 换父</td>
+<td>按任务结构与 PINNED 模式协作，不是每次都有 reparent</td>
+<td><code>RootWindowContainer.moveActivityToPinnedRootTaskInner</code></td>
+</tr>
+<tr>
+<td>Activity Embedding</td>
+<td>同 Task 的 Activity → 目标 TaskFragment</td>
+<td>局部 Activity 组织，不是任意跨 Task/跨屏操作</td>
+<td><code>WindowOrganizerController.applyTaskFragmentOperation</code>、<code>ActivityRecord.reparent</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2" id="场景细化显示树操作"><span
+class="header-section-number">5.2</span> 场景细化：显示树操作</h2>
+<h3 data-number="5.2.1" id="scvh-的真实使用者输入法内联建议"><span
+class="header-section-number">5.2.1</span> SCVH
+的真实使用者：输入法内联建议</h3>
+<p><code>InlineSuggestionRenderService.handleRenderSuggestion</code>
+创建 SCVH 并导出
+SurfacePackage；<code>InlineContentView.onAttachedToWindow</code>
+获取这个包，交给内部的 SurfaceView，后者设置
+Z-order-on-top。内容提供方的
+<code>InlineSuggestionUiImpl.releaseSurfaceControlViewHost</code>
+负责销毁 host。</p>
+<p>这是“独立渲染的建议 UI 嵌入输入法槽位”，不是把提供方的 Activity 放进
+IME。包、内容 host 与宿主 SurfaceView 仍按前述所有权规则管理。</p>
+<h3 data-number="5.2.2" id="shell-transition-临时-root"><span
+class="header-section-number">5.2.2</span> Shell Transition 临时
+root</h3>
+<ol type="1">
+<li><code>Transition.calculateTransitionRoots</code> 为参与显示创建临时
+root，按共同祖先与参考层组织；它不是 SF 的显示根。</li>
+<li><code>Transitions.setupAnimHierarchy</code> 处理相应的 independent
+change；没有 change parent 的参与者直接挂到对应 root，并按 root offset
+补偿起始位置和动画 layer。</li>
+<li><code>Transition.buildFinishTransaction</code> 取
+<code>getOrigParentSurface</code>
+对应的<strong>当前逻辑结束父</strong>，恢复父、layer、alpha、变换等；<code>Transitions.onFinish</code>
+协调 finish 事务的应用与资源释放。</li>
+</ol>
+<p>如果转场同时包含合法的逻辑迁移，结束父可以不同于开始父。SurfaceAnimator
+leash、Task container 和 Transition root
+不是同一种对象，不能都当成同一个待删除的临时像素层。</p>
+<h3 data-number="5.2.3" id="ime跟随应用或挂回显示策略父"><span
+class="header-section-number">5.2.3</span>
+IME：跟随应用或挂回显示策略父</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>关键方法</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DisplayContent.shouldImeAttachedToApp</code></td>
+<td>organizer 未接管、无 magnification spec、app 控制 IME、layering
+target 属于 Activity、全屏且匹配 DisplayArea bounds等条件下可附到
+app</td>
+</tr>
+<tr>
+<td><code>DisplayContent.canComputeImeParent</code></td>
+<td>相关 layering/input target 尚未对齐时可能暂缓；overlay／Activity
+Embedding 有例外</td>
+</tr>
+<tr>
+<td><code>DisplayContent.computeImeParent</code></td>
+<td>返回目标 Activity surface，或 IME container 的 DisplayAreaPolicy 父
+surface</td>
+</tr>
+<tr>
+<td><code>DisplayContent.updateImeParent</code></td>
+<td>新父可用且需改变时 reparent，并重设 IME relative layer</td>
+</tr>
+</tbody>
+</table>
+<p>非全屏／letterbox 时，IME 可能超出 app 边界，不应被 app
+裁剪；放大场景则挂到显示策略侧，避免 IME 跟着 app
+一起放大。正常的回退父是 IME container 的策略父，不要一律写成
+DisplayContent 根 surface。</p>
+<p><strong>compute 返回 null 是暂缓，不是要求执行
+reparent(ime,null)</strong>。layering target 决定图层组织，input target
+决定输入目标，不能只看输入焦点就猜父层。organizer
+接管后，有它自己的管理边界。</p>
+<h3 data-number="5.2.4" id="拖拽阴影与放大镜的对比"><span
+class="header-section-number">5.2.4</span> 拖拽阴影与放大镜的对比</h3>
+<ul>
+<li><code>View.startDragAndDrop</code> 创建独立的 drag surface 并绘制
+shadow；<code>DragDropController.performDrag</code> 把它挂到
+<code>DisplayContent.getOverlayLayer</code>，按显示坐标移动。<code>DragState.closeLocked</code>
+通常会移除阴影；若允许向源或 drop target 转交，则有延迟／超时条件。</li>
+<li><code>WindowMagnificationController.createMirror</code> 取得镜像
+surface 后挂到放大器 SurfaceView 的 container，用 setGeometry
+做取样和缩放；<code>deleteWindowMagnification</code>
+清理镜像。原显示窗口仍在原来的树中。</li>
+</ul>
+<p>镜像／抓屏有独立的权限与内容安全边界：<code>WindowManagerService.mirrorDisplay</code>
+会检查 READ_FRAME_BUFFER。公开的 reparent API
+不授予镜像或任意窗口的控制权。</p>
+<h2 data-number="5.3" id="场景细化逻辑容器迁移"><span
+class="header-section-number">5.3</span> 场景细化：逻辑容器迁移</h2>
+<h3 data-number="5.3.1" id="分屏"><span
+class="header-section-number">5.3.1</span> 分屏</h3>
+<p><code>StageCoordinator.prepareActiveSplit</code> →
+<code>StageTaskListener.addTask</code>：先清掉 child 的覆盖
+bounds／windowing mode，让它继承 stage 的配置，再把现有 Task
+的逻辑父改为 stage root Task。</p>
+<p>原样摘录：</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">addTask</span><span class="op">(</span>ActivityManager<span class="op">.</span><span class="fu">RunningTaskInfo</span> task<span class="op">,</span> WindowContainerTransaction wct<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>        ProtoLog<span class="op">.</span><span class="fu">d</span><span class="op">(</span>WM_SHELL_SPLIT_SCREEN<span class="op">,</span> <span class="st">&quot;addTask: task=%d&quot;</span><span class="op">,</span> task<span class="op">.</span><span class="fu">taskId</span><span class="op">);</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Clear overridden bounds and windowing mode to make sure the child task can inherit</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        <span class="co">// windowing mode and bounds from split root.</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        wct<span class="op">.</span><span class="fu">setWindowingMode</span><span class="op">(</span>task<span class="op">.</span><span class="fu">token</span><span class="op">,</span> WINDOWING_MODE_UNDEFINED<span class="op">)</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">setBounds</span><span class="op">(</span>task<span class="op">.</span><span class="fu">token</span><span class="op">,</span> <span class="kw">null</span><span class="op">);</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        wct<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>task<span class="op">.</span><span class="fu">token</span><span class="op">,</span> mRootTaskInfo<span class="op">.</span><span class="fu">token</span><span class="op">,</span> <span class="kw">true</span> <span class="co">/* onTop*/</span><span class="op">);</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>退出分屏走 <code>prepareExitSplitScreen</code> 与 stage 的
+removeAllTasks／deactivate 等，用 reparentTasks
+把任务重新组织到外部父层，不是删除应用 Task。显示动画由对应的 transition
+配合完成。</p>
+<h3 data-number="5.3.2" id="root-task-跨-display"><span
+class="header-section-number">5.3.2</span> Root Task 跨 Display</h3>
+<p><code>RootWindowContainer.moveRootTaskToDisplay</code> →
+<code>moveRootTaskToTaskDisplayArea</code> →
+<code>Task.reparent(TaskDisplayArea, boolean)</code>：把 Task 从原显示的
+TDA 换到目标显示的 TDA，移动的是整个 Task 子树。</p>
+<p>它还涉及 canBeLaunchedOnDisplay
+校验、WindowContainer.onDisplayChanged、两屏
+layout／sync、配置与焦点恢复；不只是把图层接到另一个父
+surface。要恢复的话，需要另一笔合法的逻辑迁移。</p>
+<p>核心动作原样摘录：</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>        rootTask<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>taskDisplayArea<span class="op">,</span> onTop<span class="op">);</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Resume focusable root task after reparenting to another display area.</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        rootTask<span class="op">.</span><span class="fu">resumeNextFocusAfterReparent</span><span class="op">();</span></span></code></pre></div>
+<h3 data-number="5.3.3" id="pip不是一律搬整个-task"><span
+class="header-section-number">5.3.3</span> PiP：不是一律搬整个 Task</h3>
+<p><code>RootWindowContainer.moveActivityToPinnedRootTaskInner</code>
+根据结构处理：</p>
+<ul>
+<li>单 Activity 且 Task 嵌套时，可能把 Task reparent 到当前
+TaskDisplayArea；如果已经是 TDA 的直接子任务，就不必逻辑换父。</li>
+<li>多 Activity 时，可能创建 PiP Task，只把目标 Activity 从原
+Task／TaskFragment reparent 进去，其他 Activity 保留在原处。</li>
+<li>还要处理 ready／layout defer、PINNED 模式与原父记录；退出时
+<code>Task.setWindowingModeInner</code> 的相应路径可以把 Activity 挂回原
+Task。</li>
+</ul>
+<p>所以 PiP 的效果由模式、bounds、逻辑迁移和动画协作完成，不是“调用
+reparent 就变画中画”。</p>
+<h3 data-number="5.3.4"
+id="activity-embedding同-task-的-activity-换-taskfragment"><span
+class="header-section-number">5.3.4</span> Activity Embedding：同 Task
+的 Activity 换 TaskFragment</h3>
+<p><code>WCT.reparentActivityToTaskFragment</code> →
+<code>WindowOrganizerController.applyTaskFragmentOperation</code> 的相关
+operation → <code>ActivityRecord.reparent</code>。</p>
+<p>这条链路会校验 Activity token、目标和可嵌入权限，并要求目标与
+Activity 同属一个 Task；然后收集旧父、目标及 Activity 的 transition
+change。失败时回报 organizer。这个受限能力不是全局 Task
+管理权，也不是跨屏 API。</p>
+<h2 data-number="5.4" id="api-速查"><span
+class="header-section-number">5.4</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API／机制</th>
+<th>用途</th>
+<th>范围与注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SurfaceControl.Transaction.reparent/apply</code></td>
+<td>图层父边与事务提交</td>
+<td>reparent 是 public SDK
+API；须持有有效控制对象，不因此获得其他窗口句柄</td>
+</tr>
+<tr>
+<td><code>SurfaceControl.release</code></td>
+<td>释放本地控制引用</td>
+<td>不保证同步服务端销毁</td>
+</tr>
+<tr>
+<td><code>Transaction.remove</code></td>
+<td>detach 加本地 release</td>
+<td>隐藏 API，不作普通 app 示例</td>
+</tr>
+<tr>
+<td><code>SurfaceControlViewHost(Context,Display,InputTransferToken)</code></td>
+<td>公开 SCVH 构造器</td>
+<td>token 从已 attach 的 root surface control 获取，不在 app 中 new
+隐藏构造器</td>
+</tr>
+<tr>
+<td><code>View.getRootSurfaceControl</code> →
+<code>AttachedSurfaceControl.getInputTransferToken</code></td>
+<td>获取宿主输入 token</td>
+<td>需已 attach 且具有输入通道；没有直接 public
+SurfaceView.getInputTransferToken</td>
+</tr>
+<tr>
+<td>SCVH
+<code>setView(View,int,int)</code>／<code>relayout(int,int)</code></td>
+<td>设置或更新内容尺寸</td>
+<td>正式 SDK 36 public；不要误用隐藏 WMP 重载或未收录的 flagged
+LayoutParams</td>
+</tr>
+<tr>
+<td><code>SurfaceView.setChildSurfacePackage/clearChildSurfacePackage</code></td>
+<td>接入或清理 package</td>
+<td>接收方接管包引用；clear 不自动 host.release</td>
+</tr>
+<tr>
+<td><code>SurfaceView.getHostToken</code></td>
+<td>旧 IBinder token API</td>
+<td>public 但已 deprecated；推荐新 token 路径</td>
+</tr>
+<tr>
+<td><code>TaskView</code></td>
+<td>整 Task 嵌入</td>
+<td>WM Shell 库，不是普通 SDK widget</td>
+</tr>
+<tr>
+<td><code>WindowContainerTransaction.reparent</code></td>
+<td>逻辑 Task 迁移</td>
+<td>隐藏／Test API 与 organizer／系统权限边界，public 声明不代表普通 SDK
+可调用</td>
+</tr>
+<tr>
+<td>原始 TaskFragment organizer 操作</td>
+<td>受限 Activity 嵌入组织</td>
+<td>与公开 Activity Embedding 封装、全局任务管理权分开</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.5" id="典型用法"><span
+class="header-section-number">5.5</span> 典型用法</h2>
+<h3 data-number="5.5.1" id="示例一普通-activity-的-scvh-槽位"><span
+class="header-section-number">5.5.1</span> 示例一：普通 Activity 的 SCVH
+槽位</h3>
+<p><code>compileSdk/minSdk 36</code>，置于 onCreate，常规 imports
+略。这个示例选择“Surface 销毁时销毁 host、重建时创建新
+host”，不是框架保留旧 package 自动重挂的策略。交给 SurfaceView
+的包不由交付者另行 release。</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>SurfaceView sv <span class="op">=</span> <span class="kw">new</span> <span class="fu">SurfaceView</span><span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>sv<span class="op">.</span><span class="fu">setZOrderOnTop</span><span class="op">(</span><span class="kw">true</span><span class="op">);</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>sv<span class="op">.</span><span class="fu">setFocusableInTouchMode</span><span class="op">(</span><span class="kw">true</span><span class="op">);</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>sv<span class="op">.</span><span class="fu">getHolder</span><span class="op">().</span><span class="fu">addCallback</span><span class="op">(</span><span class="kw">new</span> SurfaceHolder<span class="op">.</span><span class="fu">Callback</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> SurfaceControlViewHost host<span class="op">;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">surfaceCreated</span><span class="op">(</span>SurfaceHolder holder<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        Rect r <span class="op">=</span> holder<span class="op">.</span><span class="fu">getSurfaceFrame</span><span class="op">();</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        host <span class="op">=</span> <span class="kw">new</span> <span class="fu">SurfaceControlViewHost</span><span class="op">(</span>sv<span class="op">.</span><span class="fu">getContext</span><span class="op">(),</span> sv<span class="op">.</span><span class="fu">getDisplay</span><span class="op">(),</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>                sv<span class="op">.</span><span class="fu">getRootSurfaceControl</span><span class="op">().</span><span class="fu">getInputTransferToken</span><span class="op">());</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Button</span> content <span class="op">=</span> <span class="kw">new</span> <span class="bu">Button</span><span class="op">(</span>sv<span class="op">.</span><span class="fu">getContext</span><span class="op">());</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        content<span class="op">.</span><span class="fu">setText</span><span class="op">(</span><span class="st">&quot;SCVH embedded view&quot;</span><span class="op">);</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        content<span class="op">.</span><span class="fu">setOnClickListener</span><span class="op">(</span>v <span class="op">-&gt;</span> content<span class="op">.</span><span class="fu">setText</span><span class="op">(</span><span class="st">&quot;Clicked&quot;</span><span class="op">));</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        host<span class="op">.</span><span class="fu">setView</span><span class="op">(</span>content<span class="op">,</span> r<span class="op">.</span><span class="fu">width</span><span class="op">(),</span> r<span class="op">.</span><span class="fu">height</span><span class="op">());</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        sv<span class="op">.</span><span class="fu">setChildSurfacePackage</span><span class="op">(</span>host<span class="op">.</span><span class="fu">getSurfacePackage</span><span class="op">());</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        sv<span class="op">.</span><span class="fu">requestFocus</span><span class="op">();</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">surfaceChanged</span><span class="op">(</span>SurfaceHolder h<span class="op">,</span> <span class="dt">int</span> f<span class="op">,</span> <span class="dt">int</span> w<span class="op">,</span> <span class="dt">int</span> height<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>host <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> host<span class="op">.</span><span class="fu">relayout</span><span class="op">(</span>w<span class="op">,</span> height<span class="op">);</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">surfaceDestroyed</span><span class="op">(</span>SurfaceHolder h<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>        sv<span class="op">.</span><span class="fu">clearChildSurfacePackage</span><span class="op">();</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>host <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span> host<span class="op">.</span><span class="fu">release</span><span class="op">();</span> host <span class="op">=</span> <span class="kw">null</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a><span class="op">});</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a><span class="fu">setContentView</span><span class="op">(</span>sv<span class="op">);</span></span></code></pre></div>
+<p>这里没有直接 <code>new InputTransferToken</code>，也没有把
+<code>getChildSurfacePackage()</code> 的借用对象 release。普通 Activity
+的 Surface 回调里 root 已经
+attach；如果换成其他时机或无输入通道的宿主，就要处理 root/token
+不可用的边界。</p>
+<h3 data-number="5.5.2" id="示例二已经合法持有的图层换父"><span
+class="header-section-number">5.5.2</span>
+示例二：已经合法持有的图层换父</h3>
+<p>置于持有合法 SurfaceControl 的控制类中；child/parent
+是借用参数，由其所有者管理生命周期。这不是获取任意 app
+窗口控制权的办法，也不替代 setChildSurfacePackage 的完整嵌入协议。</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> <span class="fu">moveOwnedLayer</span><span class="op">(</span>SurfaceControl child<span class="op">,</span> SurfaceControl parent<span class="op">,</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>        <span class="dt">float</span> localX<span class="op">,</span> <span class="dt">float</span> localY<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> <span class="op">(</span>SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> t <span class="op">=</span> <span class="kw">new</span> SurfaceControl<span class="op">.</span><span class="fu">Transaction</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span><span class="fu">reparent</span><span class="op">(</span>child<span class="op">,</span> parent<span class="op">)</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">setPosition</span><span class="op">(</span>child<span class="op">,</span> localX<span class="op">,</span> localY<span class="op">)</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">show</span><span class="op">(</span>child<span class="op">)</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>localX/localY
+是相对新父的坐标；想保持屏幕几何时需要计算补偿，并核对矩阵／crop／alpha／排序。恢复父和释放资源仍由所有者另行协调，不应在借用的
+helper 里随意 release 参数。</p>
+<div class="callout warn">
+<p><strong>源码 public 不等于普通 app SDK 能力。</strong>SCVH 与图层 API
+的公开入口、TaskView Shell 库、WCT 任务组织器、镜像权限各有边界。示例
+API 已核对正式 SDK 36，未做实机编译／交互验证；产品窗口、flag
+与输入策略仍需设备验证。</p>
+</div>
+<h2 data-number="5.6" id="不适用场景与替代方案"><span
+class="header-section-number">5.6</span> 不适用场景与替代方案</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>需求</th>
+<th>为什么不能只靠图层 reparent</th>
+<th>替代方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通应用任意嵌入其他 app Activity</td>
+<td>不会获得 Task／窗口组织权或更新生命周期</td>
+<td>有权限的 TaskView／系统嵌入方案；应用内嵌入按公开能力选择</td>
+</tr>
+<tr>
+<td>迁移 Java View 布局</td>
+<td>图层不是 Java View 父节点，普通 View 也未必有独立 layer</td>
+<td>Java ViewGroup 层级及布局协议</td>
+</tr>
+<tr>
+<td>真正 Task 跨屏／分屏／PiP</td>
+<td>模式、配置、Display、焦点未更新</td>
+<td>WMS／WCT 对应逻辑迁移和 transition</td>
+</tr>
+<tr>
+<td>两个宿主同时显示同一 package 内容</td>
+<td>包副本仍指同一个物理 root，只能有一个物理父</td>
+<td>独立 SCVH 内容实例，或有权限的镜像并另设计交互</td>
+</tr>
+<tr>
+<td>修复 embedded 输入／BACK</td>
+<td>显示父改变不等于输入宿主与焦点路由改变</td>
+<td>完整 SCVH 宿主协议、输入／焦点／BACK 专项核对</td>
+</tr>
+<tr>
+<td>保存静态预览</td>
+<td>为静态图片保持完整活动层级未必合适</td>
+<td>正规 snapshot／截图流程，遵守内容安全规则</td>
+</tr>
+<tr>
+<td>仅隐藏内容</td>
+<td>detach 或销毁可能改变资源状态，不是所有隐藏需求都要换父</td>
+<td>按所有者协议选择 show/hide、alpha 或 WCT requested visibility</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.7" id="常见坑与排查"><span
+class="header-section-number">5.7</span> 常见坑与排查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>回溯细节</th>
+<th>排查方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>换父后移位或裁掉</td>
+<td>局部 transform 未补偿，新父 crop 不同</td>
+<td>同时查新旧父几何、子局部位置、bounds/crop</td>
+</tr>
+<tr>
+<td>child.show 但仍看不到</td>
+<td>祖先隐藏／alpha、离屏 root、遮挡或事务未生效</td>
+<td>查完整父链和合成／present，不能只看 child 状态</td>
+</tr>
+<tr>
+<td>图层消失但没统一异常</td>
+<td>失效控制引用、无父、非法父子环或 relative-Z 关系</td>
+<td>核对 handle 与拓扑，不能把没抛异常当合法</td>
+</tr>
+<tr>
+<td>SCVH 可见但不能点击／走焦</td>
+<td>裸 reparent 未完成宿主关联，或输入 token／焦点不匹配</td>
+<td>grant/update input channel、embedded focus、host
+token、Z-order与宿主状态</td>
+</tr>
+<tr>
+<td>TaskView 点击变成宿主响应</td>
+<td>宿主 touchableRegion／obscured region、bounds 配置有误</td>
+<td>onComputeInternalInsets、WCT bounds、输入窗口与焦点</td>
+</tr>
+<tr>
+<td>动画结束跳回错误父层</td>
+<td>finish 默认恢复父未修正，或盲用旧 parent</td>
+<td>TaskView finish 重挂、WMS 当前父与位置/layer恢复</td>
+</tr>
+<tr>
+<td>Surface 销毁后任务还在</td>
+<td>detach/hidden 与 removeTask 是不同语义</td>
+<td>查任务管理状态，不把宿主 Surface 当 Activity 生命周期</td>
+</tr>
+<tr>
+<td>立即 release 交付包后异常</td>
+<td>接收方已经接管包引用</td>
+<td>不重复释放；内容提供者只按协议 release host</td>
+</tr>
+<tr>
+<td>release 后画面还在</td>
+<td>父关系／其他控制引用保持 layer 存活</td>
+<td>本地引用、显示可达性、服务端 canBeDestroyed 分开</td>
+</tr>
+<tr>
+<td>IME 突然被裁／放大</td>
+<td>错把非全屏或 magnified app 当 IME parent</td>
+<td>shouldImeAttachedToApp、canComputeImeParent 与策略父</td>
+</tr>
+</tbody>
+</table>
+<p>建议按顺序检查：<strong>对象身份 → 逻辑父和图层父 → 几何/可见 →
+事务/finish → 输入关联 → 所有权与销毁</strong>。Winscope／SurfaceFlinger
+层级和 WMS task/window 信息应关联到具体对象、显示和采样时刻；单个 layer
+存在或 apply 返回，都不是 present 的证据。</p>
+<h1 data-number="6" id="苏格拉底提问检验是否真的分清了树"><span
+class="header-section-number">6</span> 🤔
+苏格拉底提问：检验是否真的分清了树</h1>
+<h2 data-number="6.1" id="基础检验"><span
+class="header-section-number">6.1</span> 基础检验</h2>
+<p><strong>Q1 [概念澄清/L1]</strong>：TaskView 里的 Activity
+是否成为宿主 ViewGroup 的子 View？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不是。Task 的图层进入宿主 SurfaceView container，应用仍有自己的
+ViewRoot、Activity
+与输入通道。<code>TaskViewTransitions.updateBounds</code> 操作 leash 和
+WCT bounds，没有把应用 Java View 加进宿主 ViewGroup。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：复制
+SurfacePackage，能让内容同时有两个显示父层吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不能。包副本只增加独立控制引用，仍指向同一个
+root。最后的有效父边改变显示归属，不会复制内容树。要两个独立
+host，或合法镜像；镜像也不自动提供独立输入与内容实例。</p>
+</details>
+<h2 data-number="6.2" id="进阶追问"><span
+class="header-section-number">6.2</span> 进阶追问</h2>
+<p><strong>Q3 [因果追问/L3]</strong>：如果省略动画结束时从 leash
+挂回真实内容，会怎样？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>内容可能继续受旧父变换或裁剪；leash
+脱离显示树后，子树也可能不可见。<code>SurfaceAnimator.removeLeash</code>
+取当前 getParentSurfaceControl
+恢复，<code>WindowContainer.onAnimationLeashLost</code> 还处理位置与
+layer。只删包装层而不先正确归位，不能算完成动画清理。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：为什么 release
+后画面可能还在，但继续使用同一 Java SurfaceControl 会出错？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>release
+释放本地引用，使这个对象不能继续作为有效控制句柄；服务端仍可能由父边或其他
+handle 保持存活。显式 detach、最后 handle
+消失和服务端销毁不是一个事件。<code>Transaction.remove</code> 在记录
+reparent(null) 后立即 release，显示变化还等事务应用。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：把 surface
+挂到另一显示的父层，就完成 Activity 跨屏了吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>没有完整更新逻辑 Display 归属、配置、启动合法性和焦点。标准跨屏 root
+Task 路径是 <code>RootWindowContainer.moveRootTaskToDisplay</code> 与
+<code>Task.reparent</code>，还会处理布局、sync与恢复焦点。仅换图层父不能代替这一协议。</p>
+</details>
+<h2 data-number="6.3" id="思想实验"><span
+class="header-section-number">6.3</span> 思想实验 🧪</h2>
+<p>宿主 A、B 分别接入同一 SCVH root 的包引用。B 再次换父后，A
+仍保存包；此时 A 销毁 Surface，但没有通知内容提供者销毁 host。请分别判断
+A 的包对象、root 的当前父、内容 ViewRoot、输入宿主是否仍然有效。若把 A
+的“清包”改成直接 host.release，又会怎样？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>保存包引用不等于拥有当前父边。root
+挂在哪取决于有效的图层事务；输入宿主还要按 attach/update
+协议核对。不能从 A 的包对象存在，推断它仍在显示和接收输入。A
+清包只影响自己的引用和挂接协议，不自动等价于销毁 host；直接 host.release
+会 teardown 共享的内容生产者，使 B 也不能继续依赖这套
+ViewRoot。这个实验是在揭示单 root
+多宿主的所有权冲突，不是推荐的产品用法；具体竞态要按调用顺序验证。</p>
+</details>
+<h2 data-number="6.4" id="终极问题"><span
+class="header-section-number">6.4</span> 终极问题 🏆</h2>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说“reparent 不复制
+buffer，所以永远免费；既然图层都搬好了，WMS 不需要参与”。怎样反驳？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不复制 buffer
+只描述这个操作不重建内容，不代表事务、层级快照、输入相关几何和合成策略没有代价。不同裁剪／变换／遮挡可能改变
+GPU/HWC 工作，需测量。更重要的是显示树不能替代 Task/Activity
+的逻辑父、Display 配置、权限与焦点；分屏、跨屏、PiP、TaskFragment
+场景都由对应 WMS/WCT
+协议协作。合法方案复用内容，但不会省掉必要的逻辑、输入和生命周期管理。</p>
+</details>
+<h1 data-number="7" id="知识地图"><span
+class="header-section-number">7</span> 🗺️ 知识地图</h1>
+<h2 data-number="7.1" id="一句话总结"><span
+class="header-section-number">7.1</span> 一句话总结</h2>
+<blockquote>
+<p>reparent
+回答“已有内容挂在哪棵树”，完整工程场景还必须回答“谁调度、谁接收输入、谁拥有资源、何时归位与销毁”。</p>
+</blockquote>
+<h2 data-number="7.2" id="核心要点记住这-3-点就够了"><span
+class="header-section-number">7.2</span> 核心要点（记住这 3
+点就够了）</h2>
+<ol type="1">
+<li><strong>先分树</strong>：Java View、WMS 逻辑容器、SF
+图层不是同一棵树；WCT 与 SurfaceControl.Transaction
+也不是同一事务。</li>
+<li><strong>再分场景</strong>：SCVH 内 BLAST、TaskView 外
+container、动画 leash、IME 策略父、overlay、镜像、真正 Task
+迁移，父对象与效果各不相同。</li>
+<li><strong>最后查配套</strong>：几何、可见性、输入、finish
+事务、控制引用与内容生命周期必须一起验证。</li>
+</ol>
+<h2 data-number="7.3" id="延伸学习"><span
+class="header-section-number">7.3</span> 延伸学习</h2>
+<ul>
+<li><a href="09_Android_Layer_概念.html">Layer 概念</a>：身份、requested
+state、层级、snapshot、buffer 与销毁；本篇强调换父及使用场景。</li>
+<li><a href="07_Android_WMS_Task_管理机制.html">Task
+管理</a>：任务逻辑结构、可见性和焦点，不等于单纯 SF 父边。</li>
+<li><a
+href="11_Android_Transition_应用_Shell_WMS_三视角.html">Transition
+三视角</a>：临时动画 root、finish 与当前逻辑结束父。</li>
+<li><a
+href="12_Android_起始窗_StartingWindow_机制.html">起始窗机制</a>：原窗、副本、两类
+leash 与事务边界。</li>
+<li><a href="../surface-control-view-host.html">SCVH 焦点与 BACK
+专项</a>：该篇按 Android 17 编写，与本篇 Android 16 的
+API／调用链不可直接混用。</li>
+<li><a
+href="01_Android_ViewGroupOverlay.html">ViewGroupOverlay</a>：Java View
+绘制/覆盖机制，不要仅因“父关系变化”就当作同一种窗口 reparent。</li>
+<li><strong>实践建议</strong>：先观察同一内容换父前后的层级与位置，再分别触发隐藏、detach、release；TaskView实验按启用分支观察
+start/finish 事务，跨屏实验同时检查 Task Display
+与输入焦点，不只看画面。</li>
+</ul>
+<h1 data-number="8" id="源码路径参考"><span
+class="header-section-number">8</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>标准相对路径／关键符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java 事务／引用</td>
+<td><code>view/SurfaceControl.java</code>：Transaction.reparent/apply/remove、release</td>
+</tr>
+<tr>
+<td>JNI</td>
+<td><code>frameworks/base/core/jni/android_view_SurfaceControl.cpp</code>：nativeReparent</td>
+</tr>
+<tr>
+<td>GUI 请求态</td>
+<td><code>gui/SurfaceComposerClient.cpp</code>、<code>LayerState.cpp</code>：Transaction::reparent/apply、layer_state_t::updateParentLayer</td>
+</tr>
+<tr>
+<td>SF 应用／层级</td>
+<td><code>sf/SurfaceFlinger.cpp</code>；<code>sf/FrontEnd/LayerLifecycleManager.cpp</code>、<code>sf/FrontEnd/RequestedLayerState.cpp</code>、<code>sf/FrontEnd/LayerHierarchy.cpp</code>、<code>sf/FrontEnd/LayerSnapshotBuilder.cpp</code>；LayerHierarchyBuilder
+实现在 LayerHierarchy.cpp</td>
+</tr>
+<tr>
+<td>SCVH／宿主</td>
+<td><code>view/SurfaceControlViewHost.java</code>、<code>SurfaceView.java</code>、<code>WindowlessWindowManager.java</code>、<code>ViewRootImpl.java</code></td>
+</tr>
+<tr>
+<td>Embedded 输入</td>
+<td><code>wm/WindowManagerService.java</code>：grantInputChannel、updateInputChannel；宿主
+embedded focus 协议</td>
+</tr>
+<tr>
+<td>内联建议</td>
+<td><code>frameworks/base/core/java/android/service/autofill/InlineSuggestionRenderService.java</code>；<code>frameworks/base/core/java/android/widget/inline/InlineContentView.java</code></td>
+</tr>
+<tr>
+<td>TaskView 标准实现</td>
+<td><code>shell/taskview/TaskView.java</code>、<code>TaskViewTaskController.java</code>、<code>TaskViewController.java</code>、<code>TaskViewTransitions.java</code></td>
+</tr>
+<tr>
+<td>WCT／逻辑 Task</td>
+<td><code>window/WindowContainerTransaction.java</code>；<code>wm/WindowOrganizerController.java</code>、<code>WindowContainer.java</code>、<code>Task.java</code>、<code>ActivityRecord.java</code></td>
+</tr>
+<tr>
+<td>分屏</td>
+<td><code>shell/splitscreen/StageCoordinator.java</code>、<code>StageTaskListener.java</code></td>
+</tr>
+<tr>
+<td>跨屏／PiP</td>
+<td><code>wm/RootWindowContainer.java</code>：moveRootTaskToDisplay、moveRootTaskToTaskDisplayArea、moveActivityToPinnedRootTaskInner</td>
+</tr>
+<tr>
+<td>WMS 动画</td>
+<td><code>wm/SurfaceAnimator.java</code>、<code>WindowContainer.java</code></td>
+</tr>
+<tr>
+<td>Shell 转场</td>
+<td><code>wm/Transition.java</code>；<code>shell/transition/Transitions.java</code></td>
+</tr>
+<tr>
+<td>IME</td>
+<td><code>wm/DisplayContent.java</code>：updateImeParent、computeImeParent、shouldImeAttachedToApp、canComputeImeParent</td>
+</tr>
+<tr>
+<td>拖拽</td>
+<td><code>view/View.java</code>；<code>wm/DragDropController.java</code>、<code>DragState.java</code>、<code>DisplayContent.java</code></td>
+</tr>
+<tr>
+<td>放大镜</td>
+<td><code>frameworks/base/packages/SystemUI/src/com/android/systemui/accessibility/WindowMagnificationController.java</code>：createMirror、deleteWindowMagnification</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.1" id="变更记录"><span
+class="header-section-number">8.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-17</td>
+<td>v1.0</td>
+<td>初稿：区分三棵树；核对 SCVH/TaskView 精确父层、标准与车机边界、SF
+前端与引用生命周期；覆盖动画、IME、拖拽、镜像、分屏、跨屏、PiP与TaskFragment；补API示例、输入/同步/所有权排障和苏格拉底问答</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.1</td>
+<td>文字可读性整理：长句拆短、电报体补主语；事实、结构与源码摘录不变</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

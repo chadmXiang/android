@@ -1,0 +1,1 @@
+1	架构文档	android-pms-install-ota-app-data.md	2026-11-27	- [**Android PMS 安装与 OTA：应用代码、包状态和数据的处理架构**](android-pms-install-ota-app-data.html) [评审中]{.badge data-s="评审中"} · v1.1 · 2026-11-27 [PMS 安装时先验证再切换应用代码，同时更新包状态、协调数据准备；系统 OTA 则是先更新镜像，下次开机再由 PMS 扫描调和 factory APK、data 里的更新包和旧设置。本文把代码、包身份/用户状态、DE/CE 业务数据、ART 产物分开讲，解释新装、更新、OTA、卸载更新和回滚各自会保留或清理哪些东西。]{.doc-summary}

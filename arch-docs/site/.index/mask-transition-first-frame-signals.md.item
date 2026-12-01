@@ -1,0 +1,1 @@
+1	架构文档	mask-transition-first-frame-signals.md	2026-11-27	- [**遮罩转场中的应用首帧判断：信号清单、实现过程与适用边界**](mask-transition-first-frame-signals.html) [评审中]{.badge data-s="评审中"} · v1.5 · 2026-11-27 [完整展开遮罩覆盖、WCT/SSG 同步、事务回执、硬件 fence、独立内容帧、厂商封装和一次性揭幕门，说明每个信号由谁产生、能证明什么、如何处理超时取消及迟到事务。]{.doc-summary}

@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android DMS 多屏与用户/乘员映射：显示生命周期、输入归属与
+AAOS</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android DMS
+多屏与用户/乘员映射：显示生命周期、输入归属与 AAOS</h1>
+      <p class="summary">从输出设备到逻辑显示、窗口与输入，再到用户可见性和
+AAOS 乘员分配，建立分层的多屏归属模型。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.1</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<div class="callout info">
+<p>源码基线：<strong>Android 16</strong>。路径采用 AOSP
+标准相对路径，定位使用真实的
+<code>类名.方法名</code>，不依赖行号。已核显示生命周期、用户/乘员分配释放两条主链，以及两项
+AAOS 基础资源配置。</p>
+<p><strong>边界</strong>：未读取目标车辆的运行属性、有效资源覆盖、输入设备拓扑和功能开关，不宣称车型已开启多用户多屏。车机
+ROM 扩展单独说明。跨显示 IME 仅标架构归属；完整 CarAudio/VHAL
+另文讨论。</p>
+</div>
+<h1 data-number="1" id="第一性原理拆解为什么不能只增加一个屏号"><span
+class="header-section-number">1</span>
+第一性原理拆解：为什么不能只增加一个屏号</h1>
+<h2 data-number="1.1" id="一句话定义"><span
+class="header-section-number">1.1</span> 一句话定义</h2>
+<blockquote>
+<p>DMS 建立输出设备到逻辑显示的关系，WMS/ATMS
+在显示上组织窗口与任务，输入系统选择操作目标，用户与 AAOS
+乘员服务决定谁能使用、显示代表哪个车内位置。</p>
+</blockquote>
+<p><strong>有输出、有窗口、有输入、有用户授权，是分别需要成立的条件</strong>，不是同一张表的四个字段。</p>
+<h2 data-number="1.2" id="痛点与不用它的代价"><span
+class="header-section-number">1.2</span> 痛点与不用它的代价</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>痛点</th>
+<th>单屏直觉的错误</th>
+<th>必须补上的关系</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>显示热插拔或禁用</td>
+<td>保存编号就认为屏一直可用</td>
+<td>设备存在性、逻辑显示有效性/可用性</td>
+</tr>
+<tr>
+<td>后排有画面，遥控器操作前排</td>
+<td>输出在哪里，输入就自动去哪里</td>
+<td>设备关联、事件显示、窗口/焦点</td>
+</tr>
+<tr>
+<td>驾驶员和乘客同时使用</td>
+<td>current user 代表全部屏</td>
+<td>用户运行、可见性与显示分配</td>
+</tr>
+<tr>
+<td>同进程界面跨屏</td>
+<td>application Context 代表每个窗口</td>
+<td>显示资源、任务边界和 Insets</td>
+</tr>
+<tr>
+<td>虚拟显示或任务搬屏</td>
+<td>创建/reparent 成功就有授权</td>
+<td>查询权、启动权、跨用户权限</td>
+</tr>
+</tbody>
+</table>
+<p>替代方案是业务自建“屏—用户—设备”表、搬
+Surface、转发按键并手动刷新资源。代价是重复系统状态机，还容易绕过任务层级、输入坐标和
+UID 隔离；自建表不能替代这些约束。</p>
+<h2 data-number="1.3" id="五个基本事实"><span
+class="header-section-number">1.3</span> 五个基本事实</h2>
+<ol type="1">
+<li><strong>输出不天然代表一个人。</strong>
+一个人可以看多个显示，一个面板也可能有多个逻辑输出。</li>
+<li><strong>画面到达不等于操作到达。</strong>
+面板与触摸、键盘、遥控器的连接可以不同。</li>
+<li><strong>数字相同不构成关联。</strong>
+端口、显示、用户、乘员区域、座位各有命名空间。</li>
+<li><strong>界面环境随位置变化。</strong>
+密度、旋转、任务边界和系统栏影响布局。</li>
+<li><strong>共享机器仍需隔离。</strong>
+用户数据不能因同机共享；应用的可读输出不能任意容纳第三方界面。</li>
+</ol>
+<h2 data-number="1.4" id="从零重建"><span
+class="header-section-number">1.4</span> 从零重建</h2>
+<p>第一步先管理实际输出。adapter 报告设备能力和变化，由此形成
+<code>DisplayDevice</code>。为什么要单独一层？如果让每个上层都直接去问硬件，各自拿到的状态就会不一致。</p>
+<p>第二步建立上层的显示空间。设备模式不等于应用可用的布局空间：旋转、镜像、设备状态布局都可能改变这层关系。所以中间放
+<code>LogicalDisplay</code> 和 mapper，由它们向客户端提供
+<code>DisplayInfo</code>。</p>
+<p>第三步组织界面。WMS 在逻辑显示之上建立
+<code>DisplayContent</code>，它下面的 <code>TaskDisplayArea</code>
+承载任务。这样分工之后，显示管理不必理解所有
+Activity，窗口管理也不必直连硬件。</p>
+<p>第四步独立计算输入。DMS 提供
+viewport，设备关联和事件选屏决定操作目标，WMS
+提供窗口与焦点。这三环少掉任何一环，画面正确也可能操作出错。</p>
+<p>最后绑定使用者和位置。Android 负责用户的启动、解锁、可见性，AAOS 的
+occupant zone
+表达车内区域。用户停止时可以释放显示关系而不必拔掉面板；反过来，屏幕移除也不等于删除用户。</p>
+<div class="callout ok">
+<p>多屏排查先问哪条关系出错：设备→显示、显示→窗口、输入→显示，还是用户/乘员→显示。不要先把几个编号写成等号。</p>
+</div>
+<h1 data-number="2" id="费曼讲解把车内多屏想成多人影院"><span
+class="header-section-number">2</span>
+费曼讲解：把车内多屏想成多人影院</h1>
+<h2 data-number="2.1" id="生活类比及局限"><span
+class="header-section-number">2.1</span> 生活类比及局限</h2>
+<p>投影机像输出设备，放映厅像逻辑显示，影片安排像窗口/任务，遥控器像输入设备，观众账号像
+user，影院按用途划分的区域像 occupant
+zone。管理员分别确认投影机工作、影片在正确厅、遥控器控制正确厅、账号允许进入。搬影片只完成其中一部分。</p>
+<div class="callout warn">
+<p>类比局限：逻辑显示不是固定房间，镜像可能复用内容，虚拟显示可能没有观众；一个进程可同时服务多屏，用户还可以有
+profile。影院不能解释 Surface 合成、输入坐标和 UID
+权限，不能用类比替代源码。</p>
+</div>
+<h2 data-number="2.2" id="通俗对话"><span
+class="header-section-number">2.2</span> 通俗对话</h2>
+<p>“屏亮了为什么按键没反应？”——先确认设备被识别、关联对屏，再看事件与焦点；灯亮只证明输出。</p>
+<p>“建了乘客账号为什么没有界面？”——账号存在、运行、解锁、在指定屏可见是不同状态。</p>
+<p>“任务移过去就属于乘客吗？”——移动位置不改变
+user/UID，资源与窗口配置还要更新。</p>
+<p>“虚拟显示能当后排屏吗？”——可以提供输出，但私有/非可信、目标 Activity
+和车辆配置分别有边界。</p>
+<h2 data-number="2.3" id="难点标记"><span
+class="header-section-number">2.3</span> 难点标记</h2>
+<ul>
+<li><strong>移除有多种含义</strong>：应用可见显示 removed
+不总等于物理设备 disconnected。</li>
+<li><strong>一个 current user 不等于只有一个 visible
+user</strong>：能力允许时后台 full user 可在分配屏上可见。</li>
+<li><strong>异步回调不是全局事务</strong>：显示、viewport、STARTING、VISIBLE
+各走自己的路径，接收方要查询与协调状态。</li>
+</ul>
+<h1 data-number="3" id="架构设计对象编号与职责"><span
+class="header-section-number">3</span> 架构设计：对象、编号与职责</h1>
+<h2 data-number="3.1" id="显示对象角色"><span
+class="header-section-number">3.1</span> 显示对象角色</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>对象</th>
+<th>职责与关键符号</th>
+<th>不能混成什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DisplayDevice</code> / <code>DisplayDeviceInfo</code></td>
+<td>adapter
+的服务端输出设备及设备能力；<code>getDisplayDeviceInfoLocked</code>、<code>populateViewportLocked</code></td>
+<td>不是客户端 Context 或用户</td>
+</tr>
+<tr>
+<td><code>DisplayDeviceRepository</code></td>
+<td>收集设备新增/更新/删除；<code>handleDisplayDeviceAdded</code>、<code>handleDisplayDeviceChanged</code>、<code>handleDisplayDeviceRemoved</code></td>
+<td>不管理 Activity</td>
+</tr>
+<tr>
+<td><code>LogicalDisplay</code></td>
+<td>上层显示空间、主要设备与显示信息；<code>updateLocked</code>、<code>configureDisplayLocked</code></td>
+<td>不天然绑定 user</td>
+</tr>
+<tr>
+<td><code>LogicalDisplayMapper</code></td>
+<td>设备状态布局、逻辑显示和有效性事件；<code>createNewLogicalDisplayLocked</code>、<code>updateLogicalDisplaysLocked</code></td>
+<td>不是输入配置表</td>
+</tr>
+<tr>
+<td><code>DisplayInfo</code></td>
+<td>DMS
+信息快照，逻辑尺寸/density/flags/owner/modes；<code>hasAccess</code></td>
+<td>不是窗口 Insets 或 occupant zone</td>
+</tr>
+<tr>
+<td><code>Display</code></td>
+<td>客户端显示句柄；<code>getDisplayId</code>、<code>hasAccess</code></td>
+<td>不是永久有效硬件句柄</td>
+</tr>
+<tr>
+<td><code>Display.Mode</code></td>
+<td>输出像素与时序模式；<code>getModeId</code>、<code>getPhysicalWidth</code>、<code>getPhysicalHeight</code></td>
+<td>modeId 非全车通用，模式尺寸非窗口尺寸</td>
+</tr>
+<tr>
+<td><code>VirtualDisplay</code></td>
+<td>客户端虚拟输出控制句柄；<code>resize</code>、<code>setSurface</code>、<code>release</code></td>
+<td>非 DisplayDevice 的客户端继承类，不自动拥有触摸输入</td>
+</tr>
+</tbody>
+</table>
+<p>注意服务端才有的“真身”：虚拟输出设备是
+<code>VirtualDisplayAdapter.VirtualDisplayDevice</code>，本地输出由
+<code>LocalDisplayAdapter.LocalDisplayDevice</code>
+表示。两者进入同一套设备/逻辑显示体系，但创建、权限和持有期各不相同。同样，设备模式、逻辑显示尺寸、Activity
+窗口边界三者也不能互换。</p>
+<h2 data-number="3.2" id="编号边界"><span
+class="header-section-number">3.2</span> 编号边界</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>编号/身份</th>
+<th>所属体系与用途</th>
+<th>必须避免的等式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>physical display ID</td>
+<td>底层物理输出，adapter 热插拔使用</td>
+<td>physical ID = displayId</td>
+</tr>
+<tr>
+<td>physical port</td>
+<td>物理显示地址端口，配置/输入关联匹配</td>
+<td>port = displayId</td>
+</tr>
+<tr>
+<td>display unique ID</td>
+<td>设备/显示身份字符串，稳定性依来源</td>
+<td>unique ID 永久不变</td>
+</tr>
+<tr>
+<td>logical displayId</td>
+<td>DMS 上层显示整数标识，启动/事件目标</td>
+<td>displayId = userId</td>
+</tr>
+<tr>
+<td>userId / UID</td>
+<td>用户范围 / 进程安全身份</td>
+<td>搬屏 = 换 UID</td>
+</tr>
+<tr>
+<td>occupant zoneId</td>
+<td>AAOS 区域配置编号</td>
+<td>zoneId = displayId</td>
+</tr>
+<tr>
+<td>seat area ID</td>
+<td><code>VehicleAreaSeat</code> 座位区域值</td>
+<td>seat = zoneId</td>
+</tr>
+<tr>
+<td>audio zoneId</td>
+<td>独立音频区域，显式关联 occupant</td>
+<td>audio zone = occupant zone</td>
+</tr>
+</tbody>
+</table>
+<p><code>DISPLAY_TYPE_MAIN</code> 是区域内显示用途，不是 displayId；多个
+zone 可以各有 MAIN。</p>
+<div class="diagram" data-caption="显示、窗口、输入和用户形成不同关系">
+<pre class="mermaid">flowchart TD
+    A[Local / Virtual DisplayAdapter] --&gt; R[DisplayDeviceRepository]
+    R --&gt; M[LogicalDisplayMapper]
+    M --&gt; D[DMS：LogicalDisplay / DisplayInfo]
+    D --&gt;|显示事件| W[RootWindowContainer / DisplayContent]
+    W --&gt; T[TaskDisplayArea / Task / Activity]
+    D --&gt;|DisplayViewport| I[InputManagerService / InputReader]
+    W --&gt;|输入窗口信息| X[InputDispatcher]
+    I --&gt;|目标与坐标| X
+    U[UserController / UserManagerService&lt;br/&gt;UserVisibilityMediator] --&gt;|显示可见性检查| W
+    C[CarOccupantZoneService&lt;br/&gt;zone-display-user] --&gt; H[Car helper / Launch modifier]
+    H --&gt;|启动选屏| W
+    CU[CarUserService] --&gt;|启动 / 停止| U
+    U --&gt;|经 helper 通知| CU
+    CU --&gt;|分配 / 释放| C
+    CI[CarInputService] --&gt;|seat + type 查询| C
+    CI --&gt;|设定事件显示后注入| I</pre>
+</div>
+<p>DMS 不直接创建 DisplayContent；UserManager 不创建窗口；也不是所有
+Linux 输入都先经过 CarInputService。</p>
+<h2 data-number="3.3" id="职责与取舍"><span
+class="header-section-number">3.3</span> 职责与取舍</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>主责任与真实入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DMS</td>
+<td>显示访问/事件、虚拟输出和
+viewport；<code>createVirtualDisplayInternal</code>、<code>configureDisplayLocked</code></td>
+</tr>
+<tr>
+<td>WMS/ATMS</td>
+<td>显示容器、任务/窗口配置与拆除；<code>RootWindowContainer.onDisplayAdded</code>、<code>DisplayContent.remove</code></td>
+</tr>
+<tr>
+<td>InputReader/Dispatcher</td>
+<td>设备/坐标选择与窗口投递；<code>InputDevice.configureInternal</code>、<code>TouchInputMapper.findViewport</code></td>
+</tr>
+<tr>
+<td>UserController</td>
+<td>用户启动、停止、切换、解锁；<code>startUserVisibleOnDisplay</code>、<code>startUserNoChecks</code></td>
+</tr>
+<tr>
+<td>UMS/mediator</td>
+<td>用户信息与显示可见性；<code>assignUserToDisplayOnStart</code>、<code>isUserVisible</code></td>
+</tr>
+<tr>
+<td>CarOccupantZoneService</td>
+<td>区域、活动显示与用户关系；<code>init</code>、<code>handleActiveDisplaysLocked</code>、<code>assignVisibleUserToOccupantZone</code></td>
+</tr>
+<tr>
+<td>CarUserService</td>
+<td>AAOS
+用户请求与回调协调；<code>startUser</code>、<code>onUserLifecycleEvent</code>、<code>assignVisibleUserToZone</code></td>
+</tr>
+<tr>
+<td>CarInputService</td>
+<td>带 seat/type
+的汽车事件选屏；<code>onKeyEvent</code>、<code>onMotionEvent</code>、<code>getDisplayIdForSeat</code></td>
+</tr>
+<tr>
+<td>CarServiceHelperService</td>
+<td>system_server 与 CarService 的用户事件/启动策略桥接</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选</th>
+<th>价值</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>设备/逻辑显示分离</td>
+<td>硬件与上层永远一对一</td>
+<td>容纳布局、镜像、启用状态</td>
+<td>数量和编号不能直接推导</td>
+</tr>
+<tr>
+<td>DMS/WMS 分工</td>
+<td>显示服务包办任务</td>
+<td>分离输出和界面复杂度</td>
+<td>通知/traversal 异步</td>
+</tr>
+<tr>
+<td>运行/可见性分离</td>
+<td>启动用户都可见</td>
+<td>后台服务与指定屏可见用户并存</td>
+<td>回调先后需协调</td>
+</tr>
+<tr>
+<td>配置使用 port/unique ID</td>
+<td>硬编码逻辑 ID</td>
+<td>接近设备身份</td>
+<td>仍需核有效配置</td>
+</tr>
+<tr>
+<td>输入关联独立</td>
+<td>inputTypes 自动绑定设备</td>
+<td>区分能力、硬件关联、事件选屏</td>
+<td>两条输入路径分别取证</td>
+</tr>
+<tr>
+<td>访问/启动/镜像分别检查</td>
+<td>创建成功就任意使用</td>
+<td>防内容泄露和越权</td>
+<td>必须沿真实权限链判断</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="实现流程一显示生命周期贯穿窗口与输入"><span
+class="header-section-number">4</span>
+实现流程一：显示生命周期贯穿窗口与输入</h1>
+<h2 data-number="4.1" id="建立与更新"><span
+class="header-section-number">4.1</span> 建立与更新</h2>
+<div class="diagram"
+data-caption="显示通知和输入 viewport 通过不同路径生效">
+<pre class="mermaid">sequenceDiagram
+    participant A as LocalDisplayAdapter
+    participant R as Repository / Mapper
+    participant D as DMS
+    participant W as RootWindowContainer / WMS
+    participant I as InputManagerService
+    A-&gt;&gt;A: onHotplug → tryConnectDisplayLocked
+    A-&gt;&gt;R: DISPLAY_DEVICE_EVENT_ADDED
+    R-&gt;&gt;R: 创建逻辑显示、布局与信息更新
+    R-&gt;&gt;D: onLogicalDisplayEventLocked&lt;br/&gt;CONNECTED / ADDED 等
+    D-&gt;&gt;D: sendDisplayEventLocked&lt;br/&gt;Handler 排队并安排 traversal
+    D--&gt;&gt;W: DisplayListener.onDisplayAdded
+    W-&gt;&gt;W: getDisplayContentOrCreate&lt;br/&gt;DisplayContent / TDA 层级
+    W-&gt;&gt;D: traversal 应用显示事务
+    D-&gt;&gt;D: configureDisplayLocked&lt;br/&gt;populateViewportLocked
+    D--&gt;&gt;I: MSG_UPDATE_VIEWPORT&lt;br/&gt;setDisplayViewports
+    I-&gt;&gt;I: native InputReader 更新关联与坐标</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>真符号</th>
+<th>作用与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>热插拔</td>
+<td><code>LocalDisplayAdapter.LocalDisplayEventListener.onHotplug</code></td>
+<td>显示锁下区分连接/断开</td>
+</tr>
+<tr>
+<td>设备收集</td>
+<td><code>DisplayDeviceRepository.handleDisplayDeviceAdded</code></td>
+<td>去重并向 repository listeners 发事件</td>
+</tr>
+<tr>
+<td>建立逻辑显示</td>
+<td><code>LogicalDisplayMapper.handleDisplayDeviceAddedLocked</code>、<code>createNewLogicalDisplayLocked</code></td>
+<td>不是直接使用物理 port 整数</td>
+</tr>
+<tr>
+<td>信息/有效性</td>
+<td><code>LogicalDisplayMapper.updateLogicalDisplaysLocked</code>、<code>LogicalDisplay.updateLocked</code></td>
+<td>计算状态、信息变化与逻辑事件</td>
+</tr>
+<tr>
+<td>DMS 分发</td>
+<td><code>DisplayManagerService.LogicalDisplayListener.onLogicalDisplayEventLocked</code>、<code>sendDisplayEventLocked</code></td>
+<td>分类处理并排队客户端事件</td>
+</tr>
+<tr>
+<td>WMS 创建</td>
+<td><code>RootWindowContainer.onDisplayAdded</code>、<code>getDisplayContentOrCreate</code></td>
+<td>全局锁下取得/创建 DisplayContent；建立 display-area/TDA 层级</td>
+</tr>
+<tr>
+<td>配置输出</td>
+<td><code>DisplayManagerService.performTraversalLocked</code>、<code>configureDisplayLocked</code></td>
+<td>应用投影事务；支持输入匹配的设备才生成 viewport</td>
+</tr>
+<tr>
+<td>输入更新</td>
+<td><code>DisplayManagerService.populateViewportLocked</code>、<code>InputManagerService.setDisplayViewportsInternal</code></td>
+<td>viewport 带 displayId、frame、旋转/身份，送 native</td>
+</tr>
+</tbody>
+</table>
+<p>原样摘录，对应第一步：事件进入设备路径，不是直接创建 Activity。</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onHotplug</span><span class="op">(</span><span class="dt">long</span> timestampNanos<span class="op">,</span> <span class="dt">long</span> physicalDisplayId<span class="op">,</span> <span class="dt">boolean</span> connected<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>            <span class="kw">synchronized</span> <span class="op">(</span><span class="fu">getSyncRoot</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> <span class="op">(</span>connected<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                    <span class="fu">tryConnectDisplayLocked</span><span class="op">(</span>physicalDisplayId<span class="op">);</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                    <span class="fu">tryDisconnectDisplayLocked</span><span class="op">(</span>physicalDisplayId<span class="op">);</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>虚拟显示的创建链是 <code>DisplayManager.createVirtualDisplay</code> →
+<code>DisplayManagerService.createVirtualDisplayInternal</code> →
+<code>VirtualDisplayAdapter</code>，之后同样进入设备/逻辑显示体系。它的
+Surface、尺寸和密度由调用方提供，不伪装成物理热插拔。</p>
+<p>显示更新走另一组方法：<code>DisplayDeviceRepository.handleDisplayDeviceChanged</code>
+应用 pending info；mapper 的 <code>onDisplayDeviceChangedLocked</code>
+重算逻辑显示；WMS 的 <code>RootWindowContainer.onDisplayChanged</code>
+调 <code>DisplayContent.requestDisplayUpdate</code> 应用变化，还可以经
+<code>setDisplayInfoOverrideFromWindowManagerInternal</code>
+把覆盖信息反馈给 DMS。</p>
+<p>事件粒度也要注意。Android 16 把变化细分成状态、刷新率等事件；普通的
+onDisplayChanged
+不是每次都表示尺寸改变，订阅它也不等于订阅了所有高频变化。收到
+onDisplayAdded 更不能证明输入关联、窗口焦点和用户分配已经就绪。</p>
+<h2 data-number="4.2" id="移除任务处理与资源清理"><span
+class="header-section-number">4.2</span> 移除、任务处理与资源清理</h2>
+<div class="diagram"
+data-caption="显示移除分别收束任务、输入和客户端资源">
+<pre class="mermaid">flowchart TD
+    A[物理断开 / VirtualDisplay.release&lt;br/&gt;或逻辑显示不再可用] --&gt; B[Repository / Mapper 重算]
+    B --&gt; C[DMS REMOVED 通知&lt;br/&gt;与 DISCONNECTED 区分]
+    C --&gt; D[RootWindowContainer.onDisplayRemoved]
+    D --&gt; E[DisplayContent.remove&lt;br/&gt;窗口 Context 移除通知]
+    E --&gt; F[TDA.prepareForRemoval / removeAllTasks]
+    F --&gt; G{销毁策略 / Task 不可重挂?}
+    G --&gt;|是| H[Task.remove]
+    G --&gt;|否| J[选择目标 TDA&lt;br/&gt;考虑可见后台用户主显示]
+    J --&gt; K[Task.reparent&lt;br/&gt;模式与 Activity 配置更新]
+    H --&gt; L[DisplayContent 延迟拆除]
+    K --&gt; L
+    L --&gt; M[InputMonitor.onDisplayRemoved&lt;br/&gt;事务报告后清理输入]
+    C --&gt; N[客户端停用旧显示对象/UI]</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>阶段</th>
+<th>真符号</th>
+<th>关键行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>设备断连</td>
+<td><code>LocalDisplayAdapter.tryDisconnectDisplayLocked</code>、<code>DisplayDeviceRepository.handleDisplayDeviceRemoved</code></td>
+<td>删除设备，mapper 重算</td>
+</tr>
+<tr>
+<td>虚拟输出正常释放</td>
+<td><code>VirtualDisplay.release</code>、<code>DisplayManagerService.releaseVirtualDisplayInternal</code>、<code>VirtualDisplayAdapter.releaseVirtualDisplayLocked</code></td>
+<td>销毁设备、解除 death 关联，触发移除</td>
+</tr>
+<tr>
+<td>异常兜底</td>
+<td><code>VirtualDisplayAdapter.VirtualDisplayDevice.binderDied</code></td>
+<td>token 死亡时销毁并发设备移除事件</td>
+</tr>
+<tr>
+<td>逻辑移除</td>
+<td><code>DisplayManagerService.handleLogicalDisplayRemovedLocked</code></td>
+<td>仍有效设备可保留；disconnected 才释放对应设备资源</td>
+</tr>
+<tr>
+<td>WMS 拆除</td>
+<td><code>RootWindowContainer.onDisplayRemoved</code>、<code>DisplayContent.remove</code></td>
+<td>拒绝移除 primary；可按开关走断开 transition</td>
+</tr>
+<tr>
+<td>任务处理</td>
+<td><code>DisplayContent.clearAllTasksOnDisplay</code>、<code>TaskDisplayArea.prepareForRemoval</code>、<code>removeAllTasks</code></td>
+<td>由销毁策略与 <code>Task.shouldReparentOnDisplayRemoval</code>
+决定销毁/重挂</td>
+</tr>
+<tr>
+<td>目标选择</td>
+<td><code>TaskDisplayArea.getReparentToTaskDisplayArea</code></td>
+<td>可见后台 full user 尝试用户主显示 TDA，否则回退默认</td>
+</tr>
+<tr>
+<td>输入清理</td>
+<td><code>DisplayContent.removeImmediately</code>、<code>InputMonitor.onDisplayRemoved</code></td>
+<td>取消 pending 更新，等待输入窗口事务报告后清理</td>
+</tr>
+</tbody>
+</table>
+<p>这里有三个边界。第一，removed
+不必是拔线。第二，不是所有任务都回默认屏。第三，显示删除不等于用户停止。如果用户的主显示也失效了，fallback
+不构成“乘客 UI
+无损或仍隔离”的产品保证。产品上要求“拔屏就停止乘客”的，必须另查真实调用策略。</p>
+<div class="callout danger">
+<p>reparent 只改层级和位置，不改
+user/UID；它不包办目标显示的权限、资源配置和输入关联。内部的删除重挂也不能被应用拿来当越权启动的替代路径。</p>
+</div>
+<h1 data-number="5" id="实现流程二用户与-aaos-乘员分配生效和释放"><span
+class="header-section-number">5</span> 实现流程二：用户与 AAOS
+乘员分配、生效和释放</h1>
+<h2 data-number="5.1" id="用户状态不是一个-current-user"><span
+class="header-section-number">5.1</span> 用户状态不是一个 current
+user</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>概念</th>
+<th>含义与边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>system user</td>
+<td>用户 0，承担系统职责，不总是驾驶员</td>
+</tr>
+<tr>
+<td>headless system user mode</td>
+<td>系统用户无交互 UI，交互 full user 与它分离；不自动允许多乘客</td>
+</tr>
+<tr>
+<td>foreground/current user</td>
+<td>全局前台切换语义，不代表所有显示的使用者</td>
+</tr>
+<tr>
+<td>visible background full user</td>
+<td>能力允许时在分配屏上可见的后台 full user；非所有后台用户</td>
+</tr>
+<tr>
+<td>profile/特殊可见用户</td>
+<td>有用户组和特殊规则，不应直接等同乘客 full user</td>
+</tr>
+</tbody>
+</table>
+<p>两件事分开管：<code>UserController</code> 管
+BOOTING、RUNNING_LOCKED、RUNNING_UNLOCKING、RUNNING_UNLOCKED、STOPPING、SHUTDOWN
+这些状态；<code>UserVisibilityMediator</code> 管谁在哪块屏可见。VISIBLE
+事件可以与 STARTING/UNLOCKED
+不同顺序出现，也可能只是已运行的后台用户获得显示后的变化。</p>
+<p>能力开关的读取链是：<code>UserManager.isVisibleBackgroundUsersEnabled</code>
+读取 <code>fw.visible_bg_users</code>，默认值取
+<code>config_multiuserVisibleBackgroundUsers</code>；默认屏的能力另看
+<code>fw.visible_bg_users_on_default_display</code> 与
+<code>config_multiuserVisibleBackgroundUsersOnDefaultDisplay</code>。已核的基础资源里这两项都是
+false，但<strong>未核有效覆盖/设备属性</strong>，不能据此肯定或否定车型支持。</p>
+<p>还要看清 DMS 的边界：DMS 管显示存在性和访问，不是 full-user
+分配的主状态库。<code>DisplayInfo.ownerUid</code>
+表达的是显示所有者语义，不能替代 mediator 的映射，也不能拿来当乘客的
+userId。</p>
+<h2 data-number="5.2" id="两项真实配置不当作车型运行配置"><span
+class="header-section-number">5.2</span>
+两项真实配置，不当作车型运行配置</h2>
+<p>来源：<code>packages/services/Car/service/res/values/config.xml</code>，以下均为基础原文。</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode xml"><code class="sourceCode xml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">string-array</span> <span class="ot">translatable=</span><span class="st">&quot;false&quot;</span> <span class="ot">name=</span><span class="st">&quot;config_occupant_zones&quot;</span>&gt;</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">item</span>&gt;occupantZoneId=0,occupantType=DRIVER,seatRow=1,seatSide=driver&lt;/<span class="kw">item</span>&gt;</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">string-array</span>&gt;</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode xml"><code class="sourceCode xml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">string-array</span> <span class="ot">translatable=</span><span class="st">&quot;false&quot;</span> <span class="ot">name=</span><span class="st">&quot;config_occupant_display_mapping&quot;</span>&gt;</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">item</span>&gt;displayPort=0,displayType=MAIN,occupantZoneId=0,inputTypes=TOUCH_SCREEN|DPAD_KEYS|NAVIGATE_KEYS|ROTARY_NAVIGATION&lt;/<span class="kw">item</span>&gt;</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">string-array</span>&gt;</span></code></pre></div>
+<p>解析链是 <code>CarOccupantZoneService.init</code> →
+<code>parseOccupantZoneConfigsLocked</code> /
+<code>parseDisplayConfigsLocked</code> →
+<code>handleActiveDisplaysLocked</code>。两个解析各建一套：前者建区域/座位，后者建显示身份、用途、区域与声明的输入能力；然后
+<code>handleActiveDisplaysLocked</code> 枚举真实显示做匹配。</p>
+<p>匹配的优先级：标准先按 physical port，其次 unique ID；已核车机 ROM 的
+<code>findDisplayConfigForDisplayLocked</code> 在此之上<strong>增加
+displayName 优先匹配</strong>——这是厂商行为，不把它当所有 Android 16
+的契约。配置里的 inputTypes 只是能力声明，系统不会因此调用
+addPortAssociation，它也不证明触摸/遥控器已经关联。</p>
+<h2 data-number="5.3" id="启动到可见再分配区域"><span
+class="header-section-number">5.3</span> 启动到可见，再分配区域</h2>
+<div class="diagram"
+data-caption="用户状态机、可见性和 AAOS 区域分配协同但非原子事务">
+<pre class="mermaid">sequenceDiagram
+    participant C as CarUserService
+    participant A as AMS / UserController
+    participant U as UMS / UserVisibilityMediator
+    participant H as CarServiceHelper
+    participant Z as CarOccupantZoneService
+    C-&gt;&gt;C: startUser → startUserInternal&lt;br/&gt;检查用户、显示和占用
+    C-&gt;&gt;A: ActivityManagerHelper&lt;br/&gt;startUserInBackgroundVisibleOnDisplay
+    A-&gt;&gt;U: assignUserToDisplayOnStart&lt;br/&gt;校验能力并更新映射
+    U--&gt;&gt;H: onUserVisibilityChanged → VISIBLE
+    A--&gt;&gt;H: onUserStarting / onUserUnlocked&lt;br/&gt;不要求与 VISIBLE 固定先后
+    H--&gt;&gt;C: helper / proxy → onUserLifecycleEvent
+    C-&gt;&gt;C: onUserStarting / onUserVisible&lt;br/&gt;协调运行和可见状态
+    C-&gt;&gt;Z: assignVisibleUserToOccupantZone&lt;br/&gt;用户主显示 → zone
+    Z-&gt;&gt;Z: 更新 userId、同步 helper、广播
+    C-&gt;&gt;A: 停止用户请求
+    A-&gt;&gt;U: unassignUserFromDisplayOnStop&lt;br/&gt;主显示 / 额外显示清理
+    U--&gt;&gt;H: 可见性变化 → INVISIBLE
+    H--&gt;&gt;C: onUserInvisible
+    C-&gt;&gt;Z: unassignInvisibleUserFromZone&lt;br/&gt;unassignOccupantZone
+    Z-&gt;&gt;Z: 清除乘客 userId、同步与广播</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>真符号</th>
+<th>已核语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>请求/检查</td>
+<td><code>CarUserService.startUser</code>、<code>handleStartUser</code>、<code>startUserInternal</code></td>
+<td>权限后 Handler 执行，查用户、显示、已有主显示及安全用户条件</td>
+</tr>
+<tr>
+<td>Android 调用</td>
+<td><code>ActivityManagerHelper.startUserInBackgroundVisibleOnDisplay</code>、<code>ActivityManagerService.startUserInBackgroundVisibleOnDisplay</code></td>
+<td>built-in helper 经 Binder；AMS 校验可用显示</td>
+</tr>
+<tr>
+<td>状态机入口</td>
+<td><code>UserController.startUserVisibleOnDisplay</code>、<code>startUserNoChecks</code></td>
+<td>BACKGROUND_VISIBLE，先分配显示，失败则拒绝</td>
+</tr>
+<tr>
+<td>分配核心</td>
+<td><code>UserManagerService.LocalService.assignUserToDisplayOnStart</code>、<code>UserVisibilityMediator.assignUserToDisplayOnStart</code></td>
+<td>锁下校验并更新可见 profile group、主显示映射</td>
+</tr>
+<tr>
+<td>可见性通知</td>
+<td><code>UserVisibilityMediator.dispatchVisibilityChanged</code></td>
+<td>比较前后集合，Handler 通知，不在映射锁内广播</td>
+</tr>
+<tr>
+<td>system_server 桥</td>
+<td><code>CarServiceHelperService</code> 注册的
+<code>UserVisibilityListener.onUserVisibilityChanged</code></td>
+<td>转成 Car VISIBLE/INVISIBLE，并通知 launch modifier</td>
+</tr>
+<tr>
+<td>跨进程事件</td>
+<td><code>CarServiceHelperServiceUpdatableImpl.sendUserLifecycleEvent</code>、<code>CarServiceProxy.sendUserLifecycleEventInternal</code>、<code>ICarImpl.ICarSystemServerClientImpl.onUserLifecycleEvent</code></td>
+<td>helper/proxy → CarService → CarUserService</td>
+</tr>
+<tr>
+<td>协调顺序</td>
+<td><code>CarUserService.onUserStarting</code>、<code>onUserVisible</code></td>
+<td>用实际可见状态和待可见集合协调两种先后</td>
+</tr>
+<tr>
+<td>找区域/分配</td>
+<td><code>CarUserService.assignVisibleUserToZone</code>、<code>CarOccupantZoneService.assignVisibleUserToOccupantZoneUnchecked</code></td>
+<td>主显示找 zone；要求可见且不能同时属另一 zone；失败有停止补偿</td>
+</tr>
+<tr>
+<td>Android 释放</td>
+<td><code>UserController.stopSingleUserLU</code>、<code>UserVisibilityMediator.unassignUserFromDisplayOnStop</code></td>
+<td>STOPPING 时清理主/额外显示与可见组，再异步停止</td>
+</tr>
+<tr>
+<td>AAOS 释放</td>
+<td><code>CarUserService.onUserInvisible</code>、<code>unassignInvisibleUserFromZone</code>、<code>CarOccupantZoneService.unassignOccupantZoneUnchecked</code></td>
+<td>收束适用用户 UI/区域；driver zone 不能随意解除</td>
+</tr>
+</tbody>
+</table>
+<p>原样摘录
+<code>UserController.startUserNoChecks</code>，对应“显示分配是启动关口”。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">traceBegin</span><span class="op">(</span><span class="st">&quot;assignUserToDisplayOnStart&quot;</span><span class="op">);</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>            <span class="dt">int</span> result <span class="op">=</span> mInjector<span class="op">.</span><span class="fu">getUserManagerInternal</span><span class="op">().</span><span class="fu">assignUserToDisplayOnStart</span><span class="op">(</span>userId<span class="op">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                    userInfo<span class="op">.</span><span class="fu">profileGroupId</span><span class="op">,</span> userStartMode<span class="op">,</span> displayId<span class="op">);</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">traceEnd</span><span class="op">();</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>result <span class="op">==</span> USER_ASSIGNMENT_RESULT_FAILURE<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>                Slogf<span class="op">.</span><span class="fu">e</span><span class="op">(</span>TAG<span class="op">,</span> <span class="st">&quot;%s user(%d) / display (%d) assignment failed: %s&quot;</span><span class="op">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">userStartModeToString</span><span class="op">(</span>userStartMode<span class="op">),</span> userId<span class="op">,</span> displayId<span class="op">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">userAssignmentResultToString</span><span class="op">(</span>result<span class="op">));</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span></code></pre></div>
+<p>方向要分清：不是 Car 先把 userId 写给 DMS。Android
+先建立可见性/显示状态，Car
+再根据用户主显示去关联区域；这中间存在异步与补偿。</p>
+<h2 data-number="5.4" id="切换解锁与-helper-选屏边界"><span
+class="header-section-number">5.4</span> 切换、解锁与 helper
+选屏边界</h2>
+<p>切换的链路：<code>UserController.dispatchUserSwitch</code> /
+<code>dispatchUserSwitchComplete</code> 调用 observer 的
+switching/complete；系统服务经 <code>SystemServiceManager</code>
+收到用户回调，Car helper 的 <code>onUserSwitching</code>
+负责转发。<code>CarOccupantZoneService.handleUserChangesLocked</code>
+则把 current user 关联到已有的 driver zone，并清掉不再可见的乘客。</p>
+<p>解锁由
+<code>UserController.finishUserUnlocking</code>、<code>finishUserUnlocked</code>
+推进，Car helper 的 <code>onUserUnlocked</code> 再发
+UNLOCKED。这里记住一件事：<strong>启动响应、VISIBLE、UNLOCKED、切换完成不是同一回事；乘客可见也不要求全局切换。</strong></p>
+<p>查证时留意：<code>UserVisibilityMediator.getUserAssignedToDisplay</code>
+带 current-user
+fallback，查到的结果未必是显式分配的证据；要下结论，需结合主显示、<code>isUserVisible(userId, displayId)</code>
+和 zone 状态一起看。</p>
+<p>已核同步链：<code>CarOccupantZoneService.syncStateAndSendConfigChangeEvent</code>
+→ <code>doSyncWithCarServiceHelper</code> →
+<code>updatePassengerDisplays</code> /
+<code>updateUserAssignmentForDisplays</code> →
+<code>CarServiceHelperWrapper.setPassengerDisplays</code> /
+<code>setDisplayAllowlistForUser</code> →
+<code>CarServiceHelperServiceUpdatableImpl.ICarServiceHelperImpl</code>
+→ <code>CarLaunchParamsModifierUpdatableImpl.setPassengerDisplays</code>
+/ <code>setDisplayAllowListForUser</code>。</p>
+<p>两个细节。一是注意链尾方法名中 <code>AllowList</code>
+的大小写不同。二是这条链只影响启动选屏：它不替代 WMS 权限，也不修改 DMS
+的 ownerUid。源码里空 allowlist 会跳过同步，所以不能说一次 unassign
+必然清空 helper
+的全部旧状态；用户不可见或停止还有其他清理路径，车型最终状态待核。</p>
+<h1 data-number="6" id="输入归属汽车-seat-事件与物理设备关联分开"><span
+class="header-section-number">6</span> 输入归属：汽车 seat
+事件与物理设备关联分开</h1>
+<div class="diagram"
+data-caption="seat 选屏与 Linux 输入设备关联是两条入口">
+<pre class="mermaid">flowchart TD
+    A[汽车事件：seat + displayType] --&gt; B[CarInputService]
+    B --&gt; C[getOccupantZoneIdForSeat&lt;br/&gt;seat → zone]
+    C --&gt; D[getDisplayForOccupant&lt;br/&gt;zone + type → displayId]
+    D --&gt; E[assignDisplayIdForSeat&lt;br/&gt;默认处理器注入]
+    F[Linux 设备：location / descriptor / idc] --&gt; G[InputManagerService associations]
+    G --&gt; H[InputDevice.configureInternal&lt;br/&gt;port / unique ID 查 viewport]
+    V[DMS DisplayViewport&lt;br/&gt;身份、displayId、坐标、旋转] --&gt; H
+    H --&gt; K[TouchInputMapper.findViewport]
+    E --&gt; X[InputDispatcher：窗口/焦点投递]
+    K --&gt; X
+    W[WMS InputMonitor 输入窗口信息] --&gt; X</pre>
+</div>
+<h2 data-number="6.1" id="已核两条路径"><span
+class="header-section-number">6.1</span> 已核两条路径</h2>
+<p><strong>汽车事件</strong>这条路：<code>CarInputService.onMotionEvent</code>
+→ <code>assignDisplayIdForSeat</code> → <code>getDisplayIdForSeat</code>
+→ <code>CarOccupantZoneService.getOccupantZoneIdForSeat</code> /
+<code>getDisplayForOccupant</code>，把事件的 displayId 写好，再交给默认
+motion handler。按键经 <code>notifyKeyEventListener</code>
+选屏后，交给注册的 listener 或默认 key handler；构造默认处理器用的是
+<code>InputManagerHelper.injectInputEvent</code>，走核心输入的异步注入。</p>
+<p>另外两点边界：车机 ROM 对驾驶位的 onKeyEvent
+有专用业务通道修改，不能承诺所有方向盘按键都走默认注入；也不能假定所有物理输入都经过
+CarInputService。</p>
+<p><strong>物理关联</strong>是另一条路。静态部分：<code>InputManagerService.loadStaticInputPortAssociations</code>
+优先读 ODM 的
+<code>etc/input-port-associations.xml</code>，没有这个文件再读 vendor
+的，由 <code>ConfigurationProcessor.processInputPortAssociations</code>
+解析。运行期部分：<code>addPortAssociation</code> 更新运行期的
+inputPort→displayPort 映射；<code>getInputPortAssociations</code>
+把两套合并并以运行期值覆盖静态值；移除运行期关联后可以恢复静态值。</p>
+<p>另有 <code>addUniqueIdAssociationByPort</code> /
+<code>addUniqueIdAssociationByDescriptor</code>，它们指向的是 display
+unique ID。这些接口都需要 <code>ASSOCIATE_INPUT_DEVICE_TO_DISPLAY</code>
+权限，不是普通应用能任意重布线的能力。</p>
+<p>到了 native 层，<code>InputDevice.configureInternal</code> 根据设备的
+location/descriptor 和配置，去找 port 或 unique ID 对应的
+viewport；<code>TouchInputMapper.findViewport</code>
+优先用设备关联，此外还有 pointer 指定显示、idc 的
+uniqueDisplayId、touch-navigation、内部/外部 fallback
+等来源。不要假定所有设备默认落屏 0。</p>
+<p>已核车机 ROM 增加了 <strong>VID:PID→port
+fallback</strong>，但实际遥控器、关联文件和有效条目都未核。代码里有这条路，不证明设备真走这条路。共享同一物理
+port 的拆分显示也必须核实际 viewport，不能猜出完整的车辆映射。</p>
+<h2 data-number="6.2" id="最终投递与其他体系"><span
+class="header-section-number">6.2</span> 最终投递与其他体系</h2>
+<p>到最终投递这一环，各类输入要的东西不同：触摸要坐标和
+hit-test，键盘方向键要目标显示上的窗口/焦点，pointer
+又有自己的选择逻辑。DMS 的 viewport 不是 WMS 的输入窗口信息，事件里的
+displayId 也不单独保证事件命中。</p>
+<p>用户授权解决的是“合适的 user 能建立界面”；已核 seat
+输入主要先选显示，不是每个事件都直接去查 zone 的
+userId。TouchMode/焦点见 <a
+href="study/02_Android_TouchMode_触摸模式.html">TouchMode</a>，输入设备没进入系统时不要先查焦点框。</p>
+<p>IME 归窗口焦点与显示策略这一层管，由 WMS 和输入法服务协作决定，不是
+ownerUid/zone 单个字段能定的，见 <a
+href="android-window-layout-insets-ime.html">窗口布局、Insets 与
+IME</a>。Audio zone 则通过显式映射关联 occupant
+zone，<code>handleAudioZoneChangesLocked</code> 消费这份关联；注意两种
+ID 不同，不能据显示归属就断言耳机路由正确。</p>
+<h1 data-number="7" id="生命周期线程配置与性能"><span
+class="header-section-number">7</span> 生命周期、线程、配置与性能</h1>
+<h2 data-number="7.1" id="同一进程不等于同一显示配置"><span
+class="header-section-number">7.1</span> 同一进程不等于同一显示配置</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>需要什么</th>
+<th>来源</th>
+<th>错用结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>显示存在性</td>
+<td>DisplayManager 查询/监听</td>
+<td>缓存旧 ID，移除后继续操作</td>
+</tr>
+<tr>
+<td>指定显示资源度量</td>
+<td><code>ContextImpl.createDisplayContext</code></td>
+<td>主屏 density 用到后排</td>
+</tr>
+<tr>
+<td>动态 UI 配置</td>
+<td>Activity 或适用的 WindowContext</td>
+<td>application Context 不能代表每个窗口</td>
+</tr>
+<tr>
+<td>可用边界/Insets</td>
+<td>该窗口的 WindowMetrics/View Insets</td>
+<td>physical mode 大小不能代表任务区域</td>
+</tr>
+</tbody>
+</table>
+<p>DisplayContext 会创建指定显示的 Resources 并强制 display
+override，但它<strong>不搬窗口、不切用户</strong>；源码也明确，它的配置覆盖不等于完整窗口配置上下文的动态更新。所以别长期缓存它来替代
+Activity/WindowContext。</p>
+<p><code>ContextImpl.createWindowContextInternal</code> 的做法是：建
+WindowTokenClient、关联 Resources、把 Context attach 到
+DisplayArea，然后接收服务端配置。注意创建 Context 本身不授予窗口类型或
+overlay 权限。</p>
+<p><code>ActivityRecord.ensureActivityConfiguration</code>
+按差异和处理能力，选择发通知还是走
+<code>relaunchActivityLocked</code>；客户端的
+<code>ActivityThread.performActivityConfigurationChanged</code> 先更新
+Activity 的 Resources，再分派 moved/configuration
+callback。所以跨屏之后可能只是收到通知，也可能被重建——不是一定
+onCreate，也不是绝不重建。见 <a
+href="study/13_Android_窗口与图层_reparent_场景与原理.html">reparent</a>；另外迁移不换
+UID，业务状态需可恢复。</p>
+<h2 data-number="7.2" id="线程与所有权"><span
+class="header-section-number">7.2</span> 线程与所有权</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>工作</th>
+<th>同步/执行边界</th>
+<th>纪律</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>repository/mapper</td>
+<td>DMS <code>mSyncRoot</code></td>
+<td>锁内一致，不跑应用业务</td>
+</tr>
+<tr>
+<td>DMS listener</td>
+<td>Handler 排队、<code>deliverDisplayEvent</code></td>
+<td>客户端按 Handler/Executor；不是输入就绪屏障</td>
+</tr>
+<tr>
+<td>DisplayContent</td>
+<td>WMS <code>mGlobalLock</code>，可能延迟/transition 拆除</td>
+<td>removed 不等于全部事务完成</td>
+</tr>
+<tr>
+<td>viewport</td>
+<td>DMS Handler 比较/拷贝，锁外交 InputManagerInternal</td>
+<td>状态快照与输入更新分离</td>
+</tr>
+<tr>
+<td>输入清理</td>
+<td>InputMonitor animation Handler + 事务报告</td>
+<td>防旧输入窗口更新晚到</td>
+</tr>
+<tr>
+<td>用户可见性</td>
+<td>mediator <code>mLock</code>，之后 Handler 通知</td>
+<td>与 STARTING/UNLOCKED 无固定先后</td>
+</tr>
+<tr>
+<td>Car 请求/区域</td>
+<td>CarUserService Handler、zone 锁与串行广播</td>
+<td>listener 快返回，查询最终状态</td>
+</tr>
+<tr>
+<td>监听/虚拟输出</td>
+<td>zone <code>init</code> 注册、<code>release</code>
+注销；VirtualDisplay token death</td>
+<td>正常解注册/release，异常 death 仅兜底</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="7.3" id="性能要点"><span
+class="header-section-number">7.3</span> 性能要点</h2>
+<p>每加一块新显示，系统就多一份容器、窗口、系统装饰、合成输出和
+viewport；虚拟输出另有 buffer 内存和生产/消费成本。尺寸、density、mode
+的变化可能引发布局、资源更新甚至 Activity 重建，所以不要用每帧 resize
+做动画。</p>
+<p>回调要按需过滤 Android 16
+的显示事件，回调里别同步做网络请求或全量扫描。多用户意味着更多常驻服务和
+UI；代码里存在某个分支，不表示内存规格允许任意并发。缓存要以显示/窗口变化作为失效条件；具体帧率、内存和回调延迟需实测，本文不填未经测量的数字。</p>
+<h1 data-number="8" id="应用与适用场景"><span
+class="header-section-number">8</span> 应用与适用场景</h1>
+<h2 data-number="8.1" id="api-与三道权限边界"><span
+class="header-section-number">8.1</span> API 与三道权限边界</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>层级/用途</th>
+<th>边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DisplayManager.getDisplays/getDisplay</code></td>
+<td>普通 SDK 查询</td>
+<td>可见性/访问限制，getDisplay 可 null</td>
+</tr>
+<tr>
+<td><code>registerDisplayListener/unregisterDisplayListener</code></td>
+<td>普通 SDK 监听</td>
+<td>成对管理、指定执行线程、重新查询</td>
+</tr>
+<tr>
+<td><code>Context.createDisplayContext/createWindowContext</code></td>
+<td>SDK 资源/UI 环境</td>
+<td>非任务迁移、非用户授权</td>
+</tr>
+<tr>
+<td><code>DisplayManager.createVirtualDisplay</code></td>
+<td>SDK 自有输出</td>
+<td>own-content 不等于镜像/secure/trusted</td>
+</tr>
+<tr>
+<td><code>VirtualDisplay.resize/setSurface/release</code></td>
+<td>SDK 控制</td>
+<td>detach 非 release，Surface consumer 另管理</td>
+</tr>
+<tr>
+<td><code>ActivityOptions.setLaunchDisplayId</code>、<code>ActivityManager.isActivityStartAllowedOnDisplay</code></td>
+<td>SDK 请求/预检</td>
+<td>非授权保留，真正启动再查</td>
+</tr>
+<tr>
+<td>Car user
+请求、<code>CarOccupantZoneManager.assignVisibleUserToOccupantZone/unassignOccupantZone</code></td>
+<td>系统/受限 Car API</td>
+<td>不是普通 SDK；需用户/区域管理权限</td>
+</tr>
+<tr>
+<td>InputManager association 接口</td>
+<td>隐藏/系统能力</td>
+<td>需 ASSOCIATE_INPUT_DEVICE_TO_DISPLAY</td>
+</tr>
+</tbody>
+</table>
+<p><strong>访问显示</strong>的判断链是
+<code>DisplayInfo.hasAccess</code> →
+<code>Display.hasAccess</code>：公共显示、private
+owner、system/root、UID-present 这些情形按实际代码判断。DMS 的
+<code>getDisplayInfoInternal</code> 也会检查访问。</p>
+<p><strong>创建虚拟输出</strong>时，<code>DisplayManagerService.createVirtualDisplayInternal</code>
+分别校验 AUTO_MIRROR、SECURE、TRUSTED 对应的
+projection/虚拟设备能力或权限；拿到普通 Surface 不等于拿到录屏授权。</p>
+<p><strong>启动 Activity</strong> 由
+<code>ActivityTaskSupervisor.isCallerAllowedToLaunchOnDisplay</code>
+把关：它检查显示有效性和特殊标志、适用的任务承载策略、特权路径、非可信显示上的
+allow-embedded/embedding，再区分公共显示的用户可见性与 private
+owner/UID-present。此外还要符合组件和跨用户权限。基础见 <a
+href="android-permission-security-architecture.html">权限架构</a>、<a
+href="android-pms-install-ota-app-data.html">PMS 与数据</a>。</p>
+<h2 data-number="8.2" id="示例一普通-sdk-监听并注销"><span
+class="header-section-number">8.2</span> 示例一：普通 SDK
+监听并注销</h2>
+<p>省略 imports；Activity 在 onStart/onStop
+成对注册，不做用户分配。显示专属 UI 应在 removed
+时实际停用，这里仅展示观察。</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> ScreenActivity <span class="kw">extends</span> Activity</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">implements</span> DisplayManager<span class="op">.</span><span class="fu">DisplayListener</span> <span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> DisplayManager dm<span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">protected</span> <span class="dt">void</span> <span class="fu">onStart</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span><span class="fu">onStart</span><span class="op">();</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        dm <span class="op">=</span> <span class="fu">getSystemService</span><span class="op">(</span>DisplayManager<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        dm<span class="op">.</span><span class="fu">registerDisplayListener</span><span class="op">(</span><span class="kw">this</span><span class="op">,</span> <span class="kw">new</span> <span class="bu">Handler</span><span class="op">(</span>Looper<span class="op">.</span><span class="fu">getMainLooper</span><span class="op">()));</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span>Display d <span class="op">:</span> dm<span class="op">.</span><span class="fu">getDisplays</span><span class="op">())</span> <span class="fu">onDisplayChanged</span><span class="op">(</span>d<span class="op">.</span><span class="fu">getDisplayId</span><span class="op">());</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onDisplayAdded</span><span class="op">(</span><span class="dt">int</span> id<span class="op">)</span> <span class="op">{</span> <span class="fu">onDisplayChanged</span><span class="op">(</span>id<span class="op">);</span> <span class="op">}</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onDisplayChanged</span><span class="op">(</span><span class="dt">int</span> id<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        Display d <span class="op">=</span> dm<span class="op">.</span><span class="fu">getDisplay</span><span class="op">(</span>id<span class="op">);</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>d <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Context</span> dc <span class="op">=</span> <span class="fu">createDisplayContext</span><span class="op">(</span>d<span class="op">);</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        Log<span class="op">.</span><span class="fu">d</span><span class="op">(</span><span class="st">&quot;Screens&quot;</span><span class="op">,</span> id <span class="op">+</span> <span class="st">&quot;: density=&quot;</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> dc<span class="op">.</span><span class="fu">getResources</span><span class="op">().</span><span class="fu">getDisplayMetrics</span><span class="op">().</span><span class="fu">densityDpi</span><span class="op">);</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onDisplayRemoved</span><span class="op">(</span><span class="dt">int</span> id<span class="op">)</span> <span class="op">{</span> Log<span class="op">.</span><span class="fu">d</span><span class="op">(</span><span class="st">&quot;Screens&quot;</span><span class="op">,</span> <span class="st">&quot;removed=&quot;</span> <span class="op">+</span> id<span class="op">);</span> <span class="op">}</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">protected</span> <span class="dt">void</span> <span class="fu">onStop</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        dm<span class="op">.</span><span class="fu">unregisterDisplayListener</span><span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span><span class="fu">onStop</span><span class="op">();</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-number="8.3" id="示例二own-content-虚拟输出显式释放"><span
+class="header-section-number">8.3</span> 示例二：own-content
+虚拟输出显式释放</h2>
+<p>省略 imports；helper 用 ImageReader
+持有消费端，不是录屏、也不自动启动 Activity。</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="kw">class</span> OwnOutput <span class="kw">implements</span> AutoCloseable <span class="op">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> <span class="bu">ImageReader</span> reader<span class="op">;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> VirtualDisplay vd<span class="op">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">OwnOutput</span><span class="op">(</span><span class="bu">Context</span> context<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        reader <span class="op">=</span> <span class="bu">ImageReader</span><span class="op">.</span><span class="fu">newInstance</span><span class="op">(</span><span class="dv">800</span><span class="op">,</span> <span class="dv">480</span><span class="op">,</span> PixelFormat<span class="op">.</span><span class="fu">RGBA_8888</span><span class="op">,</span> <span class="dv">2</span><span class="op">);</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        DisplayManager dm <span class="op">=</span> context<span class="op">.</span><span class="fu">getSystemService</span><span class="op">(</span>DisplayManager<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        VirtualDisplay out<span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>            out <span class="op">=</span> dm<span class="op">.</span><span class="fu">createVirtualDisplay</span><span class="op">(</span><span class="st">&quot;own-output&quot;</span><span class="op">,</span> <span class="dv">800</span><span class="op">,</span> <span class="dv">480</span><span class="op">,</span> <span class="dv">160</span><span class="op">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>                    reader<span class="op">.</span><span class="fu">getSurface</span><span class="op">(),</span> DisplayManager<span class="op">.</span><span class="fu">VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY</span><span class="op">);</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>out <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">IllegalStateException</span><span class="op">(</span><span class="st">&quot;No virtual display&quot;</span><span class="op">);</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RuntimeException</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>            reader<span class="op">.</span><span class="fu">close</span><span class="op">();</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> e<span class="op">;</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        vd <span class="op">=</span> out<span class="op">;</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">void</span> <span class="fu">close</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        vd<span class="op">.</span><span class="fu">release</span><span class="op">();</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        reader<span class="op">.</span><span class="fu">close</span><span class="op">();</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>业务用完就调用 close。持续读取时要及时 acquire/close Image
+防背压；没有内容生产方就没有画面。两个收尾各管一端：release
+收束服务端，reader.close 收束调用方消费端。注意 setSurface(null) 只是
+detach，Binder death 也不是正常释放的替代。</p>
+<h2 data-number="8.4" id="真实使用方与替代"><span
+class="header-section-number">8.4</span> 真实使用方与替代</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>已核使用方</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新显示窗口容器</td>
+<td><code>RootWindowContainer.setWindowManager/onDisplayAdded</code></td>
+<td>listener 消费真实生命周期</td>
+</tr>
+<tr>
+<td>活动乘员屏</td>
+<td><code>CarOccupantZoneService.init/handleDisplayChange/release</code></td>
+<td>配置候选必须匹配实际显示</td>
+</tr>
+<tr>
+<td>指定屏乘客启动</td>
+<td><code>CarUserService.startUserInternal</code> →
+ActivityManagerHelper</td>
+<td>走用户状态机，不模拟 UI</td>
+</tr>
+<tr>
+<td>seat 输入</td>
+<td><code>CarInputService.getDisplayIdForSeat/assignDisplayIdForSeat</code></td>
+<td>车内座位翻译为显示</td>
+</tr>
+<tr>
+<td>虚拟输入关联</td>
+<td><code>VirtualInputDeviceController</code> 创建时调用
+<code>addUniqueIdAssociationByPort</code></td>
+<td>指定显示身份，非 inputTypes 自动绑定</td>
+</tr>
+<tr>
+<td>Activity 资源更新</td>
+<td><code>ActivityThread.performActivityConfigurationChanged</code></td>
+<td>不改全进程所有 Context</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>不适用目的</th>
+<th>为什么不够</th>
+<th>替代</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用内多面板</td>
+<td>不需要多个逻辑输出/user</td>
+<td>View/Compose 布局</td>
+</tr>
+<tr>
+<td>本应用外屏内容</td>
+<td>不必操作乘员/用户系统</td>
+<td>合规 Presentation/目标屏 Activity</td>
+</tr>
+<tr>
+<td>录制已有屏</td>
+<td>own-content 无抓取授权</td>
+<td>用户授权 MediaProjection</td>
+</tr>
+<tr>
+<td>隔离乘客数据</td>
+<td>VirtualDisplay/reparent 不改 UID</td>
+<td>系统用户范围内启动组件</td>
+</tr>
+<tr>
+<td>改耳机/IME</td>
+<td>zone/display 单字段不决定完整策略</td>
+<td>CarAudio / WMS-IME 专篇</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="8.5" id="常见坑"><span
+class="header-section-number">8.5</span> 常见坑</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>源码细节与排查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>配置有屏但枚举不到</td>
+<td>查设备、mapper 可用性、DMS caller 访问；配置不是存在证明</td>
+</tr>
+<tr>
+<td>枚举到仍启动失败</td>
+<td>查
+<code>isCallerAllowedToLaunchOnDisplay</code>：UID、组件、可见性、非可信限制</td>
+</tr>
+<tr>
+<td>后排 dp/Insets 错</td>
+<td>检查实际 UI Context/窗口边界，不用 physical mode 代替</td>
+</tr>
+<tr>
+<td>触摸偏移/遥控器前排</td>
+<td>分查 viewport、关联、事件显示和焦点；先确认 InputReader 识别</td>
+</tr>
+<tr>
+<td>STARTING/VISIBLE 先后不同</td>
+<td>Car 两路协调，不以顺序本身判 bug</td>
+</tr>
+<tr>
+<td>zone 无屏但 user 运行</td>
+<td>活动区域和用户停止独立，查产品策略</td>
+</tr>
+<tr>
+<td>unassign 后旧选屏</td>
+<td>空 allowlist 跳过及其他清理路径，查最终 helper 状态</td>
+</tr>
+<tr>
+<td>断屏任务回默认</td>
+<td>TDA 销毁/重挂与用户主屏 fallback，非无损承诺</td>
+</tr>
+<tr>
+<td>虚拟输出/监听泄漏</td>
+<td>解注册、release，关闭 consumer/Surface 及专属 UI</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="9" id="苏格拉底提问"><span
+class="header-section-number">9</span> 苏格拉底提问</h1>
+<p><strong>Q1 [概念澄清/L1]：四种显示对象为什么不能互代？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>DisplayDevice 是服务端输出抽象，LogicalDisplay
+是上层显示空间，VirtualDisplay 是客户端控制句柄，DisplayInfo
+是快照。虚拟输出对应的服务端设备是
+VirtualDisplayDevice。快照不持有任务，也不决定 user 可见性。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]：有 Car
+类和后排配置就证明支持多用户吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不证明。需要有效属性/RRO、headless、visible-bg
+能力、并发限制、安全乘客条件和真实屏身份。基础默认 false
+也不能替所有产品下结论；最终看设备有效值和请求结果。</p>
+</details>
+<p><strong>Q3
+[因果追问/L3]：去掉停止用户时显示释放，只杀进程会怎样？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>UserController 的 STOPPING 调用 mediator
+unassign，清可见组、主/额外显示并派发不可见变化。缺此步骤可能留下占用/可见性与实际运行脱节，影响后续分配和
+Car zone 释放；杀一个 app 更不等于停止
+user。具体表现还取决后续校验/修复。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]：private VirtualDisplay owner
+能启动任意第三方 Activity 吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>不能。owner 是后续 private 检查一部分；前面仍有显示有效性和非可信
+allow-embedded/embedding
+等限制，组件与跨用户权限也存在。创建权不等于目标 Activity 启动权。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]：reparent、DisplayContext 与 zone
+分配能拼成迁用户接口吗？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>三者分别改层级、资源环境、已可见用户的区域关系，都不改原
+UID/数据范围。切用户身份需要系统用户范围内启动组件，不能拼几个局部动作伪造安全身份迁移。</p>
+</details>
+<h2 data-number="9.1" id="思想实验"><span
+class="header-section-number">9.1</span> 思想实验</h2>
+<p>一块面板拆成两个逻辑显示，共用 physical port；遥控器 location
+不稳定，有 VID:PID fallback。数字相同能证明 zone
+和输入都对屏吗？一逻辑显示失效应同时杀用户/设备吗？</p>
+<details>
+<summary>
+推演路径
+</summary>
+<p>先分物理设备与逻辑 frame，再核实际 viewport 和关联；一个 port
+值不能推导拆分后显示。本文有厂商实现证据但无有效车辆配置，不猜最终选屏。再分别推演
+REMOVED/DISCONNECTED、TDA 任务策略、输入清理、zone 重算和独立 user
+停止：它们不是一个开关。</p>
+</details>
+<p><strong>Q6 [反向论证/L6]：如何反驳“只有一个 current
+user，所以多用户多屏只是应用模拟，DMS 一张表就够”？</strong></p>
+<details>
+<summary>
+参考思路
+</summary>
+<p>承认全局 foreground 仍唯一，但不排除后台 full user
+在分配屏可见。UserController 的 BACKGROUND_VISIBLE 启动、UMS/mediator
+映射及 WMS <code>isUserVisible(userId, displayId)</code> 检查是 Android
+机制。Car 再按用户主屏分 zone，输入另有 seat/物理关联，DMS
+表无法替代解锁、profile、窗口配置和坐标。最后保留产品边界：机制存在不代表车型启用。</p>
+</details>
+<h1 data-number="10" id="知识地图"><span
+class="header-section-number">10</span> 知识地图</h1>
+<h2 data-number="10.1" id="一句话与三个要点"><span
+class="header-section-number">10.1</span> 一句话与三个要点</h2>
+<blockquote>
+<p>输出空间、界面空间、操作路径、使用者/位置关系分层建立，变化时分别释放，才构成可靠多屏。</p>
+</blockquote>
+<ol type="1">
+<li>不混编号：数字相同不是证据，配置和调用才是。</li>
+<li>不混生命周期：added/removed、connected/disconnected、starting/visible/unlocked
+不同义。</li>
+<li>不混权限：访问、输出创建、Activity
+启动、跨用户和输入分别验证，reparent 不改身份。</li>
+</ol>
+<h2 data-number="10.2" id="延伸与实践"><span
+class="header-section-number">10.2</span> 延伸与实践</h2>
+<p>互补阅读：<a
+href="study/13_Android_窗口与图层_reparent_场景与原理.html">reparent</a>、<a
+href="study/02_Android_TouchMode_触摸模式.html">TouchMode</a>、<a
+href="android-permission-security-architecture.html">权限安全</a>、<a
+href="android-pms-install-ota-app-data.html">PMS 数据</a>、<a
+href="android-binder-ipc-concurrency.html">Binder 并发</a>、<a
+href="android-boot-system-service-lifecycle.html">启动/系统服务</a>、<a
+href="android-ams-components-recovery.html">AMS 恢复</a>、<a
+href="android-window-layout-insets-ime.html">布局/Insets/IME</a>。完整
+CarAudio/VHAL 是独立深入方向，不共享 ID 体系。</p>
+<p>做只读实践时先收五组证据：设备身份和逻辑有效性；DisplayContent/TDA/任务的
+user 与 UI
+Context；current、运行、解锁、主显示、可见性各是什么状态；有效的
+occupant 配置及 active user/helper；输入的
+location/descriptor/关联/viewport/事件焦点。然后拿服务 dump
+和日志交叉确认，不要主动改属性、用户或输入关联来做试验。</p>
+<h1 data-number="11" id="源码路径参考"><span
+class="header-section-number">11</span> 源码路径参考</h1>
+<p>全部为标准相对路径；符号定位不使用行号。每组只列核心入口。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>相对路径</th>
+<th>核心符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/display/DisplayManagerService.java</code></td>
+<td><code>LogicalDisplayListener.onLogicalDisplayEventLocked</code>、<code>sendDisplayEventLocked</code>、<code>configureDisplayLocked</code>、<code>populateViewportLocked</code>、虚拟输出创建/释放</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/display/DisplayDeviceRepository.java</code></td>
+<td><code>handleDisplayDeviceAdded</code>、<code>handleDisplayDeviceChanged</code>、<code>handleDisplayDeviceRemoved</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/display/LogicalDisplayMapper.java</code></td>
+<td><code>createNewLogicalDisplayLocked</code>、<code>updateLogicalDisplaysLocked</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/display/LogicalDisplay.java</code></td>
+<td><code>updateLocked</code>、<code>configureDisplayLocked</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/display/LocalDisplayAdapter.java</code></td>
+<td><code>LocalDisplayEventListener.onHotplug</code>、连接/断开</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/display/VirtualDisplayAdapter.java</code></td>
+<td><code>releaseVirtualDisplayLocked</code>、<code>VirtualDisplayDevice.binderDied</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/hardware/display/DisplayManager.java</code></td>
+<td>SDK listener、createVirtualDisplay</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/hardware/display/VirtualDisplay.java</code></td>
+<td><code>release</code>、<code>setSurface</code>、<code>resize</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/Display.java</code></td>
+<td><code>Mode</code>、<code>hasAccess</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/view/DisplayInfo.java</code></td>
+<td><code>hasAccess</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/RootWindowContainer.java</code></td>
+<td><code>onDisplayAdded</code>、<code>onDisplayChanged</code>、<code>onDisplayRemoved</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/DisplayContent.java</code></td>
+<td><code>remove</code>、<code>clearAllTasksOnDisplay</code>、<code>removeImmediately</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/TaskDisplayArea.java</code></td>
+<td><code>prepareForRemoval</code>、<code>removeAllTasks</code>、<code>getReparentToTaskDisplayArea</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java</code></td>
+<td><code>isCallerAllowedToLaunchOnDisplay</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/ActivityRecord.java</code></td>
+<td><code>ensureActivityConfiguration</code>、<code>relaunchActivityLocked</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/InputMonitor.java</code></td>
+<td><code>onDisplayRemoved</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/input/InputManagerService.java</code></td>
+<td>viewport、静态/运行期关联与权限</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/input/ConfigurationProcessor.java</code></td>
+<td><code>processInputPortAssociations</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/input/VirtualInputDeviceController.java</code></td>
+<td>unique-ID association 调用方</td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/inputflinger/reader/InputDevice.cpp</code></td>
+<td><code>InputDevice::configureInternal</code></td>
+</tr>
+<tr>
+<td><code>frameworks/native/services/inputflinger/reader/mapper/TouchInputMapper.cpp</code></td>
+<td><code>TouchInputMapper::findViewport</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/am/UserController.java</code></td>
+<td>可见后台启动、停止、切换、解锁</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/am/ActivityManagerService.java</code></td>
+<td><code>startUserInBackgroundVisibleOnDisplay</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/pm/UserManagerService.java</code></td>
+<td>LocalService 委托</td>
+</tr>
+<tr>
+<td><code>frameworks/base/services/core/java/com/android/server/pm/UserVisibilityMediator.java</code></td>
+<td>分配、可见性、停止释放</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/os/UserManager.java</code></td>
+<td>visible-bg 属性/资源能力</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/res/res/values/config.xml</code></td>
+<td>两项 visible-bg 基础默认值</td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/app/ContextImpl.java</code></td>
+<td><code>createDisplayContext</code>、<code>createWindowContextInternal</code></td>
+</tr>
+<tr>
+<td><code>frameworks/base/core/java/android/app/ActivityThread.java</code></td>
+<td><code>performActivityConfigurationChanged</code></td>
+</tr>
+<tr>
+<td><code>packages/services/Car/service/res/values/config.xml</code></td>
+<td>两项 occupant 基础配置</td>
+</tr>
+<tr>
+<td><code>packages/services/Car/service/src/com/android/car/CarOccupantZoneService.java</code></td>
+<td>配置解析、显示匹配、分配/释放与 helper 同步</td>
+</tr>
+<tr>
+<td><code>packages/services/Car/service/src/com/android/car/user/CarUserService.java</code></td>
+<td>用户请求、starting/visible/invisible 协调</td>
+</tr>
+<tr>
+<td><code>packages/services/Car/service/src/com/android/car/CarInputService.java</code></td>
+<td>seat 选屏与默认注入</td>
+</tr>
+<tr>
+<td><code>packages/services/Car/service/src/com/android/car/ICarImpl.java</code></td>
+<td>system_server 生命周期入口</td>
+</tr>
+<tr>
+<td><code>packages/services/Car/car-lib/src/android/car/CarOccupantZoneManager.java</code></td>
+<td>受限乘员 API</td>
+</tr>
+<tr>
+<td><code>packages/services/Car/car-builtin-lib/src/android/car/builtin/app/ActivityManagerHelper.java</code></td>
+<td>可见后台用户启动 Binder 调用</td>
+</tr>
+<tr>
+<td><code>packages/services/Car/car-builtin-lib/src/android/car/builtin/input/InputManagerHelper.java</code></td>
+<td>异步注入</td>
+</tr>
+<tr>
+<td><code>frameworks/opt/car/services/builtInServices/src/com/android/internal/car/CarServiceHelperService.java</code></td>
+<td>用户可见性/SystemService 回调桥</td>
+</tr>
+<tr>
+<td><code>frameworks/opt/car/services/updatableServices/src/com/android/internal/car/updatable/CarServiceHelperServiceUpdatableImpl.java</code></td>
+<td>lifecycle/allowlist 接口</td>
+</tr>
+<tr>
+<td><code>frameworks/opt/car/services/updatableServices/src/com/android/internal/car/updatable/CarServiceProxy.java</code></td>
+<td>生命周期跨进程投递</td>
+</tr>
+<tr>
+<td><code>frameworks/opt/car/services/updatableServices/src/com/android/server/wm/CarLaunchParamsModifierUpdatableImpl.java</code></td>
+<td><code>setPassengerDisplays</code>、<code>setDisplayAllowListForUser</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="11.1" id="待核设备事实"><span
+class="header-section-number">11.1</span> 待核设备事实</h2>
+<ul>
+<li>visible-bg/默认屏能力的有效属性和覆盖、headless、并发限制、安全乘客相关
+flag。</li>
+<li>车型 occupant/display 有效配置，名称匹配/拆分显示是否采用，实际
+port/unique ID/逻辑显示关系。</li>
+<li>输入设备、关联 XML/运行期表、VID:PID fallback 条目与最终
+viewport。</li>
+<li>拔屏停止乘客策略、helper
+最终清理和任务默认回退是否满足产品隔离要求。</li>
+</ul>
+<h1 data-number="12" id="变更记录"><span
+class="header-section-number">12</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-17</td>
+<td>v1.0</td>
+<td>建立 Android 16 多屏与用户/乘员模型；核实两条主链、两项 AAOS
+配置和输入关联；明确权限、配置、厂商扩展与待核设备能力。</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.1</td>
+<td>通俗化改写叙述与结论段落，事实、结构与源码引用不变。</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

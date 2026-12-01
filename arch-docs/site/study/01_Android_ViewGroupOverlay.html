@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 - Android ViewGroupOverlay 实现原理</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">01 - Android ViewGroupOverlay 实现原理</h1>
+      <p class="summary">ViewGroupOverlay：挂在 ViewGroup 上、在所有子
+View 之后绘制的一层「只画不管」的临时图层，可以放 Drawable 和 View</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.3</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<div class="callout info">
+<p><strong>源码基线：</strong> Android
+16。<code>view/…</code>、<code>transition/…</code>、<code>widget/…</code>、<code>app/…</code>
+指 <code>frameworks/base/core/java/android/</code> 下的文件；SystemUI
+写项目名 + 包内路径。正文定位代码只用<strong>类名 +
+方法名</strong>（必要时附文件路径），不写行号——代码一直在变，行号必然漂移；文件路径速查见文末「源码路径参考」。文中引用的框架与系统调用方均已逐个回到本基线源码核对存在且语义相符。</p>
+</div>
+<h1 data-number="1" id="第一性原理拆解viewgroupoverlay"><span
+class="header-section-number">1</span> 🧱
+第一性原理拆解：ViewGroupOverlay</h1>
+<h2 data-number="1.1" id="一句话定义"><span
+class="header-section-number">1.1</span> 一句话定义</h2>
+<blockquote>
+<p>ViewGroupOverlay 是 ViewGroup
+身上的一层「透明玻璃」：宿主画完自己和全部子 View 之后再画它，上面可以放
+Drawable 和
+View，但这些东西<strong>只参与绘制</strong>，不参与测量、布局、触摸、焦点和无障碍。</p>
+</blockquote>
+<h2 data-number="1.2" id="它解决什么问题"><span
+class="header-section-number">1.2</span> 它解决什么问题？</h2>
+<p>做动画时经常需要「让一个东西在原地多活一会儿」或「临时画点东西」：</p>
+<ul>
+<li>一个 View 要删除，但想先播完淡出——可删除后父容器就不再画它了</li>
+<li>一个 View 要在两个容器之间移动，中途会被原容器的边界裁掉</li>
+<li>想在控件上临时画一层高亮、快照或调试信息</li>
+</ul>
+<p>不用 overlay 时的做法和代价：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>替代做法</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>动画结束后再 <code>removeView</code></td>
+<td>动画期间它还占位，兄弟控件不会补位，布局”卡”一下才跳</td>
+</tr>
+<tr>
+<td>在上层加一个真实的 <code>FrameLayout</code> 承载动画</td>
+<td>加入/移除触发
+<code>requestLayout</code>；参与触摸命中和焦点遍历，要额外屏蔽</td>
+</tr>
+<tr>
+<td>自定义 View 重写 <code>onDraw</code> / <code>dispatchDraw</code>
+自己画</td>
+<td>侵入宿主类，通用控件（<code>ListView</code>、<code>LinearLayout</code>）改不了</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="1.3" id="基本事实first-principles"><span
+class="header-section-number">1.3</span> 基本事实（First
+Principles）</h2>
+<ol type="1">
+<li><strong>绘制是父驱动的</strong>：一个 View
+能不能被画出来，取决于父亲在 <code>draw</code> /
+<code>dispatchDraw</code> 时有没有调用它</li>
+<li><strong>布局、触摸、焦点、无障碍都沿着 <code>mChildren</code>
+走</strong>：ViewGroup 只遍历自己的子 View 数组</li>
+<li><strong>重绘与重布局请求是子到父冒泡的</strong>：<code>invalidate()</code>、<code>requestLayout()</code>
+沿 <code>mParent</code> 链一直传到
+<code>ViewRootImpl</code>，断了就没人知道</li>
+<li><strong>一个 View
+同一时刻只能有一个父亲</strong>：要换地方，必须先从原父亲移除</li>
+<li><strong>子内容画在父亲的 Canvas 上</strong>：坐标已经平移过
+<code>-scrollX/-scrollY</code>，裁剪区是父亲的边界</li>
+</ol>
+<h2 data-number="1.4" id="从零重建"><span
+class="header-section-number">1.4</span> 从零重建</h2>
+<ol type="1">
+<li><strong>在哪画？</strong> 由事实
+1，只有宿主亲自调用才能画出来。所以在 <code>View.draw()</code>
+的步骤里，画完子 View 之后、画前景之前插一步「画
+overlay」——滚动条、焦点框仍盖在 overlay 上面</li>
+<li><strong>东西放在哪？</strong> 由事实 2，只要不在
+<code>mChildren</code>
+里，布局、触摸、焦点、无障碍就天然看不见它。于是造一个独立容器
+<code>OverlayViewGroup</code>，宿主只持有引用，<strong>不把它加为子
+View</strong></li>
+<li><strong>容器里的 View 怎么定位？</strong> 容器本身不参与布局，就让
+<code>onLayout</code> 为空：子 View 用现有的
+<code>left/top/right/bottom</code> 绝对定位</li>
+<li><strong>重绘怎么传上去？</strong> 由事实
+3，容器没有父亲，失效请求会断在这里。于是把容器的 invalidate
+系列方法全部重写为「转给宿主」</li>
+<li><strong>从别处搬来的 View？</strong> 由事实 4，先从原父亲
+<code>removeView</code>，再按「原父亲与宿主在屏幕上的位置差」平移，看起来还在原地</li>
+<li><strong>大小？</strong> 宿主尺寸变化时同步容器的
+<code>right/bottom</code>，保证容器始终和宿主一样大</li>
+</ol>
+<h1 data-number="2" id="费曼讲解viewgroupoverlay"><span
+class="header-section-number">2</span> 🎓
+费曼讲解：ViewGroupOverlay</h1>
+<h2 data-number="2.1" id="生活类比"><span
+class="header-section-number">2.1</span> 生活类比</h2>
+<blockquote>
+<p>想象一面挂满照片的展示墙（宿主 ViewGroup），每张照片钉在固定位置（子
+View）。墙前面竖着一块<strong>和墙一样大的透明亚克力板</strong>（overlay）。你可以在板上贴便利贴（Drawable），也可以把墙上某张照片取下来，<strong>按原位置</strong>贴到板上（overlay
+里的
+View）。墙重新排版时板上的东西不动；参观者伸手只摸得到墙上的照片；板上的东西永远盖在照片上面。</p>
+</blockquote>
+<div class="callout warn">
+<p>⚠️ 类比局限：这块板会跟着墙「滚动」——宿主有
+<code>scrollX/scrollY</code> 时 overlay
+内容随之平移，因为宿主在画内容前已经平移过
+Canvas；板子也不会超出墙的边界，overlay
+内容会被宿主裁剪。现实中的亚克力板做不到这两点。</p>
+</div>
+<h2 data-number="2.2" id="通俗解释"><span
+class="header-section-number">2.2</span> 通俗解释</h2>
+<p>想让一个按钮被删掉时淡出：直接删它会瞬间消失；先播动画再删，动画期间它还占位。用
+overlay：先
+<code>overlay.add(button)</code>——框架会把它从原父亲删掉（兄弟控件立刻补位）、算好位置让它不跳、贴到透明板上；然后播淡出，播完
+<code>overlay.remove(button)</code>。</p>
+<p>为什么它不抢触摸？触摸是 ViewGroup 遍历自己的子 View
+数组一层层发下去的，overlay 容器不在任何数组里，事件永远走不到它。</p>
+<p>为什么它还能动起来？overlay 里的东西变了会喊「我脏了」。正常 View
+喊给父亲，overlay
+容器没有父亲，所以框架让它直接喊给宿主，宿主再按正常路线往上传。</p>
+<h2 data-number="2.3" id="难点标记"><span
+class="header-section-number">2.3</span> 🔴 难点标记</h2>
+<ol type="1">
+<li><strong>「不参与布局」的另一面是「没人帮你布局」</strong>：为什么难
+→ 本质上是因为 <code>requestLayout()</code> 也沿 <code>mParent</code>
+冒泡，到 OverlayViewGroup 就停了，<code>ViewRootImpl</code>
+不会安排测量。搬进来的 View 带着旧布局结果所以能画；新建的 View 必须自己
+<code>measure</code> + <code>layout</code></li>
+<li><strong>重绘是怎么”绕”回宿主的</strong>：为什么难 →
+硬件加速下失效走的是 <code>onDescendantInvalidated</code> 而不是
+<code>invalidate(Rect)</code>，overlay
+要同时让宿主链和自己都变脏，下一帧才会刷新 overlay 子 View 的
+DisplayList（见流程 4）</li>
+</ol>
+<h1 data-number="3" id="架构设计viewgroupoverlay"><span
+class="header-section-number">3</span> 🏗️
+架构设计：ViewGroupOverlay</h1>
+<h2 data-number="3.1" id="组成与职责"><span
+class="header-section-number">3.1</span> 组成与职责</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+<th>关键字段 / 方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>View.mOverlay</code>（<code>view/View.java</code>）</td>
+<td>宿主持有的 overlay，懒创建</td>
+<td><code>View.getOverlay()</code></td>
+</tr>
+<tr>
+<td><code>ViewGroup.getOverlay()</code>（<code>view/ViewGroup.java</code>）</td>
+<td>覆写返回类型为 <code>ViewGroupOverlay</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ViewOverlay</code>（<code>view/ViewOverlay.java</code>）</td>
+<td>对外 API 门面：只能加 Drawable</td>
+<td><code>add/remove(Drawable)</code>、<code>clear()</code>、<code>isEmpty()</code></td>
+</tr>
+<tr>
+<td><code>ViewGroupOverlay</code>（<code>view/ViewGroupOverlay.java</code>）</td>
+<td>在 <code>ViewOverlay</code> 上增加加 View 的能力</td>
+<td><code>add/remove(View)</code></td>
+</tr>
+<tr>
+<td><code>OverlayViewGroup</code>（<code>view/ViewOverlay.java</code>
+内部类）</td>
+<td>真正的容器：存 Drawable 列表和子 View，负责绘制和失效转发</td>
+<td><code>mHostView</code>、<code>mDrawables</code>、<code>dispatchDraw</code>、invalidate
+系列</td>
+</tr>
+<tr>
+<td>宿主 <code>View.draw()</code>
+等绘制入口（<code>view/View.java</code>）</td>
+<td>在子 View 之后调用 overlay 绘制</td>
+<td><code>mOverlay.getOverlayView().dispatchDraw/draw</code>，见流程
+3</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram" data-caption="类关系与持有关系">
+<pre class="mermaid">classDiagram
+  class View {
+    ViewOverlay mOverlay
+    +getOverlay() ViewOverlay
+    +draw(Canvas)
+  }
+  class ViewGroup {
+    +getOverlay() ViewGroupOverlay
+  }
+  class ViewOverlay {
+    OverlayViewGroup mOverlayViewGroup
+    +add(Drawable)
+    +remove(Drawable)
+    +clear()
+  }
+  class ViewGroupOverlay {
+    +add(View)
+    +remove(View)
+  }
+  class OverlayViewGroup {
+    final View mHostView
+    ArrayList~Drawable~ mDrawables
+    #dispatchDraw(Canvas)
+    #onLayout() 空实现
+    +invalidate*() 转发给宿主
+  }
+  View &lt;|-- ViewGroup
+  ViewOverlay &lt;|-- ViewGroupOverlay
+  ViewGroup &lt;|-- OverlayViewGroup
+  View o-- ViewOverlay : mOverlay
+  ViewOverlay *-- OverlayViewGroup
+  OverlayViewGroup --&gt; View : mHostView</pre>
+</div>
+<p>注意两条方向相反的引用：宿主 → <code>mOverlay</code> →
+容器（为了画它），容器 →
+<code>mHostView</code>（为了把失效转回去）。容器的 <code>mParent</code>
+始终是 <code>null</code>。</p>
+<h2 data-number="3.2" id="关键设计决策"><span
+class="header-section-number">3.2</span> 关键设计决策</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>为什么这样选</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>容器不加入宿主的 <code>mChildren</code></td>
+<td>作为宿主最后一个子 View</td>
+<td>布局、触摸、焦点、无障碍零侵入，也不受子 View 排序与
+<code>elevation</code> 影响</td>
+<td>没有 <code>mParent</code>，失效和布局请求都要特殊处理</td>
+</tr>
+<tr>
+<td>容器继承 <code>ViewGroup</code></td>
+<td>只维护一个 Drawable 列表</td>
+<td>复用 <code>addView</code> 的 attach、动画、<code>drawChild</code>
+逻辑，子 View 可以有自己的 RenderNode</td>
+<td>需要大量覆写屏蔽 ViewGroup 的默认行为</td>
+</tr>
+<tr>
+<td>容器共享宿主的 <code>AttachInfo</code></td>
+<td>独立 attach</td>
+<td>子 View 加入时立刻处于 attached 状态，能直接动画</td>
+<td>生命周期必须由宿主手动转发</td>
+</tr>
+<tr>
+<td>容器不录制自己的 DisplayList，直接画进宿主的 Canvas</td>
+<td>容器有独立 RenderNode</td>
+<td>少一层 RenderNode；不需要单独管理位置</td>
+<td>要在 <code>dispatchDraw</code> 里手动打开 Z
+序（<code>enableZ</code>）才能让子 View 投影</td>
+</tr>
+<tr>
+<td><code>onLayout</code> 为空</td>
+<td>按 LayoutParams 布局</td>
+<td>overlay 内容是”冻结”的临时快照，不该被重新排版</td>
+<td>新建 View 需要调用方自己测量布局</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="实现流程viewgroupoverlay"><span
+class="header-section-number">4</span> ⚙️
+实现流程：ViewGroupOverlay</h1>
+<h2 data-number="4.1" id="流程-1添加-viewoverlay.addview"><span
+class="header-section-number">4.1</span> 流程 1：添加
+View（<code>overlay.add(view)</code>）</h2>
+<div class="diagram" data-caption="add(View) 的调用链">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant C as 调用方
+  participant O as OverlayViewGroup
+  participant P as 原父亲
+  participant VG as ViewGroup（父类实现）
+  C-&gt;&gt;O: add(child)
+  O-&gt;&gt;O: 原父亲不是宿主且已 attach？&lt;br/&gt;计算屏幕坐标差并 offset
+  O-&gt;&gt;P: removeView(child)
+  O-&gt;&gt;P: LayoutTransition.cancel(DISAPPEARING)
+  O-&gt;&gt;VG: super.addView(child)
+  VG-&gt;&gt;VG: requestLayout()&lt;br/&gt;mParent=null，到此为止
+  VG-&gt;&gt;VG: addViewInner：&lt;br/&gt;child.mParent = overlay
+  VG-&gt;&gt;C: child.dispatchAttachedToWindow&lt;br/&gt;（共享宿主 AttachInfo）</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ViewGroupOverlay.add(View)</code></td>
+<td>直接委托给容器
+<code>OverlayViewGroup.add(View)</code>（<code>view/ViewOverlay.java</code>）</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>OverlayViewGroup.add(View)</code>：判空</td>
+<td><code>null</code> 抛 <code>IllegalArgumentException</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>OverlayViewGroup.add(View)</code>：坐标补偿</td>
+<td>仅当原父亲不是宿主、原父亲自己还有父亲（<code>parent.getParent() != null</code>）、且原父亲已
+attach：用两者 <code>getLocationOnScreen</code> 的差值
+<code>offsetLeftAndRight/TopAndBottom</code>，让 View
+看起来不动；原父亲就是宿主时不平移，坐标系本来就相同</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>OverlayViewGroup.add(View)</code>：从原父亲移除</td>
+<td>满足”一个 View 只有一个父亲”；兄弟控件此时会重新布局补位</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>OverlayViewGroup.add(View)</code>：取消延迟移除</td>
+<td>原父亲若有 <code>LayoutTransition</code>，<code>removeView</code>
+会把 View 留在”消失中”列表，这里取消，避免它被画两次</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>OverlayViewGroup.add(View)</code>：兜底断开父亲</td>
+<td><code>getParent()</code> 仍不为空时强制置 <code>null</code>，否则
+<code>addView</code> 会抛”already has a parent”</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>ViewGroup.addView(child)</code>（<code>view/ViewGroup.java</code>）</td>
+<td>先 <code>requestLayout()</code>，由于容器无父亲，请求不会到达
+<code>ViewRootImpl</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ViewGroup.addViewInner</code></td>
+<td>设置 <code>child.mParent = overlay</code>，并用宿主的
+<code>AttachInfo</code> 分发 attach</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// OverlayViewGroup.add（摘录；代码原样，注释为笔者标注，省略了原注释）</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>child<span class="op">.</span><span class="fu">getParent</span><span class="op">()</span> <span class="kw">instanceof</span> ViewGroup<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    ViewGroup parent <span class="op">=</span> <span class="op">(</span>ViewGroup<span class="op">)</span> child<span class="op">.</span><span class="fu">getParent</span><span class="op">();</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>parent <span class="op">!=</span> mHostView <span class="op">&amp;&amp;</span> parent<span class="op">.</span><span class="fu">getParent</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>            parent<span class="op">.</span><span class="fu">mAttachInfo</span> <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span><span class="op">[]</span> parentLocation <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">2</span><span class="op">];</span>             <span class="co">// 步骤 3：坐标补偿</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span><span class="op">[]</span> hostViewLocation <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        parent<span class="op">.</span><span class="fu">getLocationOnScreen</span><span class="op">(</span>parentLocation<span class="op">);</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        mHostView<span class="op">.</span><span class="fu">getLocationOnScreen</span><span class="op">(</span>hostViewLocation<span class="op">);</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        child<span class="op">.</span><span class="fu">offsetLeftAndRight</span><span class="op">(</span>parentLocation<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">-</span> hostViewLocation<span class="op">[</span><span class="dv">0</span><span class="op">]);</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        child<span class="op">.</span><span class="fu">offsetTopAndBottom</span><span class="op">(</span>parentLocation<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">-</span> hostViewLocation<span class="op">[</span><span class="dv">1</span><span class="op">]);</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    parent<span class="op">.</span><span class="fu">removeView</span><span class="op">(</span>child<span class="op">);</span>                           <span class="co">// 步骤 4</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>parent<span class="op">.</span><span class="fu">getLayoutTransition</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span>         <span class="co">// 步骤 5</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        parent<span class="op">.</span><span class="fu">getLayoutTransition</span><span class="op">().</span><span class="fu">cancel</span><span class="op">(</span>LayoutTransition<span class="op">.</span><span class="fu">DISAPPEARING</span><span class="op">);</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>child<span class="op">.</span><span class="fu">getParent</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span>                    <span class="co">// 步骤 6</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        child<span class="op">.</span><span class="fu">mParent</span> <span class="op">=</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="kw">super</span><span class="op">.</span><span class="fu">addView</span><span class="op">(</span>child<span class="op">);</span>                                   <span class="co">// 步骤 7、8</span></span></code></pre></div>
+<div class="callout ok">
+<p><strong>结论：</strong>
+坐标补偿只按屏幕坐标平移，不处理原父亲的缩放、旋转等变换。补偿的触发条件是：原父亲不是宿主、已
+attach、且自身仍挂在树上（<code>OverlayViewGroup.add</code> 中
+<code>parent != mHostView &amp;&amp; parent.getParent() != null &amp;&amp; parent.mAttachInfo != null</code>）。View
+原本不在任何父亲里时，它的 <code>left/top</code>
+被直接当成宿主坐标。</p>
+</div>
+<h2 data-number="4.2" id="流程-2添加-drawableoverlay.adddrawable"><span
+class="header-section-number">4.2</span> 流程 2：添加
+Drawable（<code>overlay.add(drawable)</code>）</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法（均在 <code>view/ViewOverlay.java</code> 的
+<code>OverlayViewGroup</code>）</th>
+<th>做了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>add(Drawable)</code>：判空、建列表</td>
+<td><code>null</code> 抛
+<code>IllegalArgumentException</code>；首次添加时才创建
+<code>mDrawables</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>add(Drawable)</code>：查重</td>
+<td>已存在则忽略：同一个 Drawable 只会画一次</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>add(Drawable)</code>：失效</td>
+<td><code>invalidate(drawable.getBounds())</code>：按 bounds
+局部失效；bounds 为空时 <code>View.invalidateInternal</code> 的
+<code>l &lt; r &amp;&amp; t &lt; b</code>
+判断不成立，失效请求根本发不出去，什么都不会重画</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>add(Drawable)</code>：设回调</td>
+<td><code>drawable.setCallback(this)</code>：Drawable 自己的
+<code>invalidateSelf()</code>（如 <code>AnimationDrawable</code>
+换帧、alpha 动画）会回到容器</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>verifyDrawable</code> / <code>invalidateDrawable</code></td>
+<td>认可列表中的 Drawable；按 bounds 失效</td>
+</tr>
+<tr>
+<td>移除</td>
+<td><code>remove(Drawable)</code></td>
+<td>从列表移除、局部失效、<code>setCallback(null)</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4.3" id="流程-3绘制"><span
+class="header-section-number">4.3</span> 流程 3：绘制</h2>
+<p>宿主在每条绘制路径里都会在子 View 之后画 overlay：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>入口（均在 <code>view/View.java</code>）</th>
+<th>场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>View.draw(Canvas)</code> 无渐隐边</td>
+<td>最常见路径</td>
+</tr>
+<tr>
+<td><code>View.draw(Canvas)</code> 有渐隐边</td>
+<td><code>fadingEdge</code> 开启时</td>
+</tr>
+<tr>
+<td><code>View.updateDisplayListIfDirty</code> 的
+<code>PFLAG_SKIP_DRAW</code> 快速路径</td>
+<td>硬件加速、宿主没有背景（<code>willNotDraw</code>）</td>
+</tr>
+<tr>
+<td><code>View.buildDrawingCacheImpl</code></td>
+<td>软件层 / 绘制缓存</td>
+</tr>
+<tr>
+<td><code>View.createSnapshot</code></td>
+<td>截图（<code>ViewDebug</code> 等）</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="4.3.1" id="在哪个环节绘制从-vsync-到落笔"><span
+class="header-section-number">4.3.1</span> 在哪个环节绘制：从 VSYNC
+到落笔</h3>
+<p>上表回答的是「哪些入口会画
+overlay」，这一节接着回答「发生在哪一帧的哪个环节」。先把结论钉死：<strong>overlay
+落笔只发生在 traversal 的 draw
+阶段（<code>ViewRootImpl.performDraw</code>）</strong>。measure 和
+layout 两个阶段完全不感知 overlay——容器不在宿主的 <code>mChildren</code>
+里，进不了 layout 递归；宿主尺寸变化时，靠
+<code>View.sizeChange</code>（<code>onSizeChanged</code> 之后）用
+<code>setRight</code> / <code>setBottom</code> 让容器跟着变大变小。draw
+阶段随后分硬件、软件两条路：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>渲染模式</th>
+<th>draw 阶段链路（UI 线程，<code>view/ViewRootImpl.java</code> /
+<code>view/ThreadedRenderer.java</code>）</th>
+<th>overlay 何时变成像素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>硬件加速（默认）</td>
+<td><code>performDraw</code> → <code>ThreadedRenderer.draw</code> →
+<code>updateViewTreeDisplayList</code> → 宿主
+<code>updateDisplayListIfDirty</code>：宿主重录 DisplayList 时走
+<code>View.draw</code>（命中 ①②）；<code>PFLAG_SKIP_DRAW</code>
+快速路径（命中 ③）</td>
+<td>UI 线程只完成「录制」：<code>syncAndDrawFrame</code> 把宿主
+DisplayList 交给 <strong>RenderThread</strong> 回放、GPU
+光栅化上屏。overlay 容器自己没有 RenderNode，内容直接画进宿主的
+DisplayList，RenderThread 不知道 overlay 的存在</td>
+</tr>
+<tr>
+<td>软件绘制</td>
+<td><code>performDraw</code> → <code>drawSoftware</code> →
+<code>Surface.lockCanvas</code> 拿 Surface 的 Canvas → 宿主
+<code>View.draw(canvas)</code>（命中 ①②）</td>
+<td>UI 线程同步画完即已落笔，<code>unlockCanvasAndPost</code> 提交</td>
+</tr>
+</tbody>
+</table>
+<div class="diagram"
+data-caption="一帧里 overlay 的落笔环节（VSYNC → performDraw → overlay）">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant Ch as Choreographer（VSYNC）
+  participant R as ViewRootImpl（UI线程）
+  participant TR as ThreadedRenderer
+  participant H as 宿主ViewGroup
+  participant O as OverlayViewGroup
+  participant RT as RenderThread
+  Ch-&gt;&gt;R: doFrame → performTraversals
+  Note over R: performMeasure / performLayout：&lt;br/&gt;容器不在 mChildren，全程不参与
+  R-&gt;&gt;R: performDraw → draw()
+  alt 硬件加速（默认）
+    R-&gt;&gt;TR: mThreadedRenderer.draw(mView, …)
+    TR-&gt;&gt;H: updateViewTreeDisplayList&lt;br/&gt;→ 宿主 updateDisplayListIfDirty（录制）
+    alt 宿主重录 DisplayList（有背景 / 被标脏）
+      H-&gt;&gt;O: 宿主 View.draw 内：&lt;br/&gt;overlay.dispatchDraw(录制Canvas)
+    else PFLAG_SKIP_DRAW（无背景快速路径）
+      H-&gt;&gt;O: dispatchDraw 之后：&lt;br/&gt;overlay容器.draw(录制Canvas)
+    end
+    TR-&gt;&gt;RT: syncAndDrawFrame&lt;br/&gt;回放 DisplayList，GPU 光栅化
+  else 软件绘制
+    R-&gt;&gt;R: drawSoftware&lt;br/&gt;Surface.lockCanvas
+    R-&gt;&gt;O: 宿主 View.draw(canvas) 内：&lt;br/&gt;overlay.dispatchDraw
+    R-&gt;&gt;R: unlockCanvasAndPost
+  end</pre>
+</div>
+<p>调用点的真实代码（Android 16
+基线，<code>view/View.java</code>）——五个调用点全部夹在「子 View
+之后、前景之前」，写法只有两种：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 摘录一：View.draw(Canvas) 的 ①快速路径（无渐隐边）/ ②慢速路径（有渐隐边），两处写法相同</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">// Step 4, draw the children</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dispatchDraw</span><span class="op">(</span>canvas<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">drawAutofilledHighlight</span><span class="op">(</span>canvas<span class="op">);</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Overlay is part of the content and draws beneath Foreground   ← 源码原注释</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>mOverlay <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>mOverlay<span class="op">.</span><span class="fu">isEmpty</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    mOverlay<span class="op">.</span><span class="fu">getOverlayView</span><span class="op">().</span><span class="fu">dispatchDraw</span><span class="op">(</span>canvas<span class="op">);</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Step 6, draw decorations (foreground, scrollbars)</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="fu">onDrawForeground</span><span class="op">(</span>canvas<span class="op">);</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Step 7, draw the default focus highlight</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">drawDefaultFocusHighlight</span><span class="op">(</span>canvas<span class="op">);</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 摘录二：③ View.updateDisplayListIfDirty() 的 PFLAG_SKIP_DRAW 分支；</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">// ④ View.buildDrawingCacheImpl()、⑤ View.createSnapshot() 内是同样的三行</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">((</span>mPrivateFlags <span class="op">&amp;</span> PFLAG_SKIP_DRAW<span class="op">)</span> <span class="op">==</span> PFLAG_SKIP_DRAW<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ……</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dispatchDraw</span><span class="op">(</span>canvas<span class="op">);</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">drawAutofilledHighlight</span><span class="op">(</span>canvas<span class="op">);</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>mOverlay <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>mOverlay<span class="op">.</span><span class="fu">isEmpty</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        mOverlay<span class="op">.</span><span class="fu">getOverlayView</span><span class="op">().</span><span class="fu">draw</span><span class="op">(</span>canvas<span class="op">);</span>      <span class="co">// 注意：这里调的是容器的 draw</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ……</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>三点推论：</p>
+<ul>
+<li><strong>快速路径调 <code>draw(canvas)</code>
+殊途同归</strong>：容器没有背景、没有前景（见「组成与职责」），<code>View.draw</code>
+走到最后只剩 <code>dispatchDraw</code> 这一步，和 ①② 的效果一致。</li>
+<li><strong>RenderThread 看不见 overlay
+这个容器</strong>：硬件加速下，overlay 内容直接画进宿主的录制
+Canvas（容器自己没有 RenderNode）。但 overlay 里的子 View 仍各有自己的
+RenderNode，由流程 4 的链路单独重录。</li>
+<li><strong>「在哪一帧」由失效链决定</strong>：本帧要不要重画
+overlay，取决于流程 4 的 <code>invalidate</code>
+是否把宿主标脏；宿主没脏，这一帧 overlay 一个像素都不会重画。</li>
+</ul>
+<div class="diagram" data-caption="宿主 draw() 中 overlay 的位置">
+<pre class="mermaid">flowchart TB
+  A["drawBackground"] --&gt; B["onDraw&lt;br/&gt;宿主自身内容"]
+  B --&gt; C["dispatchDraw&lt;br/&gt;全部子 View"]
+  C --&gt; D["drawAutofilledHighlight"]
+  D --&gt; E["overlay.dispatchDraw"]
+  E --&gt; E1["enableZ → 子 View&lt;br/&gt;（各自的 RenderNode）"]
+  E1 --&gt; E2["disableZ → Drawable 列表&lt;br/&gt;按添加顺序"]
+  E2 --&gt; F["onDrawForeground&lt;br/&gt;前景、滚动条"]
+  F --&gt; G["drawDefaultFocusHighlight"]</pre>
+</div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// OverlayViewGroup.dispatchDraw（摘录；代码原样，原英文注释已译为中文要点）</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> <span class="dt">void</span> <span class="fu">dispatchDraw</span><span class="op">(</span><span class="bu">Canvas</span> canvas<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// OverlayViewGroup 没有自己的 DisplayList，直接画进宿主的 Canvas，</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 所以要手动插入重排序屏障，子 View 才能投影、按 Z 排序</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    canvas<span class="op">.</span><span class="fu">enableZ</span><span class="op">();</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">super</span><span class="op">.</span><span class="fu">dispatchDraw</span><span class="op">(</span>canvas<span class="op">);</span>          <span class="co">// 子 View：drawChild → child.draw(canvas, this, t)</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    canvas<span class="op">.</span><span class="fu">disableZ</span><span class="op">();</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">final</span> <span class="dt">int</span> numDrawables <span class="op">=</span> <span class="op">(</span>mDrawables <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> mDrawables<span class="op">.</span><span class="fu">size</span><span class="op">();</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> numDrawables<span class="op">;</span> <span class="op">++</span>i<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        mDrawables<span class="op">.</span><span class="fu">get</span><span class="op">(</span>i<span class="op">).</span><span class="fu">draw</span><span class="op">(</span>canvas<span class="op">);</span>  <span class="co">// Drawable 总在 View 之上</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>两个结论：第一，<strong>overlay 里的 View 总是画在 Drawable
+下面</strong>，跟添加顺序无关（<code>ViewGroupOverlay</code>（<code>view/ViewGroupOverlay.java</code>）的类文档也这样写）。第二，宿主在调用前已经做过
+<code>canvas.translate(-mScrollX, -mScrollY)</code>（<code>View.draw</code>
+/ <code>View.updateDisplayListIfDirty</code>），所以 overlay
+内容会跟着宿主滚动。另外注意入口差异：<code>View.draw</code>
+的两条路径调的是容器的 <code>dispatchDraw</code>，三条
+<code>PFLAG_SKIP_DRAW</code> 快速路径调的是容器的
+<code>View.draw</code>——容器没有背景、前景，两种入口最终都会走到
+<code>OverlayViewGroup.dispatchDraw</code>，效果一致。</p>
+<h2 data-number="4.4" id="流程-4失效与重绘硬件加速"><span
+class="header-section-number">4.4</span> 流程
+4：失效与重绘（硬件加速）</h2>
+<div class="diagram"
+data-caption="overlay 子 View 调用 invalidate() 之后">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant V as overlay 里的 View
+  participant O as OverlayViewGroup
+  participant H as 宿主 ViewGroup
+  participant R as ViewRootImpl
+  V-&gt;&gt;O: invalidateInternal → mParent.invalidateChild
+  O-&gt;&gt;O: 硬件加速快速路径&lt;br/&gt;onDescendantInvalidated
+  O-&gt;&gt;H: host.onDescendantInvalidated(host, target)
+  H-&gt;&gt;R: 沿 mParent 继续上传
+  O-&gt;&gt;O: super.onDescendantInvalidated&lt;br/&gt;容器自身标脏
+  R-&gt;&gt;R: invalidate()，安排下一帧
+  Note over R,H: 下一帧 updateDisplayListIfDirty
+  H-&gt;&gt;O: dispatchGetDisplayList&lt;br/&gt;→ recreateChildDisplayList(overlayView)
+  O-&gt;&gt;V: 子 View 重新录制 RenderNode</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>View.invalidateInternal</code>（<code>view/View.java</code>）</td>
+<td>子 View 把失效交给 <code>mParent</code>，也就是
+OverlayViewGroup</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ViewGroup.invalidateChild</code>（<code>view/ViewGroup.java</code>）</td>
+<td>硬件加速时直接走 <code>onDescendantInvalidated</code> 快速路径</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>OverlayViewGroup.onDescendantInvalidated</code>（<code>view/ViewOverlay.java</code>）</td>
+<td>先让宿主链变脏，再让自己变脏：两边都要标记，下一帧才会走到
+overlay</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ViewGroup.onDescendantInvalidated</code> 上传</td>
+<td>沿宿主的 <code>mParent</code> 一路传到
+<code>ViewRootImpl</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ViewRootImpl.onDescendantInvalidated</code>（<code>view/ViewRootImpl.java</code>）</td>
+<td><code>invalidate()</code>，安排下一次遍历</td>
+</tr>
+<tr>
+<td>6</td>
+<td>宿主 <code>View.updateDisplayListIfDirty</code></td>
+<td>宿主自身没被 invalidate 时不重录，只
+<code>dispatchGetDisplayList()</code> 让子节点刷新</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>ViewGroup.dispatchGetDisplayList</code></td>
+<td>专门对 overlay 容器调
+<code>recreateChildDisplayList</code>，容器再递归刷新它的子
+View；注意这里<strong>不做 VISIBLE 过滤</strong>（普通子 View
+会先检查可见性）</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">// OverlayViewGroup.onDescendantInvalidated（摘录；代码原样，原英文注释已译为中文要点）</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">void</span> <span class="fu">onDescendantInvalidated</span><span class="op">(</span><span class="at">@NonNull</span> <span class="bu">View</span> child<span class="op">,</span> <span class="at">@NonNull</span> <span class="bu">View</span> target<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>mHostView <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>mHostView <span class="kw">instanceof</span> ViewGroup<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            <span class="co">// 步骤 3：沿宿主上传……</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">((</span>ViewGroup<span class="op">)</span> mHostView<span class="op">).</span><span class="fu">onDescendantInvalidated</span><span class="op">(</span>mHostView<span class="op">,</span> target<span class="op">);</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            <span class="co">// ……同时标记自己，之后才能把 DisplayList 更新传给子 View</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            <span class="kw">super</span><span class="op">.</span><span class="fu">onDescendantInvalidated</span><span class="op">(</span>child<span class="op">,</span> target<span class="op">);</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            <span class="fu">invalidate</span><span class="op">();</span>   <span class="co">// 宿主不是 ViewGroup（只放 Drawable 的 ViewOverlay）</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>软件绘制下走的是另一套失效接口：<code>invalidate(Rect)</code> /
+<code>invalidateChildInParent</code>，它们同样被重写。<code>OverlayViewGroup.invalidateChildInParent</code>（<code>view/ViewOverlay.java</code>）把
+dirty 区域按 location 偏移后，交给宿主的
+<code>invalidateChildInParent</code>。overlay
+被假定<strong>正好覆盖宿主</strong>，所以矩形不需要换算（<code>OverlayViewGroup</code>
+失效转发一族重写上方的源码注释）。</p>
+<h2 data-number="4.5" id="生命周期线程与性能"><span
+class="header-section-number">4.5</span> 生命周期、线程与性能</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>事件</th>
+<th>处理（方法）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建</td>
+<td>第一次 <code>getOverlay()</code>
+时，尺寸取宿主当前宽高：<code>OverlayViewGroup</code>
+构造（<code>view/ViewOverlay.java</code>）</td>
+</tr>
+<tr>
+<td>宿主 attach</td>
+<td>转发给容器 → 子
+View：<code>View.dispatchAttachedToWindow</code>（<code>view/View.java</code>）</td>
+</tr>
+<tr>
+<td>宿主 detach</td>
+<td>转发给容器 → 子 View 一起
+detach；<strong>内容不会被清空</strong>：<code>View.dispatchDetachedFromWindow</code></td>
+</tr>
+<tr>
+<td>宿主尺寸变化</td>
+<td>同步容器
+<code>right/bottom</code>：<code>View.sizeChange</code></td>
+</tr>
+<tr>
+<td>释放硬件资源</td>
+<td>转发
+<code>destroyHardwareResources</code>：<code>View.destroyHardwareResources</code></td>
+</tr>
+<tr>
+<td>清空</td>
+<td>只有调用方 <code>clear()</code> /
+<code>remove()</code>：<code>ViewOverlay.clear</code>（<code>view/ViewOverlay.java</code>）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>线程</strong>：与普通 View 一样，只能在宿主所在的 UI
+线程操作</li>
+<li><strong>开销</strong>：overlay 为空时只多一次 <code>isEmpty()</code>
+判断；有内容时每帧都会画，且局部失效会扩散为宿主重绘——用完不移除就是持续的绘制开销和
+View 泄漏</li>
+<li>宿主 <code>alpha</code>、变换、裁剪都作用于
+overlay，因为两者共用宿主的 Canvas / RenderNode</li>
+</ul>
+<h1 data-number="5" id="应用与适用场景viewgroupoverlay"><span
+class="header-section-number">5</span> 🛠️
+应用与适用场景：ViewGroupOverlay</h1>
+<h2 data-number="5.1" id="api-速查"><span
+class="header-section-number">5.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>View.getOverlay()</code></td>
+<td>取得 <code>ViewOverlay</code>，只能放 Drawable</td>
+<td>懒创建，之后一直存在</td>
+</tr>
+<tr>
+<td><code>ViewGroup.getOverlay()</code></td>
+<td>取得 <code>ViewGroupOverlay</code>，可放 View</td>
+<td>同上</td>
+</tr>
+<tr>
+<td><code>add(Drawable)</code> / <code>remove(Drawable)</code></td>
+<td>添加 / 移除 Drawable</td>
+<td>必须先 <code>setBounds</code>；重复添加无效</td>
+</tr>
+<tr>
+<td><code>add(View)</code> / <code>remove(View)</code></td>
+<td>添加 / 移除 View</td>
+<td>会从原父亲摘下；移除后<strong>不会自动放回</strong>原父亲</td>
+</tr>
+<tr>
+<td><code>clear()</code></td>
+<td>清空 View 和 Drawable</td>
+<td>宿主 detach 时不会自动调用</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2" id="典型用法"><span
+class="header-section-number">5.2</span> 典型用法</h2>
+<p><strong>用法一：删除时淡出，兄弟控件立即补位</strong>（对应流程
+1）</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> <span class="fu">fadeOutAndRemove</span><span class="op">(</span><span class="va">container</span><span class="op">:</span> <span class="dt">ViewGroup</span><span class="op">,</span> <span class="va">child</span><span class="op">:</span> <span class="dt">View</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> <span class="va">overlay</span> <span class="op">=</span> container<span class="op">.</span>overlay</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    overlay<span class="op">.</span>add<span class="op">(</span>child<span class="op">)</span>                          <span class="co">// 从 container 摘下并留在原位</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    child<span class="op">.</span>animate<span class="op">().</span>alpha<span class="op">(</span><span class="fl">0f</span><span class="op">).</span>setDuration<span class="op">(</span><span class="dv">200</span><span class="op">).</span>withEndAction <span class="op">{</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        overlay<span class="op">.</span>remove<span class="op">(</span>child<span class="op">)</span>                   <span class="co">// 动画结束必须移除</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        child<span class="op">.</span>alpha <span class="op">=</span> <span class="fl">1f</span>                        <span class="co">// 若之后要复用，恢复状态</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>用法二：临时画一层高亮 / 快照</strong>（对应流程 2）</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> <span class="fu">flashHighlight</span><span class="op">(</span><span class="va">target</span><span class="op">:</span> <span class="dt">View</span><span class="op">,</span> <span class="va">color</span><span class="op">:</span> <span class="dt">Int</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> <span class="va">drawable</span> <span class="op">=</span> ColorDrawable<span class="op">(</span>color<span class="op">).</span>apply <span class="op">{</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        setBounds<span class="op">(</span><span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> target<span class="op">.</span>width<span class="op">,</span> target<span class="op">.</span>height<span class="op">)</span>   <span class="co">// 不设 bounds 就画不出来</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    target<span class="op">.</span>overlay<span class="op">.</span>add<span class="op">(</span>drawable<span class="op">)</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    ObjectAnimator<span class="op">.</span>ofInt<span class="op">(</span>drawable<span class="op">,</span> <span class="st">&quot;alpha&quot;</span><span class="op">,</span> <span class="dv">160</span><span class="op">,</span> <span class="dv">0</span><span class="op">).</span>apply <span class="op">{</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        duration <span class="op">=</span> <span class="dv">300</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        doOnEnd <span class="op">{</span> target<span class="op">.</span>overlay<span class="op">.</span>remove<span class="op">(</span>drawable<span class="op">)</span> <span class="op">}</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        start<span class="op">()</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-number="5.3" id="适用场景"><span
+class="header-section-number">5.3</span> 适用场景</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么适合</th>
+<th>真实使用者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>被移除 View 的消失动画</td>
+<td>兄弟立即补位，消失的 View 仍可动画</td>
+<td><code>Visibility.onDisappear</code>（<code>transition/Visibility.java</code>，<code>Fade</code>/<code>Slide</code>
+的基类）；<code>ActionMenuPresenter.runItemAnimations</code>（<code>widget/ActionMenuPresenter.java</code>，ActionBar
+菜单项淡出）</td>
+</tr>
+<tr>
+<td>用位图快照做位移 / 交叉淡化</td>
+<td>原 View 隐藏，快照 Drawable 画在上层自由移动</td>
+<td><code>ChangeBounds.createAnimator</code>（<code>transition/ChangeBounds.java</code>）；<code>Crossfade.createAnimator</code>（<code>transition/Crossfade.java</code>）</td>
+</tr>
+<tr>
+<td>把临时 View 挂到窗口上截图</td>
+<td>让未 attach 的 View 借用宿主的 <code>AttachInfo</code> 完成绘制</td>
+<td><code>TransitionUtils.createViewBitmap</code>（<code>transition/TransitionUtils.java</code>）</td>
+</tr>
+<tr>
+<td>跨 Activity 共享元素</td>
+<td>在 <code>decorView</code> 的 overlay 里画，不受原容器裁剪</td>
+<td><code>GhostView.addGhost</code>（<code>view/GhostView.java</code>）；<code>EnterTransitionCoordinator.startRejectedAnimations</code>（<code>app/EnterTransitionCoordinator.java</code>，被拒绝的共享元素快照淡出）</td>
+</tr>
+<tr>
+<td>不想侵入宿主布局的附加图元</td>
+<td>列表的快速滚动条、预览气泡只画不占位</td>
+<td><code>FastScroller</code>
+构造（<code>widget/FastScroller.java</code>，把滑块、轨道、预览文字都加进
+<code>ListView</code> 的 overlay）</td>
+</tr>
+<tr>
+<td>悬停 / 按压高亮</td>
+<td>一个 Drawable 即可，事件结束 <code>clear()</code></td>
+<td>SystemUI
+<code>statusbar/phone/StatusOverlayHoverListener.kt</code>（<code>v.overlay.add(drawable)</code>）</td>
+</tr>
+<tr>
+<td>调试绘制</td>
+<td>不改宿主代码画辅助信息</td>
+<td>SystemUI
+<code>shade/NotificationPanelViewController.java</code>（<code>mView.getOverlay().add(new DebugDrawable(...))</code>）</td>
+</tr>
+</tbody>
+</table>
+<p><code>GhostView</code> 是最复杂的用法：它不移动原 View，而是在
+overlay 里放一个「影子」，这个影子只画原 View 的
+RenderNode（<code>GhostView.onDraw</code>）；同时把原 View 设为
+<code>INVISIBLE</code>（<code>GhostView</code>
+构造函数，<code>view/GhostView.java</code>）。这样原 View
+仍留在布局里占位，影子却能画在任何祖先之上。原 View
+的失效请求也会被劫持——<code>View.invalidateInternal</code>（<code>view/View.java</code>）开头发现
+<code>mGhostView != null</code>，就直接调
+<code>mGhostView.invalidate(true)</code>，重绘完全经影子走 overlay
+通道。</p>
+<h2 data-number="5.4" id="不适用场景与替代方案"><span
+class="header-section-number">5.4</span> 不适用场景与替代方案</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么不适合</th>
+<th>改用什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内容需要点击、拖拽等交互</td>
+<td>overlay 不在触摸分发链里</td>
+<td>真实子 View，或独立窗口（<code>PopupWindow</code>）</td>
+</tr>
+<tr>
+<td>需要参与测量布局、随内容自适应</td>
+<td><code>onLayout</code> 为空，<code>requestLayout</code> 到不了
+<code>ViewRootImpl</code></td>
+<td>普通子 View / <code>ViewStub</code></td>
+</tr>
+<tr>
+<td>要画出宿主边界之外</td>
+<td>与宿主共用裁剪区</td>
+<td>挂到更大祖先（如 <code>decorView</code>）的 overlay；或宿主
+<code>clipChildren=false</code></td>
+</tr>
+<tr>
+<td>长期存在的装饰（角标、描边）</td>
+<td>每帧都画、需手动维护尺寸和生命周期</td>
+<td><code>View.setForeground()</code>、自定义 Drawable
+背景、<code>ItemDecoration</code></td>
+</tr>
+<tr>
+<td>只是想让被删 View 延迟消失、但仍画在原父亲里</td>
+<td>overlay 会改变层级，总在所有兄弟之上</td>
+<td><code>ViewGroup.startViewTransition</code> /
+<code>endViewTransition</code>，或 <code>LayoutTransition</code></td>
+</tr>
+<tr>
+<td>跨进程内容</td>
+<td>overlay 只能放本进程的 View</td>
+<td><code>SurfaceView</code> + <code>SurfaceControlViewHost</code></td>
+</tr>
+<tr>
+<td>宿主或叠加目标是 <code>SurfaceView</code> /
+<code>TextureView</code></td>
+<td><code>View.getOverlay</code> / <code>ViewGroup.getOverlay</code>
+的官方文档明确标注 overlay 与这两类
+View「不能正确配合」，内容可能显示异常</td>
+<td>装饰画在普通 View 上；独立内容用
+<code>SurfaceControlViewHost</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.5" id="常见坑与排查"><span
+class="header-section-number">5.5</span> 常见坑与排查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新建的 View 加进去看不见</td>
+<td>宽高为 0，没人布局（流程 1 步骤 7）</td>
+<td>先 <code>measure</code> 再 <code>layout</code>，或手动
+<code>setLeft/Top/Right/Bottom</code></td>
+</tr>
+<tr>
+<td>Drawable 不显示</td>
+<td>bounds 为空（流程 2 步骤 3）</td>
+<td><code>setBounds</code> 后再 <code>add</code></td>
+</tr>
+<tr>
+<td>位置偏了</td>
+<td>原父亲未 attach 或已不在树上时不做补偿；补偿不含缩放旋转（流程 1
+结论）</td>
+<td>自己按 <code>getLocationOnScreen</code> 计算偏移，或改用
+<code>GhostView</code> 式方案</td>
+</tr>
+<tr>
+<td>内容被裁掉一半</td>
+<td>overlay 画在宿主 Canvas 上（流程 3）</td>
+<td>换更大的宿主</td>
+</tr>
+<tr>
+<td>动画结束 View 还在，或 View 泄漏</td>
+<td>忘记 <code>remove</code>；宿主 detach 不清空</td>
+<td>在动画结束和取消回调里都 <code>remove</code></td>
+</tr>
+<tr>
+<td>View 移除后想放回原处却报错/丢失</td>
+<td><code>remove</code> 只是从 overlay 摘下</td>
+<td>自己记录原父亲和 index，<code>remove</code> 后 <code>addView</code>
+回去（参考 <code>TransitionUtils.createViewBitmap</code>
+的做法，<code>transition/TransitionUtils.java</code>）</td>
+</tr>
+<tr>
+<td>overlay 里的 View 盖不住 Drawable</td>
+<td>View 总在 Drawable 之下（流程 3）</td>
+<td>全部用 View 或全部用 Drawable</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="6" id="苏格拉底提问viewgroupoverlay"><span
+class="header-section-number">6</span> 🤔
+苏格拉底提问：ViewGroupOverlay</h1>
+<h2 data-number="6.1" id="基础检验"><span
+class="header-section-number">6.1</span> 基础检验</h2>
+<p><strong>Q1 [概念澄清/L1]</strong>：<code>View.getOverlay()</code> 和
+<code>ViewGroup.getOverlay()</code> 返回的东西有什么区别？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p><code>View</code> 返回 <code>ViewOverlay</code>，只能放
+Drawable；<code>ViewGroup</code> 返回
+<code>ViewGroupOverlay</code>，额外能放
+View（<code>ViewGroupOverlay.add/remove(View)</code>，<code>view/ViewGroupOverlay.java</code>）。两者底下都是同一个
+<code>OverlayViewGroup</code> 容器。为什么只给 ViewGroup 开放放 View
+的能力，源码没有直接回答，但有一个可观察的佐证
+<code>[推断]</code>：宿主不是 ViewGroup 时，失效转发只能退化成整体
+<code>invalidate()</code>（<code>OverlayViewGroup.onDescendantInvalidated</code>
+的 else 分支，<code>view/ViewOverlay.java</code>），宿主也没有
+<code>dispatchGetDisplayList</code> 去刷新 overlay 子 View 的
+DisplayList——放 View 所需的重绘链路只有 ViewGroup 宿主才完整。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：「overlay 里的 View
+不接收触摸」这句话背后隐含了什么前提？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>前提是<strong>触摸分发只沿 <code>mChildren</code>
+走</strong>：<code>ViewGroup.dispatchTouchEvent</code>（<code>view/ViewGroup.java</code>）从
+<code>mChildren</code> 倒序遍历找命中目标，OverlayViewGroup 不在任何人的
+<code>mChildren</code> 里。推论：你自己手动调 overlay 里 View 的
+<code>dispatchTouchEvent</code>，它当然能收到——「不收触摸」是结构决定的，不是被禁用的。</p>
+</details>
+<h2 data-number="6.2" id="进阶追问"><span
+class="header-section-number">6.2</span> 进阶追问</h2>
+<p><strong>Q3 [因果追问/L3]</strong>：如果删掉
+<code>OverlayViewGroup.onDescendantInvalidated</code> 里的
+<code>super.onDescendantInvalidated(child, target)</code>，只保留转发给宿主那一行，会发生什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>宿主链会变脏、下一帧也会遍历，但容器自身没被标记。宿主在
+<code>dispatchGetDisplayList</code> 里对容器调
+<code>recreateChildDisplayList</code>（<code>ViewGroup.dispatchGetDisplayList</code>，<code>view/ViewGroup.java</code>）时，容器认为自己无事可做，不会继续刷新子
+View 的 RenderNode。表现是 overlay 子 View
+的属性动画「卡住」，直到宿主因为别的原因整体重录。这正是源码里那行注释说的：“…and
+also this view, since it will hold the descendant”。<code>[推断]</code>
+具体卡住的程度取决于宿主是否同时在重录。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：overlay
+在哪些情况下会「看起来失效」？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>新建 View 没布局；Drawable 没 bounds；超出宿主边界被裁；宿主
+<code>GONE</code> 或 detach（宿主不画，overlay 也不画）；宿主
+<code>alpha=0</code>；View 被 Drawable 盖住。每一条都能对应到流程 1-4
+的某个实现细节。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：<code>GhostView</code> 和直接
+<code>overlay.add(view)</code> 都能让一个
+View「画在别处」，区别是什么？什么时候选哪个？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p><code>overlay.add(view)</code> 把 View
+<strong>真的搬走</strong>：原父亲重新布局，兄弟补位；适合”要消失的
+View”。<code>GhostView</code> 不搬原 View，只在 overlay 里画原 View 的
+RenderNode，并把原 View 设为
+<code>INVISIBLE</code>（<code>GhostView</code>
+构造函数，<code>view/GhostView.java</code>）：原位置继续占位、布局不变；适合共享元素转场这种”View
+还要回来”的场景。代价是 GhostView
+依赖硬件加速（<code>RecordingCanvas</code>），软件绘制下什么都不画。</p>
+</details>
+<h2 data-number="6.3" id="思想实验"><span
+class="header-section-number">6.3</span> 思想实验 🧪</h2>
+<blockquote>
+<p>一个 <code>RecyclerView</code> 的 item 被删除，你把 item 的 View
+加进了 <strong>RecyclerView 自己的</strong> overlay
+去播淡出。动画播到一半用户开始滚动。RecyclerView 滚动时是用
+<code>offsetChildrenVertical</code> 移动子 View，而不是改自己的
+<code>scrollY</code>——overlay 里的 View 会跟着内容走吗？如果改成挂在
+<code>decorView</code> 的 overlay 上呢？</p>
+</blockquote>
+<h2 data-number="6.4" id="终极问题"><span
+class="header-section-number">6.4</span> 终极问题 🏆</h2>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说：「overlay
+没必要，动画期间把 View 设为 <code>INVISIBLE</code> 占位，再在上层放一个
+<code>FrameLayout</code> 播动画就行。」你怎么反驳？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<ol type="1">
+<li><strong>布局副作用</strong>：额外的 <code>FrameLayout</code>
+加入和移除都会 <code>requestLayout</code>；overlay
+的布局请求停在容器里，不会让整棵树重新测量</li>
+<li><strong>交互副作用</strong>：<code>FrameLayout</code>
+会参与触摸命中、焦点遍历、无障碍；overlay 从结构上就不在这些链路里</li>
+<li><strong>坐标与过渡</strong>：overlay 搬入 View
+时自动按屏幕坐标补偿，还会取消原父亲 <code>LayoutTransition</code>
+的延迟移除（<code>OverlayViewGroup.add(View)</code>，<code>view/ViewOverlay.java</code>）</li>
+<li><strong>层级保证</strong>：overlay 永远画在全部子 View 之后，不受
+<code>elevation</code>、子 View 顺序影响</li>
+<li><strong>框架共识</strong>：<code>Visibility</code>、<code>ChangeBounds</code>、<code>FastScroller</code>、共享元素转场都选了
+overlay（见「适用场景」表）</li>
+</ol>
+<p>反过来，需要交互、需要参与布局、要画出窗口之外时，overlay
+确实不合适，应改用真实 View 或独立窗口。</p>
+</details>
+<h1 data-number="7" id="知识地图"><span
+class="header-section-number">7</span> 🗺️ 知识地图</h1>
+<h2 data-number="7.1" id="一句话总结"><span
+class="header-section-number">7.1</span> 一句话总结</h2>
+<blockquote>
+<p>ViewGroupOverlay = 宿主手里一个<strong>不在 View 树里</strong>的
+ViewGroup：宿主画完子 View
+后顺手画它，它的失效请求绕回宿主；因为不在树里，所以天然不参与布局、触摸、焦点。</p>
+</blockquote>
+<h2 data-number="7.2" id="核心要点记住这-3-点就够了"><span
+class="header-section-number">7.2</span> 核心要点（记住这 3
+点就够了）</h2>
+<ol type="1">
+<li><strong>只画不管</strong>：绘制在子 View 之后、前景之前；View 在
+Drawable 之下；测量、布局、触摸、焦点全都没有</li>
+<li><strong>自己负责几何与生命周期</strong>：Drawable 要
+<code>setBounds</code>，新建 View 要手动布局，用完要
+<code>remove</code>，宿主 detach 不会清空</li>
+<li><strong>挂在谁身上决定能画多远</strong>：overlay
+被宿主裁剪；要跨容器飞行就挂到更大的祖先（<code>sceneRoot</code>、<code>decorView</code>）</li>
+</ol>
+<h2 data-number="7.3" id="延伸学习"><span
+class="header-section-number">7.3</span> 延伸学习</h2>
+<ul>
+<li><strong>深入方向</strong>：读
+<code>GhostView</code>（共享元素的影子绘制）与
+<code>Visibility.onDisappear</code> 的 overlay
+处理，理解转场框架怎么组合 overlay 与快照</li>
+<li><strong>相关概念</strong>：<code>startViewTransition</code>（延迟移除但仍在原父亲里画）、<code>LayoutTransition</code>（布局变化动画）、<code>View.setForeground</code>（长期装饰层）、<code>RenderNode</code>（硬件加速下的绘制单元）</li>
+<li><strong>实践建议</strong>：分别把同一个”飞出”动画挂在父容器和
+<code>decorView</code> 的 overlay 上，观察裁剪差异；再在 overlay
+里放一个带 <code>elevation</code> 的 View，验证 <code>enableZ</code>
+带来的阴影</li>
+</ul>
+<h1 data-number="8" id="源码路径参考"><span
+class="header-section-number">8</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>文件</th>
+<th>路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ViewOverlay / OverlayViewGroup</td>
+<td><code>frameworks/base/core/java/android/view/ViewOverlay.java</code></td>
+</tr>
+<tr>
+<td>ViewGroupOverlay</td>
+<td><code>frameworks/base/core/java/android/view/ViewGroupOverlay.java</code></td>
+</tr>
+<tr>
+<td>View（绘制入口、尺寸、attach、失效）</td>
+<td><code>frameworks/base/core/java/android/view/View.java</code></td>
+</tr>
+<tr>
+<td>ViewGroup（getOverlay、addView、失效、DisplayList）</td>
+<td><code>frameworks/base/core/java/android/view/ViewGroup.java</code></td>
+</tr>
+<tr>
+<td>ViewRootImpl（失效终点）</td>
+<td><code>frameworks/base/core/java/android/view/ViewRootImpl.java</code></td>
+</tr>
+<tr>
+<td>GhostView</td>
+<td><code>frameworks/base/core/java/android/view/GhostView.java</code></td>
+</tr>
+<tr>
+<td>转场</td>
+<td><code>frameworks/base/core/java/android/transition/{Visibility,ChangeBounds,Crossfade,TransitionUtils}.java</code></td>
+</tr>
+<tr>
+<td>控件</td>
+<td><code>frameworks/base/core/java/android/widget/{FastScroller,ActionMenuPresenter}.java</code></td>
+</tr>
+<tr>
+<td>Activity 转场</td>
+<td><code>frameworks/base/core/java/android/app/EnterTransitionCoordinator.java</code></td>
+</tr>
+<tr>
+<td>SystemUI</td>
+<td><code>frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusOverlayHoverListener.kt</code>；<code>frameworks/base/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java</code></td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

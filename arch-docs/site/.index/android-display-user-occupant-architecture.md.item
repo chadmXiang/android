@@ -1,0 +1,1 @@
+1	架构文档	android-display-user-occupant-architecture.md	2026-11-27	- [**Android DMS 多屏与用户/乘员映射：显示生命周期、输入归属与 AAOS**](android-display-user-occupant-architecture.html) [评审中]{.badge data-s="评审中"} · v1.1 · 2026-11-27 [从输出设备到逻辑显示、窗口与输入，再到用户可见性和 AAOS 乘员分配，建立分层的多屏归属模型。]{.doc-summary}

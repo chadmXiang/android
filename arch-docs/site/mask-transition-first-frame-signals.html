@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>遮罩转场中的应用首帧判断：信号清单、实现过程与适用边界</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">遮罩转场中的应用首帧判断：信号清单、实现过程与适用边界</h1>
+      <p class="summary">完整展开遮罩覆盖、WCT/SSG 同步、事务回执、硬件
+fence、独立内容帧、厂商封装和一次性揭幕门，说明每个信号由谁产生、能证明什么、如何处理超时取消及迟到事务。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.5</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责首帧证据与揭幕阶段，与启动、窗口和 Shell
+动画流程在具体节点相接。</p>
+<div class="callout info">
+<p><strong>源码基线：Android 16。</strong> AOSP 基础机制与车机 SystemUI
+封装分别说明。源码定位用类名和方法名、标准相对路径，不用机器路径或固定行号。</p>
+<p>本轮补核 WCT/SSG/Transition 的重要条件，以及
+TransactionStats/SyncFence。厂商封装的记录只作为源码核对线索；运行安装版本、实际
+flag、覆盖像素、设备 present fence 支持、历史闪线根因仍需实机证据。</p>
+<p>本文建议的 generation、reason、frameId 是业务协议设计，不代表 Android
+回调自动提供这些字段。</p>
+</div>
+<p><span id="遮罩转场为什么需要首帧信号"></span></p>
+<h1 data-number="1" id="从一次遮罩转场说起"><span
+class="header-section-number">1</span> 从一次遮罩转场说起</h1>
+<p>假设地图从小窗口切到大窗口，期间要改变窗口
+bounds、父层和可见性。系统先盖遮罩，让用户看不到拉伸或暂时空白，再等新内容准备好，把遮罩淡出。</p>
+<p>这件事不是「只等一张图片」那么简单，至少有三项独立工作：遮罩自己要有可用内容、能保护目标区域；窗口/图层变化要按协议提交；地图生产者要把新布局或场景状态放进真正的一帧。一个名字叫
+ready 的回调，可能只回答其中一项。</p>
+<h2 data-number="1.1" id="四拍与各自的依赖"><span
+class="header-section-number">1.1</span> 四拍与各自的依赖</h2>
+<ol type="1">
+<li><strong>遮罩升起</strong>：准备好遮罩的内容和显示属性，建立覆盖保护，或证明同步关系可用。</li>
+<li><strong>遮罩下变更</strong>：执行
+reparent、resize、可见性变化。注意时序：WCT
+的逻辑改变可能已经发生，Surface 状态却还在等同步。</li>
+<li><strong>目标达到要求</strong>：确认本轮的目标状态和它对应的那一帧，而不只是「某个组结束了」。</li>
+<li><strong>一次性揭幕</strong>：移除或淡出遮罩。若产品要求物理呈现验收，还要另看揭幕后的暴露帧。</li>
+</ol>
+<p>固定 delay
+只知道过了多久，不知道对面画了什么。负载高时它会早揭幕，露出旧内容、黑区或中间态；内容早到时，又无谓地多盖一拍。遮罩本身也可能没有
+buffer，或者圆角、crop、alpha、层序上留下漏光；迟到的旧回调还可能把下一轮的遮罩揭掉。</p>
+<p>因此本篇的目标是建立<strong>带身份和保证层级的控制协议</strong>，不是选更大的延时。</p>
+<p><span id="先定义首帧到哪一层才算就绪"></span></p>
+<h1 data-number="2" id="第一性原理先明确首帧是哪一种完成"><span
+class="header-section-number">2</span>
+第一性原理：先明确“首帧”是哪一种完成</h1>
+<h2 data-number="2.1" id="一句话定义"><span
+class="header-section-number">2.1</span> 一句话定义</h2>
+<blockquote>
+<p>首帧门是在某一轮操作中，对指定对象、指定目标状态和指定保证层级收集证据，再决定能否推进揭幕。</p>
+</blockquote>
+<p>四个基本事实：请求发出不等于内容画好；内容交付不等于消费者采用；采用/提交不等于目标可见；超时完成可能只是释放了控制流。所以需要对象身份、阶段、帧关联和结束原因，不能只存一个
+firstFrameReady 布尔值。</p>
+<p><span id="内容正确与显示呈现是两条轴"></span></p>
+<h2 data-number="2.2" id="首帧不是一条等级阶梯"><span
+class="header-section-number">2.2</span> 首帧不是一条等级阶梯</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>观察层</th>
+<th>已发生事实</th>
+<th>尚未证明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>请求发出</td>
+<td>resize/show/redraw/业务切换请求已发送</td>
+<td>生产者已画出目标内容</td>
+</tr>
+<tr>
+<td>生产者交帧</td>
+<td>buffer 已成功排队，写入完成受 acquire fence 约束</td>
+<td>宿主采用、显示呈现</td>
+</tr>
+<tr>
+<td>同步完成</td>
+<td>本组按参与者、父组、consumer、skip/timeout 条件完成</td>
+<td>所有参与者都有新 buffer、根组已 apply</td>
+</tr>
+<tr>
+<td>transaction committed</td>
+<td>SF 已采用更新，ready to be presented</td>
+<td>present 完成、目标像素可见、buffer 已释放</td>
+</tr>
+<tr>
+<td>API presentation 回执</td>
+<td>completed API 按契约报告 transaction presented</td>
+<td>硬件 fence 已 signal、指定层贡献了可见像素</td>
+</tr>
+<tr>
+<td>硬件 fence 满足</td>
+<td>有效 present fence 达到要求</td>
+<td>被遮挡目标可见、所有显示完成、业务内容正确</td>
+</tr>
+<tr>
+<td>业务内容匹配</td>
+<td>生产者确认目标状态已进入对应帧</td>
+<td>宿主采样并显示、连续帧健康</td>
+</tr>
+</tbody>
+</table>
+<p>业务版本和显示呈现是两条独立的轴：v2 可以已经排队，但宿主仍在采样
+v1；屏幕可以刚 present
+一帧，但那帧不是目标内容。所以不能把两个来源不明的 true 直接相与。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>内容身份</th>
+<th>显示证据</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未匹配</td>
+<td>没有</td>
+<td>本轮尚未证实</td>
+</tr>
+<tr>
+<td>已匹配</td>
+<td>没有</td>
+<td>目标内容在已确认阶段准备好，显示未证明</td>
+</tr>
+<tr>
+<td>未匹配</td>
+<td>有 presentation/fence</td>
+<td>呈现发生，目标版本未证明</td>
+</tr>
+<tr>
+<td>已匹配</td>
+<td>同帧、同输出，可见性关系成立</td>
+<td>可按约定确认目标呈现，不是全部像素质量验收</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="2.3" id="一个类比幕布与换景"><span
+class="header-section-number">2.3</span> 一个类比：幕布与换景</h2>
+<p>幕布已挂好，相当于有遮罩对象；舞台人员报“布景搬完”，相当于逻辑/同步阶段；灯光系统报一次演出输出，相当于呈现回执。还需要知道本轮换的是哪套布景，幕布是否覆盖所有需要保护的位置。</p>
+<div class="callout warn">
+<p><strong>类比局限</strong>：系统可以同帧锁步，不必每次先等遮罩物理显示再做窗口改变。不同线程和输出的完成不共用一个时钟，buffer、事务、窗口和业务轮次也不是同一个编号。</p>
+</div>
+<h1 data-number="3" id="覆盖门遮罩有帧不等于盖住目标"><span
+class="header-section-number">3</span>
+覆盖门：遮罩有帧，不等于盖住目标</h1>
+<p>帧门确认「内容或事务到了某个阶段」，覆盖门确认「需要保护的区域不会露出中间状态」，这是两回事。遮罩已有
+buffer、alpha=1、矩形 bounds、圆角，或拿到一次
+presentation——任何单项都不充分。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>覆盖条件</th>
+<th>需要检查</th>
+<th>常见误判</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对象有效</td>
+<td>当前遮罩、Surface/host/缓存属于本实例</td>
+<td>缺对象时立即 completion 被当成功</td>
+</tr>
+<tr>
+<td>区域与坐标</td>
+<td>保护区域、目标中间几何、crop/transform 到显示坐标的映射</td>
+<td>host 宽高等于实际覆盖面积</td>
+</tr>
+<tr>
+<td>层序与可见性</td>
+<td>遮罩在目标之上，show/hidden 状态正确</td>
+<td>发出 show 就已经可见</td>
+</tr>
+<tr>
+<td>最终透明度</td>
+<td>plane、父层、内容 alpha 及相关合成策略</td>
+<td>只看一个 View.alpha</td>
+</tr>
+<tr>
+<td>边缘与内容</td>
+<td>圆角、洞、crop、变换没有留下未保护区域</td>
+<td>静态截图边缘透明仍算全遮</td>
+</tr>
+<tr>
+<td>提交顺序</td>
+<td>覆盖属性和内容按协议提交，目标变更不会先露出</td>
+<td>子 SSG completion 或 apply 返回即全遮</td>
+</tr>
+</tbody>
+</table>
+<p>OPAQUE 只是采样/合成的提示，不是覆盖率检测器，也抵消不了
+plane-alpha。模糊/半透明遮罩可能本来就透底。安全变更如果依赖帧同步，就应该说明同步关系，而不是声称遮罩完全不透明。</p>
+<h2 data-number="3.1" id="两条安全路线"><span
+class="header-section-number">3.1</span> 两条安全路线</h2>
+<p><strong>先覆盖，再变更</strong>：先确认有效遮罩的内容和覆盖属性已按协议进入显示管线，再做有副作用的窗口操作。若产品需要物理覆盖确认，就观察遮罩的可见帧——观察之后仍要验证区域和属性。</p>
+<p><strong>同帧锁步</strong>：把遮罩内容/show、几何变化和必要的目标帧纳入已确认的同步链，按有序提交共同生效。它不要求一律先等遮罩物理
+present 再发 WCT，但不能只让两个独立事务各自分别 apply。</p>
+<p>遮罩保护的是视觉中间态，不是 WM
+的逻辑屏障。Task、焦点、生命周期与配置照样可以推进；输入和业务交接如果也要受控，需要另签协议。</p>
+<p><span id="信号清单"></span></p>
+<h1 data-number="4" id="架构与信号清单"><span
+class="header-section-number">4</span> 架构与信号清单</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>编号</th>
+<th>信号</th>
+<th>产生者与作用</th>
+<th>不能证明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>WCT applySyncTransaction → onTransactionReady</td>
+<td>WM 同步结果交给调用方</td>
+<td>独立内容有新帧、SF 已 commit</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>SurfaceSyncGroup.addSyncCompleteCallback</td>
+<td>本组 completion，强度受父组/consumer/注册时机影响</td>
+<td>顶层全链 apply、目标 buffer 到达或 present</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>committed/completed、present fence</td>
+<td>提交阶段、API presentation 和可选硬件同步</td>
+<td>目标层可见、目标版本匹配、遮罩覆盖</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>TextureView Updated、业务帧回执</td>
+<td>纹理更新与额外内容协议</td>
+<td>每次 Updated 都消费新 producer buffer</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>BBQ waiting for available buffer</td>
+<td>同步 acquire 分支拿不到 buffer</td>
+<td>producer dequeue 阻塞、全区间零帧或闪线根因</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>registerFrameCommitCallback</td>
+<td>普通 View 硬件渲染提交阶段</td>
+<td>SF transaction commit/present、本轮必产新 buffer</td>
+</tr>
+</tbody>
+</table>
+<p>这些接口分属五块地盘：WM 控制、Surface 同步、buffer
+生产、显示输出、业务状态。它们可以组合使用，但不能凭方法名互相替代。</p>
+<p><span id="s1wm-blast-同步"></span></p>
+<h1 data-number="5" id="s1wm-服务端-blast-同步的完整过程"><span
+class="header-section-number">5</span> S1：WM 服务端 BLAST
+同步的完整过程</h1>
+<h2 data-number="5.1" id="wct-逻辑操作先于-ready"><span
+class="header-section-number">5.1</span> WCT 逻辑操作先于 ready</h2>
+<p>入口可以走
+<code>ShellTaskOrganizer.applySyncTransaction</code>；它回交的
+<code>WindowContainerTransactionCallback.onTransactionReady(id,t)</code>
+会提供一个 SurfaceControl.Transaction。这里要分清：WCT 改的是
+WindowContainer 的逻辑状态；回交的 t 是同步汇集起来的 Surface 状态。</p>
+<ol type="1">
+<li>同步组真正启动；排队中的调用要先等启动完成。</li>
+<li>对有效容器登记 sync/collect，把要观察的变化保存下来。</li>
+<li>执行 WCT 的属性与层级操作。</li>
+<li><code>applyTransaction(wct,syncId,...)</code> 之后
+setSyncReady，开始等成员绘制和依赖。</li>
+<li>组以正常、skip 或 timeout 的方式完成，把汇集的 Surface
+事务交回来。</li>
+<li>调用方按所有权协议 apply 或有序转交，之后才有 compositor 回执。</li>
+</ol>
+<p>所以不能说「ready 之后 apply，逻辑 WCT
+才开始执行」。排队也意味着：逻辑改变未必在 API
+返回前执行，但仍先于对应的
+ready。需要遮罩时，应在操作前建立保护或证明锁步；不能先发有副作用的
+WCT，再去等遮罩 callback，还以为窗口尚未改变。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法</th>
+<th>本步建立什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>WindowOrganizerController.applySyncTransaction</code></td>
+<td>同步请求和 callback 关联</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>WindowOrganizerController.applyTransaction</code></td>
+<td>成员登记与 WCT 逻辑操作</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>BLASTSyncEngine.setReady</code>、<code>SyncGroup.tryFinish</code></td>
+<td>ready、依赖、成员绘制检查</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>BLASTSyncEngine.SyncGroup.finishNow</code></td>
+<td>汇集 Surface 事务，登记 commit 等待</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>WindowOrganizerController.onTransactionReady</code></td>
+<td>回交结果，失败分支兜底提交</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>SurfaceControl.Transaction.apply</code></td>
+<td>提交动作，不是显示完成</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.2" id="正常同步也不等于所有首帧交齐"><span
+class="header-section-number">5.2</span>
+正常同步也不等于所有首帧交齐</h2>
+<p><code>SyncGroup.tryFinish</code>
+的正常完成条件是：ready、依赖为空、根成员 isSyncFinished。finishDrawing
+的 seqId 负责把客户端的绘制结果对应到 WM
+的轮次；此外还需要客户端遵守协议和相应临界段。</p>
+<ul>
+<li>不可见请求或 LayoutParams.alpha=0
+的窗口可以不阻塞同步，注意这不能和独立的 SurfaceControl.alpha
+混为一谈。</li>
+<li>已绘制的窗口想快速完成，条件是配置已报告、绘制状态合格、且没有欠
+redraw/buffer seqId——不是「画过一次」就跳过。</li>
+<li>可见、完成且覆盖父级的子容器，可能让更低的子树不再被等待；wallpaper
+等另有特例。</li>
+<li>空 WCT、无有效参与者、skip、timeout 也能
+ready，但这不证明新业务帧。</li>
+<li>SurfaceView 是否加入 buffer-sync，要本轮 relayout、redraw 与 WM sync
+条件同时满足；不是它恰好位于窗口内部就会自动被等待。</li>
+</ul>
+<h2 data-number="5.3" id="两段-wm-超时"><span
+class="header-section-number">5.3</span> 两段 WM 超时</h2>
+<p>Organizer 同步组的默认收集期限用
+<code>WindowState.BLAST_TIMEOUT_DURATION</code>，即
+5000ms，从组实际启动时起算，不含前置排队。<code>startSyncSet</code>
+可以传不同的期限；Shell Transition 的 CHANGE 用 2000ms，其他常规类型
+5000ms——注意这不是把 WCT 的默认改成了 2 秒。</p>
+<p>commit watchdog 独立用 5000ms：它在 finishNow 注册 committed listener
+之后、调用 ready callback 之前安装；起算点不是调用方的
+t.apply，也不被收集 timeout
+覆盖。它兜底的是「交付之后等提交」这一段。当前车机代码还可能在这段补焦点/输入重评估，应把它和基础机制区分开；另外，兜底触发的
+onCommitted 不等于真的观察到了成功的 commit。</p>
+<p>收集 timeout 到点可以强制 finishNow，而 callback 没有统一的 timeout
+reason；调用方得自己查未完成项和日志，不能把 ready 当正常成功。</p>
+<h2 data-number="5.4" id="观察型-wct仍可能有副作用"><span
+class="header-section-number">5.4</span> “观察型 WCT”仍可能有副作用</h2>
+<p><code>setHidden(false)</code> 可能解除 Organizer
+的强制隐藏，从而改变可见性、生命周期或绘制条件。即使属性上是
+no-op，入了组仍可能被要求
+redraw——但这不强制独立的地图/视频生产者产生指定的业务版本。</p>
+<p>此前对厂商观察型 WCT 入口的记录是：不写 bounds、不显式 reparent child
+leash，但后续仍会恢复根 leash 的 show/alpha/scale/position/crop，并显示
+child。所以它是 best-effort 门，不是零副作用的观察器。</p>
+<p><span id="s2surfacesyncgroup"></span></p>
+<h1 data-number="6"
+id="s2surfacesyncgroup-的父组consumer-和迟到结果"><span
+class="header-section-number">6</span> S2：SurfaceSyncGroup
+的父组、consumer 和迟到结果</h1>
+<h2 data-number="6.1" id="从本组加入到父组汇合"><span
+class="header-section-number">6.1</span> 从本组加入到父组汇合</h2>
+<p>SSG 支持 AttachedSurfaceControl、SurfaceView 协作，也支持远端 SCVH 的
+SurfacePackage。远端要靠同步接口和 Binder/WMS
+的父组连接进来；它不会按任意包名/taskId 自动观察所有应用。</p>
+<p>本组 ready 且 pending callbacks 清空时，汇集的事务交给
+consumer。默认的顶层 consumer 会 apply，然后分派 completion；内部
+consumer 却可以只是转交。接到父组之后，本地子组的旧 consumer 和父
+callback 之间是包装关系——子组 completion 不能证明整个父链已经收齐并
+apply。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>路径</th>
+<th>顺序与最低结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>默认顶层组</td>
+<td>consumer apply 后分派预注册 completion；证明提交动作，不证明
+commit</td>
+</tr>
+<tr>
+<td>自定义内部 consumer</td>
+<td>accept 后 completion；accept 可只转交，不保证 apply</td>
+</tr>
+<tr>
+<td>本地子组</td>
+<td>旧 consumer 可先执行，再把真实事务交父组；没有父组先 apply 保证</td>
+</tr>
+<tr>
+<td>WMS 参与的跨进程组</td>
+<td>还等父组 completion 通知；仍非 present</td>
+</tr>
+<tr>
+<td>完成后补注册 callback</td>
+<td>mFinished 时立即交 executor，是回放状态，不重新等下一帧</td>
+</tr>
+</tbody>
+</table>
+<p>本地子组转交包装的原样片段：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>                    lastCallback<span class="op">.</span><span class="fu">accept</span><span class="op">(</span><span class="kw">null</span><span class="op">);</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                        transactionReadyCallback<span class="op">.</span><span class="fu">onTransactionReady</span><span class="op">(</span>transaction<span class="op">);</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                    <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RemoteException</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                        transaction<span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                    <span class="op">}</span></span></code></pre></div>
+<p>分派的先后，不保证各 executor 上 callback
+实际运行的先后。关键是：依赖关系不能被 callback 的到达顺序替代。</p>
+<h2 data-number="6.2" id="add-返回值空组和线程"><span
+class="header-section-number">6.2</span> add 返回值、空组和线程</h2>
+<p>参与者要在 markSyncReady 之前正确加入。<code>add=false</code>
+应视为等待未确认，但它不保证 runnable
+没执行过，也不保证远端链零副作用。<code>add</code> 返回 true
+同样不能当作「每个远端对象都绝对协作」的证据：部分分支对返回值的检查有限，仍要靠诊断与超时信息。</p>
+<p>空组、纯属性组可以立即完成。callback 在调用方传入的 executor
+上执行，不统一等于 UI 或 Binder 线程；多个 listener
+的运行次序同样没有保证。要先把门身份和 listener 状态初始化好，再
+markReady，防止立即回调命中未初始化的对象。</p>
+<h2 data-number="6.3" id="ssg-超时与迟到事务"><span
+class="header-section-number">6.3</span> SSG 超时与迟到事务</h2>
+<p>本基线的期限是
+<code>1000 × Build.HW_TIMEOUT_MULTIPLIER ms</code>，默认倍率为
+1。它在「建立待回调参与者 / 接入父组」这类路径上安装，而不是在构造或
+markReady
+时统一起算。内部路径可以关闭或重设；设备上的实际值要另行核对。</p>
+<p>timeout 会清掉 pending 并
+markReady，之后组仍可能完成；这不代表首帧成功，也没有统一的成功/超时标志。组完成之后，<code>addTransaction</code>
+会直接 apply，失去原组原子汇合的语义，而且不会再发 completion。</p>
+<p>本轮核对的原样代码：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">addTransaction</span><span class="op">(</span><span class="at">@NonNull</span> Transaction transaction<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">synchronized</span> <span class="op">(</span>mLock<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>            <span class="co">// If the caller tries to add a transaction to a completed SSG, just apply the</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>            <span class="co">// transaction immediately since there&#39;s nothing to wait on.</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>mFinished<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                Log<span class="op">.</span><span class="fu">w</span><span class="op">(</span>TAG<span class="op">,</span> <span class="st">&quot;Adding transaction to a completed SurfaceSyncGroup(&quot;</span> <span class="op">+</span> mName <span class="op">+</span> <span class="st">&quot;). &quot;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>                        <span class="op">+</span> <span class="st">&quot; Applying immediately&quot;</span><span class="op">);</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>                transaction<span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>                mTransaction<span class="op">.</span><span class="fu">merge</span><span class="op">(</span>transaction<span class="op">);</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<p>也不能笼统认为框架会把超时后的旧事务全部丢掉；长期扣留携带 buffer
+的事务，会影响 latch/release，所以需要有原操作管线的收尾契约。</p>
+<p><span id="s3事务回执与-present-fence"></span></p>
+<h1 data-number="7" id="s3committedcompleted-与硬件-fence"><span
+class="header-section-number">7</span> S3：committed、completed 与硬件
+fence</h1>
+<h2 data-number="7.1" id="三种边界分别发生什么"><span
+class="header-section-number">7.1</span> 三种边界分别发生什么</h2>
+<p><code>apply()</code> 只是提交状态；在它后面紧跟一个普通 Java
+Runnable，并不会让它变成 SF 回执。committed listener
+表示更新已应用、可待呈现；completed 的公开契约是 transaction
+presented——它不是普通的 apply 返回值。</p>
+<p>如果业务还要求有效的硬件 present fence 已 signal，那要另外检查
+fence。stats 的分派路径不保证在 callback 之前等
+fence，所以既不能宣称它必然 pending，也不能宣称必然已
+signal。反过来，若产品只要求 API presentation
+回执，也不必无条件加一个阻塞的 await。</p>
+<p>committed/completed 监听是一次性的；executor 和 listener
+的顺序各有各的边界。不要用 callback
+实际运行的时间，反推所有底层阶段的精确先后。</p>
+<h2 data-number="7.2" id="api-与-flag-可用性"><span
+class="header-section-number">7.2</span> API 与 flag 可用性</h2>
+<p>本轮源码中，completed 注册的参数是 <code>Executor</code> 与
+<code>Consumer&lt;TransactionStats&gt;</code>——不要仿造一个不存在的同名
+Java listener interface。TransactionStats 的 getter 和 completed
+注册都受 <code>FLAG_SDK_DESIRED_PRESENT_TIME</code> 影响：运行时
+<code>sdkDesiredPresentTime()==false</code> 只记录警告并返回，不安装
+native callback。</p>
+<p>因此要分别检查：编译 SDK、接口权限、运行 flag、设备 fence
+能力。committed 在本基线没有同一个 flag，所以不能把 S3
+的所有接口统称为系统私有。本文也不把未核实的 SDK stubs 最低 API 和实际
+flag 值写成保证。</p>
+<h2 data-number="7.3" id="fence-的有效性与时间"><span
+class="header-section-number">7.3</span> fence 的有效性与时间</h2>
+<ul>
+<li>NonNull 不保证有效，设备可能没有可用的 present fence。fence
+无效/出错只表示缺少更强的硬件证据：不会自动判那个更强的门成功，也不否定
+API completion 契约。</li>
+<li><code>getSignalTime()</code> 是 CLOCK_MONOTONIC 纳秒。-1 表示
+INVALID，Long.MAX_VALUE 表示 PENDING——不能把哨兵值当呈现时刻。</li>
+<li>已 signal 就不必重复等；pending 则用有限期限去等。不要只看 await 的
+boolean：文档和零 native pointer 分支对无效 fence 的处理边界不同。</li>
+<li><code>getLatchTimeNanos</code> 是
+latch/排队呈现阶段的时间，不是显示完成。</li>
+</ul>
+<h2 data-number="7.4" id="在-callback-内取得自己拥有的-fence"><span
+class="header-section-number">7.4</span> 在 callback 内取得自己拥有的
+fence</h2>
+<p><code>TransactionStats.getPresentFence</code> 返回一个独立的
+wrapper/native 引用，由调用者负责 close，不是借用内部那个 Java
+fence：</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="at">@NonNull</span> SyncFence <span class="fu">getPresentFence</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="kw">new</span> <span class="fu">SyncFence</span><span class="op">(</span>mSyncFence<span class="op">);</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>copy 构造靠 native 引用保活，并不等于在这里显式 dup FD。正确姿势是在
+listener 内取得副本，再交给异步线程等待；不要保存 stats
+之后到另一个线程去取 fence。正常 callback 返回后，框架的
+<code>andThen(TransactionStats::close)</code> 会关闭 stats
+的内部资源；但这不是 try/finally，listener 抛异常或 executor
+拒绝任务时，不在正常清理的保证范围内。</p>
+<p>await 是阻塞等待；负期限或 awaitForever
+可以无限等，实现里还持有内部锁。不要在 UI、Shell
+动画、关键回调这类线程上等；也不要以为另一个线程 close
+了，就能取消同一对象上正在进行的等待。有限等待、过期过滤、等待线程
+finally 清理，这样更容易建立所有权。</p>
+<h3 data-number="7.4.1" id="教学示例将自有副本交给等待线程"><span
+class="header-section-number">7.4.1</span>
+教学示例：将自有副本交给等待线程</h3>
+<p>以下是已确认接口/运行能力可用时的使用示例，不是生产级揭幕控制器。onSignal
+只报告 fence 时间，不能命名为「目标内容已可见」。waiter
+的生命周期应由组件管理。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">void</span> <span class="fu">observeFence</span><span class="op">(</span>SurfaceControl<span class="op">.</span><span class="fu">Transaction</span> t<span class="op">,</span> <span class="bu">Executor</span> callbackExecutor<span class="op">,</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Executor</span> waiter<span class="op">,</span> Consumer<span class="op">&lt;</span><span class="bu">Long</span><span class="op">&gt;</span> onSignal<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    t<span class="op">.</span><span class="fu">addTransactionCompletedListener</span><span class="op">(</span>callbackExecutor<span class="op">,</span> stats <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        SyncFence fence <span class="op">=</span> stats<span class="op">.</span><span class="fu">getPresentFence</span><span class="op">();</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            waiter<span class="op">.</span><span class="fu">execute</span><span class="op">(()</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>                <span class="cf">try</span> <span class="op">(</span>SyncFence owned <span class="op">=</span> fence<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> <span class="op">(!</span>owned<span class="op">.</span><span class="fu">isValid</span><span class="op">())</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>                    owned<span class="op">.</span><span class="fu">await</span><span class="op">(</span><span class="bu">Duration</span><span class="op">.</span><span class="fu">ofMillis</span><span class="op">(</span><span class="dv">200</span><span class="op">));</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                    <span class="dt">long</span> time <span class="op">=</span> owned<span class="op">.</span><span class="fu">getSignalTime</span><span class="op">();</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">if</span> <span class="op">(</span>time <span class="op">&gt;=</span> <span class="dv">0</span> <span class="op">&amp;&amp;</span> time <span class="op">!=</span> <span class="bu">Long</span><span class="op">.</span><span class="fu">MAX_VALUE</span><span class="op">)</span> onSignal<span class="op">.</span><span class="fu">accept</span><span class="op">(</span>time<span class="op">);</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RuntimeException</span> error<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>                    Log<span class="op">.</span><span class="fu">w</span><span class="op">(</span><span class="st">&quot;FrameEvidence&quot;</span><span class="op">,</span> <span class="st">&quot;Fence observation failed&quot;</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            <span class="op">});</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RuntimeException</span> rejected<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>            fence<span class="op">.</span><span class="fu">close</span><span class="op">();</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>            Log<span class="op">.</span><span class="fu">w</span><span class="op">(</span><span class="st">&quot;FrameEvidence&quot;</span><span class="op">,</span> <span class="st">&quot;Wait task rejected&quot;</span><span class="op">,</span> rejected<span class="op">);</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">});</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>使用类型来自
+SurfaceControl、SyncFence、Executor、Consumer、Duration、Log；SDK/API/flag
+可用性需先确认。200ms 是示例观察预算，不是平台首帧默认值。注册 listener
+也不会自动 apply t，原事务仍由拥有者提交。</p>
+<h2 data-number="7.5" id="core-的-presented-helper-可能是兜底"><span
+class="header-section-number">7.5</span> Core 的 presented helper
+可能是兜底</h2>
+<p>本轮核对了 <code>Transition.waitForPresentFence</code>：它最多等 1
+秒。finally 里先调用 onPresented，再检查 PENDING 并记录 timeout，最后
+close。所以这个 Runnable 不是「严格成功呈现才放行」的门。</p>
+<p>原样局部片段：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>            fence<span class="op">.</span><span class="fu">await</span><span class="op">(</span>TRANSACTION_PRESENTED_TIMEOUT<span class="op">);</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">finally</span> <span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>Trace<span class="op">.</span><span class="fu">isTagEnabled</span><span class="op">(</span>TRACE_TAG_WINDOW_MANAGER<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                Trace<span class="op">.</span><span class="fu">endSection</span><span class="op">();</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            onPresented<span class="op">.</span><span class="fu">run</span><span class="op">();</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>            <span class="dt">final</span> <span class="dt">long</span> signalTime <span class="op">=</span> fence<span class="op">.</span><span class="fu">getSignalTime</span><span class="op">();</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span>signalTime <span class="op">==</span> SIGNAL_TIME_PENDING<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                Slog<span class="op">.</span><span class="fu">e</span><span class="op">(</span>TAG<span class="op">,</span> <span class="st">&quot;Timeout occurred when waiting for the transaction &quot;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>                        <span class="op">+</span> <span class="st">&quot;to be presented&quot;</span><span class="op">);</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>            fence<span class="op">.</span><span class="fu">close</span><span class="op">();</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>同理，Shell 的 finish observer 在 <code>fullFinish.apply()</code>
+之前就发通知，不能当成 finishT 已提交。StartingWindow 的
+RemoveStartingObserver 监听 startT 的 committed；而 finish/aborted
+会直接把匹配记录标为 applied 后重试移除——此外还有 removalInfo 与
+uncertain trackers 的条件。所以「起始窗被移除」不证明 target
+已物理呈现。</p>
+<h2 data-number="7.6" id="presentation-不等于指定层可见"><span
+class="header-section-number">7.6</span> presentation
+不等于指定层可见</h2>
+<p>TransactionStats
+不提供逐层的可见区域、覆盖率或「全部显示完成」的集合。被不透明遮罩盖住的
+target，即使相关事务已有
+presentation/fence，也可能没贡献任何可见像素；crop、祖先
+alpha、其他遮挡和输出映射都还要另行关联。</p>
+<p>因此不能在完全遮挡期间，先等「目标已可见」来当揭幕条件。揭幕后的验证应放在暴露帧产生之后，把那一帧、输出、内容与可见性关系关联起来做。</p>
+<h1 data-number="8" id="s4独立内容帧与业务回执"><span
+class="header-section-number">8</span> S4：独立内容帧与业务回执</h1>
+<p>生产者交帧、宿主采用、presentation、硬件
+fence、业务状态——这五件事需要分别命名，不能混叫。</p>
+<p>自己管理 SurfaceTexture 时，onFrameAvailable
+只说明有可消费的内容，不说明宿主显示了它。TextureView 自己管理内部的
+FrameAvailable listener——不要去覆盖它；要用就用既有
+SurfaceTextureListener 的 onSurfaceTextureUpdated。</p>
+<p>Updated 来自 applyUpdate；初始化、尺寸/可见性变化、getBitmap
+等也会触发它，所以不保证每次都消费一个新的 producer
+buffer。SurfaceTexture 可以跳帧；getTimestamp 是最近一次 updateTexImage
+图像的时间信息，不是请求 ID，不是待消费帧，也不是通用的 actual-present
+时刻。</p>
+<p>SurfaceView 的 surfaceCreated/surfaceChanged
+只是生命周期/几何通知。Callback2 的 drawingFinished 应由 owner
+在实际重绘完成的那个点调用，而不是收到请求就立即确认。</p>
+<p>要求 v2 时，要先由 producer 证明 v2
+已进入某一帧，再关联出宿主实际采用的是哪一帧。「摄像机过渡完成」日志、Updated、时间戳增加，都不能单独建立这条映射。</p>
+<h1 data-number="9" id="s5等待-buffer-的诊断含义"><span
+class="header-section-number">9</span> S5：等待 buffer 的诊断含义</h1>
+<p><code>waiting for available buffer</code> 这条日志来自
+<code>BLASTBufferQueue.onFrameAvailable</code> 的 sync transaction
+分支：<code>acquireNextBufferLocked(mSyncTransaction)</code> 返回
+NO_BUFFER_AVAILABLE 之后，就在条件变量上等。</p>
+<p>它定位的是 BBQ 消费者侧同步 acquire 的等待，不是
+producer.dequeueBuffer 的阻塞日志。无可用帧、acquired 上限、acquire
+失败都可能相关。日志重复次数不等于等待时长，更不能单独推出「全区间零帧」「遮罩没画」或闪线根因。</p>
+<h1 data-number="10" id="s6普通-view-的观察点"><span
+class="header-section-number">10</span> S6：普通 View 的观察点</h1>
+<p>OnPreDraw 在 measure/layout 之后、即将绘制的时候；OnDrawListener
+在绘制开始处。它们适合安排观察，但不证明
+buffer/present。registerFrameCommitCallback
+是一次性的硬件渲染提交回调：软件渲染不适用，它也不是 SF 的 transaction
+commit。</p>
+<p>VRI 的对应路径没有把 didProduceBuffer=false
+的情况全部排除在应用回调之外，所以不能独立保证本轮有新
+buffer。onResume、焦点/布局通知、reportFullyDrawn
+属于生命周期、状态或应用自报，都不是遮罩目标版本的首帧。</p>
+<p><span id="四时机信号选择"></span></p>
+<h1 data-number="11" id="按载体与时机选信号"><span
+class="header-section-number">11</span> 按载体与时机选信号</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>载体</th>
+<th>入口</th>
+<th>必须配合</th>
+<th>不充分的判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通 View</td>
+<td>平台 S1、应用 S6</td>
+<td>本轮配置/绘制与业务状态</td>
+<td>onResume/PreDraw/FrameCommit 就等新帧 present</td>
+</tr>
+<tr>
+<td>SurfaceView</td>
+<td>条件性 S1 buffer-sync、协作 SSG</td>
+<td>owner redraw 和实际业务帧</td>
+<td>surfaceChanged/no-buffer 完成等新版本 buffer</td>
+</tr>
+<tr>
+<td>TextureView</td>
+<td>既有 Updated、宿主同步</td>
+<td>producer 状态与宿主采用关联</td>
+<td>抢 listener 或用 View 尺寸代输入 buffer</td>
+</tr>
+<tr>
+<td>SCVH/SurfacePackage</td>
+<td>建立远端 SSG 参与链</td>
+<td>实际协作/redraw/异常信息</td>
+<td>add 或拿到包就等于新内容</td>
+</tr>
+<tr>
+<td>纯色/静态遮罩</td>
+<td>固定 host、已验证缓存与属性</td>
+<td>当前实例、内容和覆盖一致</td>
+<td>缓存有效标记等于 frame/fence 验证</td>
+</tr>
+</tbody>
+</table>
+<p>普通应用不能对任意别人的 Task 建首帧门。「平台、权限、SDK 和 flag
+允不允许」与「实际观察到的内容有多强」是两类问题。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>时机</th>
+<th>判断</th>
+<th>建议条件</th>
+<th>超时/缺失处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1 升遮罩</td>
+<td>当前内容与覆盖属性可用？</td>
+<td>参与/缓存证据、覆盖关系、提交顺序；必要时物理遮罩帧</td>
+<td>缺对象或只释放 callback 不算成功</td>
+</tr>
+<tr>
+<td>T2 遮罩下变更</td>
+<td>逻辑与内容正确配对？</td>
+<td>操作前保护或已证明锁步，合法处理 ready t</td>
+<td>排队、sync timeout、commit watchdog 分记</td>
+</tr>
+<tr>
+<td>T3 揭幕</td>
+<td>目标达到 requiredLevel？</td>
+<td>同步作用范围、内容/采用帧、当前门身份</td>
+<td>UNKNOWN/TIMEOUT 不升级内容成功</td>
+</tr>
+<tr>
+<td>T4 遮罩动画</td>
+<td>能减少逐帧 resize？</td>
+<td>固定 host、属性帧，动态内容继续绘制</td>
+<td>初帧门不代替连续帧健康</td>
+</tr>
+</tbody>
+</table>
+<p><span id="超时清单"></span></p>
+<h1 data-number="12" id="超时清单分别看起算点"><span
+class="header-section-number">12</span> 超时清单：分别看起算点</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>机制</th>
+<th>本基线值</th>
+<th>起算与覆盖边界</th>
+<th>不能证明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organizer 同步收集</td>
+<td>5000ms</td>
+<td>实际启动，不含排队，可覆收集期限</td>
+<td>ready 有新帧</td>
+</tr>
+<tr>
+<td>Shell 收集</td>
+<td>CHANGE 2000ms，其余常规 5000ms</td>
+<td>对应调用方选择</td>
+<td>动画时长</td>
+</tr>
+<tr>
+<td>BLAST commit watchdog</td>
+<td>5000ms</td>
+<td>注册 commit 后、交 ready 前，不从 t.apply 起算</td>
+<td>已观察真实成功 commit</td>
+</tr>
+<tr>
+<td>SSG transaction-ready</td>
+<td>1000 × HW_TIMEOUT_MULTIPLIER ms</td>
+<td>建等待/父链路径安装，可内部关闭/重设</td>
+<td>所有成员有新帧</td>
+</tr>
+<tr>
+<td>厂商产品门</td>
+<td>部分 caller 500ms</td>
+<td>caller 自己 postDelayed</td>
+<td>放行/淡出等首帧成功</td>
+</tr>
+<tr>
+<td>厂商 bounds 动画</td>
+<td>部分时长 500ms</td>
+<td>动画参数</td>
+<td>内容已就绪</td>
+</tr>
+</tbody>
+</table>
+<p>这些时钟彼此独立，不能简单相加当成转场总时长。deadline
+到期时要记录它自身的原因，不冒充平台
+timeout，也不冒充正常的内容成功。</p>
+<p><span id="揭幕控制与揭幕后验收不要循环等待被遮住目标可见"></span></p>
+<h1 data-number="13" id="主流程先建门再改变窗口再揭幕"><span
+class="header-section-number">13</span>
+主流程：先建门，再改变窗口，再揭幕</h1>
+<h2 data-number="13.1" id="连续解释每一步在等待谁"><span
+class="header-section-number">13.1</span> 连续解释每一步在等待谁</h2>
+<p><strong>第一步建身份。</strong> 控制器先创建 ticket，定下 business
+generation、phase、gate 实例、mask/target epoch、目标几何/内容版本和
+deadline。这样即使空组立即 completion，也能判断它属于哪一轮。</p>
+<p><strong>第二步安排观察与保护。</strong> 先把
+listener、参与链和覆盖条件建好，再发起有副作用的动作。记住：遮罩拥有
+buffer 不等于有效全遮；固定缓存也必须属于当前实例。</p>
+<p><strong>第三步做窗口操作。</strong> WCT 的逻辑先变，draw/sync
+的结果后面才交。回交的 t
+由拥有者负责提交/转交/收尾。此时业务门可能超时，但 WCT
+不会因为门过期就自动回滚。</p>
+<p><strong>第四步汇合目标证据。</strong> WM 组完成提供同步证据，producer
+回执提供内容身份。若无法关联宿主实际采样的那一帧，就保留
+best-effort/UNKNOWN，不要编造 frameId。</p>
+<p><strong>第五步一次性揭幕。</strong>
+先记录门已结束，再调用对外动作，防止重入。这个动作可以淡出遮罩并产生暴露帧；需要物理验收时再建立对应的观察——而不是反过来等被全遮的目标先可见。</p>
+<div class="diagram" data-caption="揭幕控制门与揭幕后呈现验收分别验证">
+<pre class="mermaid">flowchart TB
+  A[初始化当前ticket&lt;br/&gt;登记观测与deadline] --&gt; B[准备遮罩内容&lt;br/&gt;覆盖属性与提交协议]
+  B --&gt; C{覆盖或同帧锁步&lt;br/&gt;条件明确？}
+  C --&gt;|否| W[等待已登记遮罩条件]
+  W --&gt; E{超时或取消？}
+  E --&gt;|否| W
+  E --&gt;|是| X[保持 / 取消 / 显式降级&lt;br/&gt;记录真实原因]
+  C --&gt;|是| D[执行目标窗口变化&lt;br/&gt;合法处理同步事务]
+  D --&gt; F[等本轮目标内容&lt;br/&gt;与同步证据]
+  F --&gt; G{身份与目标匹配&lt;br/&gt;达到requiredLevel？}
+  G --&gt;|否| H{超时 / 失效 / 不可用？}
+  H --&gt;|否| F
+  H --&gt;|是| X
+  G --&gt;|是| I[一次性揭幕 / 淡出]
+  I --&gt; J{要求揭幕后&lt;br/&gt;呈现验收？}
+  J --&gt;|否| K[记录控制保证&lt;br/&gt;不额外宣称物理呈现]
+  J --&gt;|是| L[观察暴露帧回执 / fence&lt;br/&gt;关联输出与可见性]
+  L --&gt; M{达到验收约定？}
+  M --&gt;|是| N[记录验收完成]
+  M --&gt;|否或不可用| O[记录未确认 / 降级]</pre>
+</div>
+<div class="diagram"
+data-caption="先登记当前门，WM同步与业务内容分别汇合">
+<pre class="mermaid">sequenceDiagram
+    participant C as 遮罩门控制器
+    participant W as WM / Surface同步
+    participant P as 内容生产者 / 宿主
+    C-&gt;&gt;C: 初始化ticket、参与者、deadline
+    C-&gt;&gt;W: 按协议准备遮罩&lt;br/&gt;内容 / show / crop / alpha
+    W--&gt;&gt;C: 相关callback / 缓存证据
+    C-&gt;&gt;C: 检查覆盖与顺序
+    par WM操作与同步
+        C-&gt;&gt;W: 本轮WCT
+        W-&gt;&gt;W: 启动组，先逻辑改变再等同步
+        W--&gt;&gt;P: 配置 / redraw（需要时）
+        P--&gt;&gt;W: 实际绘制完成回执
+        W--&gt;&gt;C: ready(id,t)，也可能skip/timeout
+        C-&gt;&gt;W: 原管线提交 / 转交 / 收尾
+    and 内容协议（需要时）
+        C-&gt;&gt;P: 请求目标版本
+        P--&gt;&gt;C: 与实际帧关联的状态回执
+    end
+    C-&gt;&gt;C: 当前ticket满足requiredLevel&lt;br/&gt;仅一次推进
+    C-&gt;&gt;W: 淡出，产生暴露帧
+    opt 需要呈现验收且能力可用
+        W--&gt;&gt;C: completed / 自有present fence
+        C-&gt;&gt;C: 按期限、输出、可见性验收
+    end</pre>
+</div>
+<p>注意：这是组合职责图，不是同一个 API
+的固定调用栈。业务版本回执是额外协作，不是普通控件 callback
+的默认字段。</p>
+<h1 data-number="14" id="厂商封装completion-通常释放后续控制流"><span
+class="header-section-number">14</span> 厂商封装：completion
+通常释放后续控制流</h1>
+<p>厂商封装常把 apply 包成带 completion 的入口。这类 callback
+通常只回答「该 SSG 路径完成了什么」：不保证远端成功加入，不保证新
+buffer，也不保证物理显示。固定属性动画仍可能每轮新建
+group/transaction，不能说整场完全不再分配 SSG。</p>
+<p>无参 completion 通常不带
+reason。要更强保证时，应补上身份、参与结果、缓存来源、提交结果和结束原因——而不只是给
+Runnable 换个名字。</p>
+<h1 data-number="15" id="失效场景逐项找到断在哪一步"><span
+class="header-section-number">15</span>
+失效场景：逐项找到断在哪一步</h1>
+<h2 data-number="15.1"
+id="surfaceview-buffer-sync-与-redraw-completion"><span
+class="header-section-number">15.1</span> SurfaceView buffer-sync 与
+redraw completion</h2>
+<p>本轮的相关条件要求同时考虑 redraw、relayout、WM
+请求同步。原样片段：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>                <span class="dt">final</span> <span class="dt">boolean</span> redrawNeeded <span class="op">=</span> sizeChanged <span class="op">||</span> creating <span class="op">||</span> hintChanged</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                        <span class="op">||</span> <span class="op">(</span>mVisible <span class="op">&amp;&amp;</span> <span class="op">!</span>mDrawFinished<span class="op">)</span> <span class="op">||</span> alphaChanged <span class="op">||</span> relativeZChanged<span class="op">;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                <span class="dt">boolean</span> shouldSyncBuffer <span class="op">=</span> redrawNeeded <span class="op">&amp;&amp;</span> viewRoot<span class="op">.</span><span class="fu">wasRelayoutRequested</span><span class="op">()</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                        <span class="op">&amp;&amp;</span> viewRoot<span class="op">.</span><span class="fu">isInWMSRequestedSync</span><span class="op">();</span></span></code></pre></div>
+<p>buffer 分支在通知 owner redraw 之前就加入 VRI sync，等 BBQ
+收集事务；BBQ 已毁时也可以用 null 继续。no-buffer 分支主要等 redraw
+callback；它是否关联 VRI 另有条件，且不验证指定的那个新 buffer。</p>
+<p>Callback2 默认在同步的 surfaceRedrawNeeded 之后回调
+drawingFinished；异步的 owner 应在实际完成点再回报。局部的
+waitForTransaction latch 没有 timeout、但可中断；外层 SSG/WM 可能先因
+timeout 完成，而外层 watchdog 不会自动修复局部等待。</p>
+<p>地图/视频/GL/Vulkan
+这类自驱内容，仍需要业务版本与帧的关联；窗口几何的 sync 代替不了。</p>
+<h2 data-number="15.2" id="textureview宿主同步与输入帧身份"><span
+class="header-section-number">15.2</span>
+TextureView：宿主同步与输入帧身份</h2>
+<p>宿主采样的是外部的 SurfaceTexture。宿主的 S1 同步有效，但它强迫不了
+producer 恰好交出本次场景切换的新帧。</p>
+<ul>
+<li>内部的 FrameAvailable listener 不能覆盖；替换不是追加。</li>
+<li>onSurfaceTextureSizeChanged 给的是 View 尺寸，不验证输入
+buffer。</li>
+<li>setDefaultBufferSize 只是默认值，producer
+可以覆盖；实际生效要看生产者申请的 buffer 及生命周期。</li>
+<li>GL producer 要按 SurfaceTexture 文档协调 EGLSurface
+重建等要求；宿主观察方不能直接去破坏它的内部资源。</li>
+<li>getTimestamp 不是请求 ID，也不能默认跨实例/跨来源比较。</li>
+<li>Updated 加上 producer 说 v2 已交帧，仍不证明宿主采样的是
+v2；无法建立映射就明确标 best-effort。</li>
+</ul>
+<p>输入尺寸、viewport、View 尺寸、SF transform
+可以各不相同；合法的降分辨率渲染不应一律判失败。应验证本轮要求的映射，而不是强制所有宽高相等。</p>
+<h2 data-number="15.3" id="不可见与透明短路"><span
+class="header-section-number">15.3</span> 不可见与透明短路</h2>
+<p><code>WindowState.isSyncFinished</code> 的原样片段：</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span><span class="fu">isVisibleRequested</span><span class="op">()</span> <span class="op">||</span> <span class="fu">isFullyTransparent</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Don&#39;t wait for invisible windows. However, we don&#39;t alter the state in case the</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// window becomes visible while the sync group is still active.</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>这段代码只表示窗口不阻塞本组，不代表有新 buffer
+或业务完成。isFullyTransparent 看的是 LayoutParams.alpha，不等于任意的
+SurfaceControl
+alpha。若要揭幕的对象被跳过了，应检查本轮的可见性、配置/绘制序号与目标。</p>
+<h2 data-number="15.4" id="reparent-与同步组变更"><span
+class="header-section-number">15.4</span> reparent 与同步组变更</h2>
+<p><code>WindowContainer.finishSync</code> 用 isDifferentSyncGroup
+防止操作错误的组。onSyncReparent 覆盖移出时的 finish/cancel、移入时的
+prepare、孤儿/pending 事务的收尾。只看到某个 return，不能推断 callback
+丢了，也不能推断 SF 一定保留旧父。</p>
+<p>排查时对齐 syncId、Surface/target、parent 的改变与
+ready/apply/commit，查清：现在谁在等待、几何和 buffer 进了哪笔事务、是否
+skip/timeout。「旧父透出」这类像素级结论还要靠 trace/录屏。</p>
+<h2 data-number="15.5" id="静态遮罩与连续帧健康"><span
+class="header-section-number">15.5</span> 静态遮罩与连续帧健康</h2>
+<p>若证据表明开销确实来自逐帧 resize，可以固定
+host、只动画属性。但缓存/尺寸优化不是所有问题的答案。</p>
+<ul>
+<li>固定边界/减少重配置，不等于队列只分配一个 buffer。</li>
+<li>只改 position/scale/crop/alpha 的帧，不会因为这一帧属性就要求新的
+View buffer；动态内容照常绘制。</li>
+<li>缓存要关联实例和已确认的内容，不能只依赖 completion 里置的那个
+true。</li>
+<li>View alpha 与 surface alpha 按实际模式协调，避免重复透明度。</li>
+</ul>
+<p>waiting 日志和 bounds
+动画在时间上交叠，只支持「值得进一步调查」，不是「全区间零帧」的证据。</p>
+<p><span id="一次性门与迟到事务"></span></p>
+<h1 data-number="16" id="一次性门取消与迟到事务"><span
+class="header-section-number">16</span> 一次性门、取消与迟到事务</h1>
+<h2 data-number="16.1" id="必须保留的身份映射"><span
+class="header-section-number">16.1</span> 必须保留的身份映射</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>字段</th>
+<th>作用</th>
+<th>不能替代</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>businessGeneration/phase/gateInstanceId</td>
+<td>业务轮次、阶段、同阶段重试门</td>
+<td>不能自动等于 Shell token，同 generation 不足以区分重试</td>
+</tr>
+<tr>
+<td>maskEpoch/targetEpoch</td>
+<td>Surface/host 实例</td>
+<td>同尺寸不保证同对象</td>
+</tr>
+<tr>
+<td>expectedGeometry/contentVersion</td>
+<td>目标状态</td>
+<td>不是当前测量或已发 resize</td>
+</tr>
+<tr>
+<td>requiredLevel/observedLevel</td>
+<td>要求与已得证据</td>
+<td>不由 callback 名字提高等级</td>
+</tr>
+<tr>
+<td>WCT syncId/SSG/Shell token</td>
+<td>管线操作映射</td>
+<td>不同编号域不能互换</td>
+</tr>
+<tr>
+<td>frameId/namespace</td>
+<td>producer/consumer/output 帧关联</td>
+<td>不自动等于 timestamp/frameNumber/vsyncId</td>
+</tr>
+<tr>
+<td>endReason/deadlineSource</td>
+<td>正常、缓存、timeout、cancel 等</td>
+<td>不把所有结束统称首帧成功</td>
+</tr>
+</tbody>
+</table>
+<p>一个 generation 可以对应多笔 WCT、SSG、Shell
+场次——所以需要的是映射，不是等号。</p>
+<h2 data-number="16.2" id="结束原因与-ui-策略"><span
+class="header-section-number">16.2</span> 结束原因与 UI 策略</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>原因</th>
+<th>允许声明</th>
+<th>UI 行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MATCHED</td>
+<td>当前身份目标达到约定 level</td>
+<td>一次性推进，不加更强承诺</td>
+</tr>
+<tr>
+<td>CACHE_VALIDATED</td>
+<td>同实例缓存达到当前状态</td>
+<td>可复用，不记录新帧到达</td>
+</tr>
+<tr>
+<td>SYNC_ONLY</td>
+<td>仅对应同步/释放条件</td>
+<td>要求业务内容时不升级成功</td>
+</tr>
+<tr>
+<td>TIMEOUT/UNKNOWN</td>
+<td>未按期拿到所需证据</td>
+<td>保持、取消、风险降级</td>
+</tr>
+<tr>
+<td>UNAVAILABLE</td>
+<td>缺对象/接口/flag/参与链</td>
+<td>不把没安装 listener 判 renderer 零帧</td>
+</tr>
+<tr>
+<td>FAILED</td>
+<td>已确认操作/提交失败</td>
+<td>独立恢复/清理</td>
+</tr>
+<tr>
+<td>CANCELLED</td>
+<td>本业务门不再推进</td>
+<td>系统操作仍需收尾</td>
+</tr>
+<tr>
+<td>STALE</td>
+<td>回执不属于当前门</td>
+<td>不揭下一轮，不等于回滚</td>
+</tr>
+</tbody>
+</table>
+<p>这些是建议的设计，不是平台自动提供的字段。平台 skip/timeout
+没有统一返回原因时，保留 UNKNOWN；产品自己的 deadline
+倒是能准确记录。</p>
+<p>保持遮罩不等于复活一个已结束的门。重试要创建新的 gateInstance：即使
+generation/phase/Surface/版本都没变，新实例也能拒绝旧 attempt
+的回调。另外，取消发生在 WCT
+逻辑执行之后，还需要明确的恢复/补偿——单独移除遮罩不是回滚。</p>
+<h3 data-number="16.2.1" id="教学示例只管业务门的一次性结果"><span
+class="header-section-number">16.2.1</span>
+教学示例：只管业务门的一次性结果</h3>
+<p>该例不处理 WCT/Surface 事务所有权，也不提供显示证据；所有
+accept/expire 调用要在指定 owner 线程串行执行。</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="kw">class</span> RevealAttempt <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">final</span> <span class="dt">long</span> generation<span class="op">;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">final</span> <span class="dt">long</span> attempt<span class="op">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">boolean</span> ended<span class="op">;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> <span class="bu">Runnable</span> reveal<span class="op">;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">RevealAttempt</span><span class="op">(</span><span class="dt">long</span> generation<span class="op">,</span> <span class="dt">long</span> attempt<span class="op">,</span> <span class="bu">Runnable</span> reveal<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">generation</span> <span class="op">=</span> generation<span class="op">;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">attempt</span> <span class="op">=</span> attempt<span class="op">;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">reveal</span> <span class="op">=</span> reveal<span class="op">;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">accept</span><span class="op">(</span><span class="dt">long</span> generation<span class="op">,</span> <span class="dt">long</span> attempt<span class="op">,</span> <span class="dt">boolean</span> matched<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>ended <span class="op">||</span> <span class="kw">this</span><span class="op">.</span><span class="fu">generation</span> <span class="op">!=</span> generation <span class="op">||</span> <span class="kw">this</span><span class="op">.</span><span class="fu">attempt</span> <span class="op">!=</span> attempt<span class="op">)</span> <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>matched<span class="op">)</span> <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        ended <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        reveal<span class="op">.</span><span class="fu">run</span><span class="op">();</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">expire</span><span class="op">()</span> <span class="op">{</span> ended <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>注意顺序：先置 ended 再做外部 reveal，防止重入。timeout
+策略和新门的创建由上层负责；matched 要由真实证据产生，不能随手把任意
+completion 当 true。</p>
+<h2 data-number="16.3" id="旧-ui-回调拒绝与旧事务收尾分开"><span
+class="header-section-number">16.3</span> 旧 UI
+回调拒绝，与旧事务收尾分开</h2>
+<p>旧 generation 的回调可以不再推动
+UI，但它携带的系统事务不能盲丢，也不能无条件 apply 到新场景。</p>
+<p>这里有两项责任。第一项是让原操作合法结束：拥有权、序号、顺序、转交、恢复、清理——WCT
+已经改了逻辑，cancel 不会自动撤销；SSG 超时后迟到的 t 仍可以
+apply。第二项是当前门要不要接受这个结果：校验 ticket、实例、目标状态和
+ended。</p>
+<p>WOC 的特定失败兜底原样片段：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>            callback<span class="op">.</span><span class="fu">onTransactionReady</span><span class="op">(</span>syncId<span class="op">,</span> t<span class="op">);</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">RemoteException</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>            Slog<span class="op">.</span><span class="fu">e</span><span class="op">(</span>TAG<span class="op">,</span> <span class="st">&quot;Failed to notify transaction (&quot;</span> <span class="op">+</span> syncId <span class="op">+</span> <span class="st">&quot;) ready&quot;</span><span class="op">,</span> e<span class="op">);</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>            <span class="co">// If there&#39;s an exception when trying to send the mergedTransaction to the client, we</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>            <span class="co">// should immediately apply it here so the transactions aren&#39;t lost.</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>            t<span class="op">.</span><span class="fu">apply</span><span class="op">();</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        mTransactionCallbacksByPendingSyncId<span class="op">.</span><span class="fu">remove</span><span class="op">(</span>syncId<span class="op">);</span></span></code></pre></div>
+<p>这段代码只证明「ready 发送失败时的兜底」，不是「任何旧事务都可以盲
+apply」。旧 seqId 丢的是对应
+buffer，不等于整笔几何/其他状态都取消。复用同一个 Surface
+的连续轮次，还需要串行、排干/协调旧操作，或者切换实例。generation
+过滤只防旧 UI，拦不住所有旧 Surface 操作生效。</p>
+<div class="diagram" data-caption="迟到事务收尾与当前UI推进分别处理">
+<pre class="mermaid">sequenceDiagram
+    participant C as 门控制器
+    participant W as 旧同步管线
+    participant P as 内容生产者
+    C-&gt;&gt;C: G1 deadline到期&lt;br/&gt;记录TIMEOUT并选策略
+    C-&gt;&gt;C: 建G2新ticket / Surface身份
+    W--&gt;&gt;C: G1迟到ready / completion&lt;br/&gt;可能携带Surface事务
+    C-&gt;&gt;W: 原管线按拥有权和顺序收尾&lt;br/&gt;不盲丢、不盲apply到G2
+    C-&gt;&gt;C: G1不匹配G2，不推进或重复揭幕
+    P--&gt;&gt;C: G1旧业务帧回执
+    C-&gt;&gt;C: 拒收过期业务结果&lt;br/&gt;源侧资源另按契约清理
+    Note over C,W: 业务cancel / timeout不自动&lt;br/&gt;撤销WCT或SSG迟到事务</pre>
+</div>
+<h1 data-number="17" id="业务首帧确认状态真的进入哪帧"><span
+class="header-section-number">17</span>
+业务首帧确认：状态真的进入哪帧</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>字段</th>
+<th>来源与作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>generation/phase/gateInstanceId</td>
+<td>业务轮次和门上下文，可由注册上下文关联，不补造平台字段</td>
+</tr>
+<tr>
+<td>surfaceEpoch</td>
+<td>重建/重新连接实例</td>
+</tr>
+<tr>
+<td>windowBounds/bufferSize/contentViewport</td>
+<td>各自拥有者给出，说明映射关系</td>
+</tr>
+<tr>
+<td>contentVersion/sceneState</td>
+<td>producer 实际采用的版本，不是仅更新参数</td>
+</tr>
+<tr>
+<td>frameId/namespace/stage</td>
+<td>指明交帧、采用、presentation 或硬件阶段</td>
+</tr>
+<tr>
+<td>output/visibilityScope</td>
+<td>显示验收的输出和范围</td>
+</tr>
+<tr>
+<td>reason/evidenceSource</td>
+<td>正常、缓存、timeout、cancel、失败、不存在、未知</td>
+</tr>
+</tbody>
+</table>
+<p>producer 应在目标状态真的进入对应帧之后再回报，不是收到
+resize、更新摄像机或开始 draw
+就报成功。宿主采样的那帧还要另行关联——不能由 producer
+交帧加一次纹理更新自动划等号。</p>
+<p>建立不了映射时，窗口同步、Updated、缓存仍有实用价值——但只声明它们的最低保证，不要补造帧
+ID。</p>
+<h1 data-number="18" id="排障最小记录与三组误判"><span
+class="header-section-number">18</span> 排障：最小记录与三组误判</h1>
+<p>至少记录这些：generation/phase、mask/target
+epoch、expected/observed、required/observedLevel、WCT/SSG/Shell
+映射、frame 编号域、ready/apply/commit/presentation/fence、deadline
+来源和结束原因。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>观察组合</th>
+<th>正确结论</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>产品 500ms 到期，WM 后 ready</td>
+<td>产品门已结束，系统后来完成</td>
+<td>收旧操作、过滤旧 UI，查正常/skip/timeout</td>
+</tr>
+<tr>
+<td>Updated 和 v2 producer 回执，无采样映射</td>
+<td>有两项证据，不能证明同一帧</td>
+<td>建桥或降级声明</td>
+</tr>
+<tr>
+<td>封装 completion 置缓存有效，但遮罩缺覆盖</td>
+<td>封装释放控制流，标志不证明 frame/coverage</td>
+<td>查实例、add/relayout、内容和属性</td>
+</tr>
+<tr>
+<td>completed 注册后没回调</td>
+<td>可能 flag 没装、接口不可用、范围不符</td>
+<td>查能力/警告，再查提交，有限等待</td>
+</tr>
+</tbody>
+</table>
+<p>注意这些是分析示意，不是现场日志，也不是已证实的根因。</p>
+<h1 data-number="19" id="自测六个问题和思想实验"><span
+class="header-section-number">19</span> 自测：六个问题和思想实验</h1>
+<h2 data-number="19.1" id="q1-l1首帧-ready-到底指哪一层"><span
+class="header-section-number">19.1</span> Q1 · L1：首帧 ready
+到底指哪一层？</h2>
+<details>
+<summary>
+参考思路
+</summary>
+<p>先写对象、轮次、目标和 level。WM ready、SSG completion、应用
+commit、API presentation、硬件
+fence、业务版本并不等价。缺任一身份映射，就可能把上一轮或另一个对象的结果当成当前证据。</p>
+</details>
+<h2 data-number="19.2" id="q2-l2遮罩有-buffer-且-alpha1-就全遮吗"><span
+class="header-section-number">19.2</span> Q2 · L2：遮罩有 buffer 且
+alpha=1 就全遮吗？</h2>
+<details>
+<summary>
+参考思路
+</summary>
+<p>还要看祖先/plane/内容
+alpha、区域坐标、crop/圆角、层序、输出和提交顺序。OPAQUE
+不是覆盖率检测器，缺对象时 completion 也能跑。完整覆盖需独立条件。</p>
+</details>
+<h2 data-number="19.3"
+id="q3-l3去掉-attempt-身份只按-generation-过滤会怎样"><span
+class="header-section-number">19.3</span> Q3 · L3：去掉 attempt
+身份，只按 generation 过滤会怎样？</h2>
+<details>
+<summary>
+参考思路
+</summary>
+<p>同 generation 同 phase 的一次重试可能复用 Surface 和目标，旧 callback
+就能误入新门。建立新 gateInstance，先初始化观察再触发，结束前标
+ended。UI 过滤仍不替代原 WCT/Surface 操作收尾。</p>
+</details>
+<h2 data-number="19.4"
+id="q4-l4completed-已回调但-fence-无效还能说什么"><span
+class="header-section-number">19.4</span> Q4 · L4：completed 已回调但
+fence 无效，还能说什么？</h2>
+<details>
+<summary>
+参考思路
+</summary>
+<p>API presentation 契约与额外硬件证据分开。无效 fence
+表示更强门缺证据，不自动变成硬件成功，也不自动否定 API 回执。根据
+requiredLevel 明确降级，不能用 await boolean或哨兵时间填成功。</p>
+</details>
+<h2 data-number="19.5"
+id="q5-l5textureview-updated-加-producer-v2-回执为什么仍不够"><span
+class="header-section-number">19.5</span> Q5 · L5：TextureView Updated
+加 producer v2 回执为什么仍不够？</h2>
+<details>
+<summary>
+参考思路
+</summary>
+<p>SurfaceTexture 可跳帧，Updated 可因其他更新进入，producer v2
+已排队不代表宿主刚采样那帧。需要状态/帧映射和宿主采用阶段；普通 View
+尺寸与输入 buffer 尺寸也不等价。</p>
+</details>
+<h2 data-number="19.6" id="思想实验目标被全遮时等-targetvisible"><span
+class="header-section-number">19.6</span> 思想实验：目标被全遮时等
+targetVisible</h2>
+<details>
+<summary>
+参考推演
+</summary>
+<p>若要求目标已经贡献可见像素才揭幕，而遮罩又完全阻挡目标，这个条件可能永远无法满足。改成先等待约定内容/同步条件控制揭幕，再对暴露帧做
+presentation 与可见性验收。timeout 是未确认，不伪装为目标已显示。</p>
+</details>
+<h2 data-number="19.7"
+id="q6-l6如何反驳所有-completion-都可以直接淡出"><span
+class="header-section-number">19.7</span> Q6 · L6：如何反驳“所有
+completion 都可以直接淡出”？</h2>
+<details>
+<summary>
+完整推理
+</summary>
+<p>SSG 空组/超时会完成，子 consumer 可以只转交；厂商缺对象仍
+Runnable；Core waitForPresentFence finally 超时也
+onPresented；StartingWindow finish 兜底解除等待；observer finish 还先于
+finishT
+apply。先确定具体回调契约，再写其证明范围。低强度回调可按产品风险策略推进，但必须标
+SYNC_ONLY/TIMEOUT/UNKNOWN，不宣称业务内容或物理呈现成功。</p>
+</details>
+<p><span id="实践清单"></span></p>
+<h1 data-number="20" id="知识地图与实践清单"><span
+class="header-section-number">20</span> 知识地图与实践清单</h1>
+<blockquote>
+<p>正确的首帧门要说明等谁、哪轮、什么目标、哪层保证；内容、覆盖、同步、呈现和取消各有独立责任。</p>
+</blockquote>
+<ol type="1">
+<li>请求/交帧/采用/commit/presentation/fence 是不同完成点。</li>
+<li>控制揭幕与揭幕后验收分开，不循环等待被遮目标先可见。</li>
+<li>一次性门和迟到过滤不替代系统事务收尾，缓存、skip、timeout、cancel、finally
+回调不是正常首帧的别名。</li>
+</ol>
+<ul class="task-list">
+<li><label><input
+type="checkbox" />当前遮罩实例、内容与覆盖独立验证。</label></li>
+<li><label><input type="checkbox" />WCT 之前有保护或确证锁步，逻辑先于
+ready。</label></li>
+<li><label><input type="checkbox" />SSG 检查参与、父组/consumer、add
+结果、timeout。</label></li>
+<li><label><input
+type="checkbox" />独立新内容需要业务/采用帧映射。</label></li>
+<li><label><input type="checkbox" />fence 在 listener
+内取自有副本、有限等待并 close。</label></li>
+<li><label><input type="checkbox" />所有门先初始化，有
+deadline/取消，结束仅一次。</label></li>
+<li><label><input type="checkbox" />旧 UI
+拒绝与旧事务合法收尾分别执行。</label></li>
+<li><label><input type="checkbox" />静态遮罩减少
+resize，动态内容继续绘制。</label></li>
+<li><label><input
+type="checkbox" />未确认显式保持/取消/降级，记录真实来源。</label></li>
+</ul>
+<h1 data-number="21" id="源码路径与相关阅读"><span
+class="header-section-number">21</span> 源码路径与相关阅读</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>标准相对路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WM 同步</td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/BLASTSyncEngine.java</code>、WindowState.java、WindowContainer.java、WindowOrganizerController.java、BLASTSync.md</td>
+</tr>
+<tr>
+<td>SSG</td>
+<td><code>frameworks/base/core/java/android/window/SurfaceSyncGroup.java</code></td>
+</tr>
+<tr>
+<td>事务/fence</td>
+<td><code>frameworks/base/core/java/android/view/SurfaceControl.java</code>、<code>frameworks/base/core/java/android/hardware/SyncFence.java</code></td>
+</tr>
+<tr>
+<td>native 回执</td>
+<td><code>frameworks/native/libs/gui/SurfaceComposerClient.cpp</code>、ITransactionCompletedListener.cpp</td>
+</tr>
+<tr>
+<td>独立内容</td>
+<td><code>frameworks/base/core/java/android/view/SurfaceView.java</code>、SurfaceHolder.java、TextureView.java；<code>frameworks/base/graphics/java/android/graphics/SurfaceTexture.java</code></td>
+</tr>
+<tr>
+<td>View 观察</td>
+<td><code>frameworks/base/core/java/android/view/ViewTreeObserver.java</code>、ViewRootImpl.java；<code>frameworks/base/core/java/android/app/Activity.java</code></td>
+</tr>
+<tr>
+<td>BBQ</td>
+<td><code>frameworks/native/libs/gui/BLASTBufferQueue.cpp</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><a
+href="study/11_Android_Transition_应用_Shell_WMS_三视角.html">Transition
+三视角</a>：Core/Shell/生命周期不同边界。</li>
+<li><a href="android-shell-transition-merge.html">Shell
+merge</a>：收集合入与动画 merge。</li>
+<li><a
+href="study/08_RenderThread_一帧渲染.html">RenderThread</a>：提交、GPU、present、release。</li>
+<li><a
+href="study/09_Android_Layer_概念.html">Layer</a>：存在、可达、可见、释放和销毁。</li>
+<li><a
+href="study/10_Android_窗口对象映射_ViewRootImpl_WindowState.html">窗口映射</a>：token/seq
+与窗口。</li>
+<li><a
+href="surface-control-view-host.html">SCVH</a>：远端内容协作与版本边界。</li>
+</ul>
+<h1 data-number="22" id="变更记录"><span
+class="header-section-number">22</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-12</td>
+<td>v1.0</td>
+<td>信号、四时机及失效场景初稿</td>
+</tr>
+<tr>
+<td>2026-11-12</td>
+<td>v1.1</td>
+<td>区分同步、commit、present 与业务；补版本关联</td>
+</tr>
+<tr>
+<td>2026-11-16</td>
+<td>v1.2</td>
+<td>SSG/迟到事务、fence/覆盖、厂商兜底详细核对</td>
+</tr>
+<tr>
+<td>2026-11-23</td>
+<td>v1.3</td>
+<td>曾压缩为摘要</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td>v1.4</td>
+<td>恢复完整六类信号、覆盖/帧协议、五类失效、厂商封装、超时/取消/迟到事务；补当前
+Stats/SyncFence 所有权、两个教学例子与控制/验收叙事。</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.5</td>
+<td>可读性修订：拆写正文电报体长句、补全主语与动词，事实、表格、代码与锚点不变。</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

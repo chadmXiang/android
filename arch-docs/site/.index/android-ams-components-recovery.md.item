@@ -1,0 +1,1 @@
+1	架构文档	android-ams-components-recovery.md	2026-11-27	- [**Android AMS 组件管理与恢复：Service、Broadcast、Provider 与后台约束**](android-ams-components-recovery.html) [评审中]{.badge data-s="评审中"} · v1.1 · 2026-11-27 [对照 Android 16 源码讲 Service、Broadcast、Provider 三类组件：AMS 在 system_server 里用需求、连接、交付与引用几本账本管理它们。两条核心边界：回调结束不等于业务完成；宿主死亡后能不能恢复、怎么恢复，取决于组件语义、剩余需求与系统策略。]{.doc-summary}

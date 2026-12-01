@@ -1,0 +1,1 @@
+2	学习笔记	study/07_Android_WMS_Task_管理机制.md	2026-11-27	- [**07 - WMS 的 Task 管理：容器层级、创建、前后台、焦点与 Resume**](study/07_Android_WMS_Task_管理机制.html) [评审中]{.badge data-s="评审中"} · v1.4 · 2026-11-27 [Task 是窗口树上的任务容器。这篇按阶段把它的机制讲清楚：Task 的创建与复用、pause/resume 和 top-resumed 的握手、三条焦点链、可见性事务、进程调度，以及 Home/Recents/销毁和 Organizer 的清理边界。]{.doc-summary}

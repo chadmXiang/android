@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 - WMS 的 Task 管理：容器层级、创建、前后台、焦点与
+Resume</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="../index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">07 - WMS 的 Task
+管理：容器层级、创建、前后台、焦点与 Resume</h1>
+      <p class="summary">Task
+是窗口树上的任务容器。这篇按阶段把它的机制讲清楚：Task
+的创建与复用、pause/resume 和 top-resumed
+的握手、三条焦点链、可见性事务、进程调度，以及 Home/Recents/销毁和
+Organizer 的清理边界。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.4</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="../android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责系统状态裁决阶段：Task 创建与复用、resume/pause
+交接，以及前后台可见性与 Transition 的衔接。</p>
+<div class="callout info">
+<p><strong>源码基线</strong>：Android 16。下文文件路径省略
+<code>frameworks/base/</code> 前缀，按 <code>类名.方法名</code>
+定位。<strong>普通机制</strong>指基础任务/窗口协议；<strong>项目扩展</strong>指当前车机厂商补丁，例如
+presentation 遮挡等；<strong>运行时待验证</strong>指feature
+flags、Organizer策略、产品配置与具体客户端是否响应。旧名称只与本文基线的实际路径比较，不据此断言所有版本或厂商树都不存在。</p>
+</div>
+<h1 data-number="1" id="先回答四个核心问题"><span
+class="header-section-number">1</span> 先回答四个核心问题</h1>
+<p>Task 到底是什么？一句话：<strong>Task 是 WindowContainer
+树上的一组容器节点，把一组 Activity
+作为一个整体来进出场、切前后台。</strong>
+围绕这棵树，系统要裁决四件事：</p>
+<ol type="1">
+<li><strong>归属</strong>：这个 Activity 挂到哪个
+Task？复用现有的还是新建一个？</li>
+<li><strong>可见</strong>：谁在前、谁在后、谁被挡？</li>
+<li><strong>活跃</strong>：resume/pause 怎么交接？</li>
+<li><strong>输入与调度</strong>：按键发给谁？哪个进程享受 top
+优先级？</li>
+</ol>
+<p>这四件事各有各的状态变量，互相之间会驱动，但谁也不是谁的别名。下面先讲为什么非得分这么细，再逐条展开。</p>
+<h2 data-number="1.1" id="为什么不能把-task-简化成一个应用一个栈"><span
+class="header-section-number">1.1</span> 为什么不能把 Task
+简化成”一个应用一个栈”</h2>
+<p>不用 Task 这层抽象的话，有三个问题没法解决：</p>
+<ul>
+<li><strong>返回键回到上一个应用</strong>、<strong>最近任务卡片切换</strong>、<strong>分屏并排两个应用</strong>——这三个操作的粒度都是”一组
+Activity”，不是单个 Activity。</li>
+<li>如果让应用自己申报”我是前台”，恶意应用可以常驻前台，焦点、输入、OOM
+全部失控。前后台必须是系统裁决的全局事实。</li>
+<li>如果把”窗口排序”和”任务栈”分成两套账本，动画、遮挡、输入裁剪都得在两套账之间对齐。Android
+16 的解法是把它们<strong>焊成同一棵树</strong>——Task 本身就是
+WindowContainer。</li>
+</ul>
+<p>还有一个更深层的矛盾：Activity 的生命周期是异步跨进程的（Binder 往返
++ 应用主线程排队），但前台切换是一次全局同步裁决。Task
+管理这整套状态机，本质上就是在给这对矛盾做”握手 + 超时兜底 +
+幂等短路”。</p>
+<h2 data-number="1.2" id="五个基本事实"><span
+class="header-section-number">1.2</span> 五个基本事实</h2>
+<p>记住这五条，后面的所有流程都能自己推出来：</p>
+<ol type="1">
+<li><strong>Task 是树节点，不是列表项。</strong>
+<code>Task extends TaskFragment extends WindowContainer</code>。它的孩子可以是
+ActivityRecord、嵌入的 TaskFragment 或子 Task。Z 序就是孩子在
+<code>mChildren</code>
+里的索引顺序。前后台切换就是把这个节点挪到顶或挪到底。</li>
+<li><strong>“前台”不是一个 flag。</strong>
+<code>ActivityRecord.mState</code> 管生命周期，“可见”另有
+requested/committed/client-visible
+三层，<code>DisplayContent.mFocusedApp</code>
+管焦点锚点，<code>mTopResumedActivity</code> 是全局 top-resumed
+选择，<code>ATMS.mTopApp</code>
+是进程级调度对象。它们有关联，但谁也不是谁的别名。</li>
+<li><strong>通过门禁后，服务端先记账，再派活。</strong>
+<code>TaskFragment.resumeTopActivity</code> 在安排
+<code>ResumeActivityItem</code>
+<strong>之前</strong>将状态改成RESUMED。服务端状态可暂时领先客户端；activityResumed与activityIdle等回报继续确认和收尾，安排失败、进程死亡与配置重启还需修正/恢复。不能把“先记账”扩大成无条件一致或客户端已执行保证。</li>
+<li><strong>交接有闸门、有超时、有例外。</strong> 普通切换等旧 Activity
+的 pause 回执（500ms 兜底），但立即 pause、auto-PiP
+等有不阻塞分支。top-resumed 的 gained 通常等旧的 lost
+回执，也可以超时推进。这些不是强制资源锁，更不禁止多窗口同时
+RESUMED。</li>
+<li><strong>可见性变化是”事务”，不是”开关”。</strong>
+<code>mVisibleRequested</code> 是期望态，<code>mVisible</code>
+是服务端提交态。参与 Transition 的显示/隐藏可以延迟提交，BLASTSyncEngine
+等待相关窗口绘制或超时。服务端提交、事务提交、像素上屏，是三个不同的事件。</li>
+</ol>
+<h2 data-number="1.3" id="从这些事实倒推设计"><span
+class="header-section-number">1.3</span> 从这些事实倒推设计</h2>
+<p>如果你是设计者，一步步推下去：</p>
+<ol type="1">
+<li>要整组进出 →
+必须有个容器。这个容器要能被”窗口世界”（排序、遮挡、动画）和”任务世界”（Recents、返回栈）同时操作
+→ 让 Task 直接继承 WindowContainer，一棵树两用。</li>
+<li>一棵树上混装多种容器 → 需要一个”什么都能装”的基类 →
+<code>TaskFragment extends WindowContainer&lt;WindowContainer&gt;</code>。Task
+只是”有 taskId、可被 Organizer
+接管”的特化。分屏、嵌入、子任务全部复用这一层。</li>
+<li>容器内要管 resumed，但世界允许多窗口同时活跃 →
+<code>mResumedActivity</code> 下放到 TaskFragment。多个可恢复的 leaf
+TaskFragment 可以同时有 RESUMED Activity，同一 display
+也不例外。<code>mTopResumedActivity</code> 单独维护全局 top-resumed
+选择。</li>
+<li>交接是异步的 → 用”先记账后派活 + 回执驱动下一步”。resume 被旧
+Activity 的 pause 回执重新驱动（<code>completePause</code> 回头再调
+<code>resumeFocusedTasksTopActivities</code>），配超时闹钟防应用卡死。</li>
+<li>切前后台同时牵动画面和生命周期 → 由 Transition
+协调。它收集参与者，按实际同步模式与成员条件汇集需要的状态/绘制结果；满足
+ready、依赖和同步条件，或由超时兜底交付。并非每次都等待每个窗口的新
+buffer，交付也不是像素已呈现。</li>
+</ol>
+<h1 data-number="2" id="一个类比剧场舞台"><span
+class="header-section-number">2</span> 一个类比：剧场舞台</h1>
+<p>把每块屏幕想成一座剧场舞台：</p>
+<ul>
+<li><strong>Task =
+一个剧组</strong>。带着整套布景整组上下台。“最近任务”就是侧台的候场名单（RecentTasks），喊到就整组推上台。</li>
+<li><strong>ActivityRecord =
+剧组里的一幕戏</strong>。同一剧组里多幕按出场顺序排；<code>TaskFragment</code>
+是舞台上的一个表演区（分屏半边、嵌入窗口的格子）。</li>
+<li><strong>resume =
+正在上演</strong>。每个表演区同一时刻只能有一幕在演（<code>mResumedActivity</code>）。换幕必须先谢幕（pause
+回执）再开演。</li>
+<li><strong>追光灯 = focused
+window</strong>。观众（输入事件）只看灯照的地方，灯只有一个。</li>
+<li><strong>导演手里标红的剧组 = focused
+app</strong>。即使布景还没搭好，导演已经把下一场记在单子上了。</li>
+<li><strong>换场幕布 =
+Transition</strong>。新布景没画好之前，旧布景不许撤。撤早了观众看见空台。</li>
+</ul>
+<div class="callout warn">
+<p><strong>类比局限</strong>：同屏分屏/嵌入的多个表演区可以同时”上演”（multi-resume），但窗口输入焦点不会复制。top-resumed
+又是另一种全局选择。通知栏等系统窗口可以改变窗口焦点或 top
+调度待遇，不能看到”可见但没获焦”就断言 Activity 一定是 STARTED。</p>
+</div>
+<h2 data-number="2.1" id="四个前台不是一回事"><span
+class="header-section-number">2.1</span> 四个”前台”不是一回事</h2>
+<p>追问”谁在前台”，必须先问清楚问的是哪一个：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>你问的是</th>
+<th>查这个</th>
+<th>注意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生命周期（谁 RESUMED）</td>
+<td><code>ActivityRecord.mState</code>、<code>TaskFragment.mResumedActivity</code></td>
+<td>同屏可有多个合格恢复区域，不等于所有可见对象均恢复</td>
+</tr>
+<tr>
+<td>输入（谁吃按键）</td>
+<td><code>DisplayContent.mCurrentFocus</code>、focused window、focused
+display</td>
+<td>逐屏/独立焦点及device/display路由有条件；普通key不向所有RESUMED广播</td>
+</tr>
+<tr>
+<td>显示（谁被请求/提交显示）</td>
+<td><code>mVisibleRequested</code> / <code>mVisible</code> /
+<code>mClientVisible</code></td>
+<td>三层状态，像素上屏还另算</td>
+</tr>
+<tr>
+<td>调度（谁享受 top 待遇）</td>
+<td><code>ATMS.mTopApp</code>、进程/UID状态、sched group</td>
+<td>通知栏可demote调度而不改生命周期；高调度组不只由一个Activity决定</td>
+</tr>
+<tr>
+<td>另列：全局 top-resumed 选择提示</td>
+<td><code>ActivityTaskSupervisor.mTopResumedActivity</code>与last-reported/waiting字段</td>
+<td>候选单独选择，gained受lost回执/timeout、ready和feature
+flags约束；不是window focus别名</td>
+</tr>
+</tbody>
+</table>
+<p>它们在通知栏、分屏、PiP、多屏下会分离。排查时要逐个确认，不能拿一个当另一个。</p>
+<h1 data-number="3" id="按时间顺序走一遍点图标-前台-home-recents"><span
+class="header-section-number">3</span> 按时间顺序走一遍：点图标 → 前台 →
+Home → Recents</h1>
+<h2 data-number="3.1" id="点图标"><span
+class="header-section-number">3.1</span> 1. 点图标</h2>
+<p><code>ActivityStarter</code>
+先问”要不要复用旧剧组”。<code>resolveReusableTask</code> 按 affinity /
+singleTask 找旧 task；没有就新建。</p>
+<p>关键设计：<strong>新建的常常是”root task 自己当 leaf 用”。</strong>
+标准全屏应用的 <code>alwaysCreateRootTask</code> 为
+true，<code>TaskDisplayArea</code> 直接 <code>new Task.Builder</code>
+造一个 root task，然后 <code>reuseOrCreateTask</code> 发现这个 root task
+可以直接当叶子用，就不再套娃建子 Task。</p>
+<h2 data-number="3.2" id="建账"><span
+class="header-section-number">3.2</span> 2. 建账</h2>
+<p><code>new ActivityRecord</code> 建好 Activity
+的账本。当前基线的挂载路径用
+<code>TaskFragment.addChild(r, POSITION_TOP)</code>，落到
+<code>WindowContainer.addChild</code>。直接挂 Task
+时，<code>Task.addChild</code> 还会经
+<code>getAdjustedChildPosition</code> 按当前用户/always-on-top
+等规则修正位置。</p>
+<h2 data-number="3.3" id="拉进程"><span
+class="header-section-number">3.3</span> 3. 拉进程</h2>
+<p><code>startSpecificActivity</code> 查进程是否活着：活着就直接
+<code>realStartActivityLocked</code>；没活着转 AMS
+fork。<code>ActivityRecord.setProcess(proc)</code>
+把账挂到进程名下。</p>
+<h2 data-number="3.4" id="resume-交接"><span
+class="header-section-number">3.4</span> 4. resume 交接</h2>
+<p>普通路径先检查 <code>allPausedActivitiesComplete</code>，再
+<code>pauseBackTasks</code> 暂停不该继续 RESUMED 的旧 Activity，然后
+<code>startPausing</code> 处理本容器旧的 resumed。</p>
+<p><strong>如果需要等 pause，本次 resume 就提前返回了</strong>，新
+Activity 还没被设为 RESUMED。等 pause 回执（或 500ms 超时）经
+<code>completePause</code> 重驱动后，才先记新 RESUMED、发事务、挂 idle
+闹钟。其他可恢复表演区可以继续 RESUMED，不是全部谢幕。</p>
+<h2 data-number="3.5" id="应用收到剧本"><span
+class="header-section-number">3.5</span> 5. 应用收到剧本</h2>
+<p>需要新建/重建客户端 Activity 时，LaunchActivityItem 和目标生命周期
+item
+打包派发；已有实例则按所需状态恢复。<code>handleResumeActivity</code> 跑
+onResume 后，只有窗口尚未添加且应可见等条件满足时才 addView。不是每次
+resume
+都新建窗口。服务端状态可以先于应用实际状态，这就是异步调度的设计。</p>
+<h2 data-number="3.6" id="home-键"><span
+class="header-section-number">3.6</span> 6. Home 键</h2>
+<p>普通 Home 路径把 home root task 提到前面。旧 Task 被 Home
+遮挡，不是强制挪到绝对底部或删除。可见性重算和 Transition 协调旧
+Activity 的 pause/stop。</p>
+<h2 data-number="3.7" id="recents"><span
+class="header-section-number">3.7</span> 7. Recents</h2>
+<p>符合策略的任务由 <code>RecentTasks.add</code>
+进候场名单。点卡片回来走
+<code>startActivityFromRecents</code>，必要时恢复已死的进程/Activity。候场卡片不等于活进程。</p>
+<h2 data-number="3.8" id="销毁"><span
+class="header-section-number">3.8</span> 8. 销毁</h2>
+<p>finish 走
+<code>finishIfPossible → completeFinishing → destroyIfPossible/destroyImmediately</code>，等销毁回执/超时后清理历史和进程关联。非
+finish 的 onDestroy、进程死亡时，可以保留恢复记录。最后 Activity
+移除后，普通空 Task 可以离开窗口树，但 Recents
+是否删除另按策略决定，进程也不必随之退出。</p>
+<h2 data-number="3.9" id="两个容易绕的点"><span
+class="header-section-number">3.9</span> 两个容易绕的点</h2>
+<p><strong>“root task 当 leaf 用”</strong>：root task 和普通 task
+是<strong>同一个类</strong>。<code>TaskDisplayArea.getOrCreateRootTask</code>
+对全屏标准应用直接新建 root task；<code>reuseOrCreateTask</code>
+再决定”就复用它”还是”在它下面再建子
+task”。旧记忆里的”TaskStack→Task”两层结构已经没了。</p>
+<p><strong>onStop
+可能被转场延迟</strong>：<code>processStoppingAndFinishingActivities</code>
+在 Activity 仍属于 Transition 且满足阻挡条件时，暂留 stopping
+记录。force-hidden、关机、pinned
+等分支及超时/故障收尾会影响是否继续处理。应用没有交出首帧，不等于 onStop
+永久不来；应检查同步是否仍在等、动画责任是否完成以及最终清理路径。</p>
+<h1 data-number="4" id="容器层级与分层状态"><span
+class="header-section-number">4</span> 容器层级与分层状态</h1>
+<div class="diagram"
+data-caption="WindowContainer 树上的 Task 家族与分层状态">
+<pre class="mermaid">flowchart TB
+    RWC["RootWindowContainer"]
+    DC["DisplayContent（一块屏）&lt;br/&gt;mCurrentFocus 焦点窗口&lt;br/&gt;mFocusedApp 焦点应用"]
+    TDA["TaskDisplayArea（任务区）&lt;br/&gt;mRootHomeTask / getFocusedRootTask"]
+    RT["root Task&lt;br/&gt;mTaskId · activityType · windowingMode"]
+    TF["子 Task / 嵌入 TaskFragment&lt;br/&gt;（分屏半边、嵌入格子）"]
+    AR["ActivityRecord（extends WindowToken）&lt;br/&gt;mState · mVisible · app"]
+    WS["WindowState"]
+    RWC --&gt; DC
+    DC --&gt; TDA
+    TDA --&gt; RT
+    RT --&gt;|可选子容器| TF
+    RT --&gt;|也可直接挂载| AR
+    TF --&gt; AR
+    AR --&gt; WS
+    ATS["ActivityTaskSupervisor&lt;br/&gt;mTopResumedActivity（全局唯一）"]
+    ATMS["ActivityTaskManagerService&lt;br/&gt;mTopApp（进程级）"]
+    RWC -.维护.-&gt; ATS
+    ATS -.updateTopApp.-&gt; ATMS
+    ATS -.-&gt;|"协调恢复；各 leaf TaskFragment 维护 mResumedActivity"| TF</pre>
+</div>
+<p><strong>分层状态对照表</strong>（全文最重要的一张表）：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>状态</th>
+<th>挂在哪</th>
+<th>回答的问题</th>
+<th>谁消费</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityRecord.mState</code></td>
+<td>activity</td>
+<td>这一步生命周期走到哪</td>
+<td>服务端状态机、dump</td>
+</tr>
+<tr>
+<td><code>TaskFragment.mResumedActivity</code></td>
+<td>TaskFragment</td>
+<td>本容器谁被记为 resumed；同屏其他容器可另有 resumed</td>
+<td>resume/pause 交接</td>
+</tr>
+<tr>
+<td><code>ActivityRecord.mVisibleRequested/mVisible/mClientVisible</code></td>
+<td>activity / WindowToken</td>
+<td>请求显示、服务端提交、通知客户端分别到哪一步</td>
+<td>可见性重算、Transition、应用绘制</td>
+</tr>
+<tr>
+<td><code>DisplayContent.mFocusedApp</code> /
+<code>mCurrentFocus</code></td>
+<td>display</td>
+<td>本屏的输入焦点锚 / 实际吃键的窗口</td>
+<td>findFocusedWindow 剪枝、InputMonitor</td>
+</tr>
+<tr>
+<td><code>ActivityTaskSupervisor.mTopResumedActivity</code></td>
+<td>全系统</td>
+<td>谁是”最前面的 activity”</td>
+<td>topResumed 回调、updateTopApp</td>
+</tr>
+<tr>
+<td><code>ActivityTaskManagerService.mTopApp</code></td>
+<td>全系统</td>
+<td>哪个<strong>进程</strong>享受 top 调度</td>
+<td>AMS/OomAdjuster</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4.1"
+id="完整对象图activity窗口和系统窗口不都挂task"><span
+class="header-section-number">4.1</span>
+完整对象图：Activity窗口和系统窗口不都挂Task</h2>
+<p>上图聚焦的是 Task 家族，完整理解还要看旁路。DisplayContent 下的
+DisplayArea 策略树既包含任务区，也包含放非应用窗口的区域；ActivityRecord
+作为 WindowToken，承载这个 Activity 的 WindowState；系统栏/IME
+这类窗口可以属于独立的 WindowToken。应用的子窗口又可以挂在父 WindowState
+上——并不是每个 WindowState 都直接挂在 ActivityRecord 下面。</p>
+<p>客户端的 Activity、PhoneWindow、DecorView、ViewRootImpl 和 IWindow
+都不是服务端 WindowContainer 树的节点。WindowProcessController
+把一个进程内的 ActivityRecord 集合关联到客户端线程；surface/leash
+是显示控制对象，不是 Activity Java
+实例的镜像。把这些对象关系分开之后，才能明白：系统窗拿焦点，为什么不必在应用
+Task 里新加一个 Activity。</p>
+<div class="diagram"
+data-caption="窗口树、客户端对象与进程关联：Task只是其中一条子树">
+<pre class="mermaid">flowchart TB
+  R["RootWindowContainer"] --&gt; D["DisplayContent&lt;br/&gt;mFocusedApp / mCurrentFocus"]
+  D --&gt; A["DisplayArea策略节点&lt;br/&gt;具体层数依显示策略"]
+  A --&gt; T["TaskDisplayArea"]
+  T --&gt; RT["root Task：可直接为leaf"]
+  RT --&gt; CT["可选子Task / embedded TaskFragment"]
+  RT --&gt; AR["ActivityRecord extends WindowToken"]
+  CT --&gt; AR
+  AR --&gt; W["Activity主WindowState"]
+  W --&gt; SW["应用子WindowState"]
+  A --&gt; WT["非Activity WindowToken&lt;br/&gt;系统栏/IME等"]
+  WT --&gt; SYS["系统WindowState&lt;br/&gt;可独立影响输入焦点"]
+  AR -.关联.-&gt; P["WindowProcessController&lt;br/&gt;进程内Activity集合"]
+  P -.客户端线程.-&gt; C["Activity / PhoneWindow / DecorView"]
+  C --&gt; V["ViewRootImpl / IWindow / InputReceiver"]
+  V -.IWindow身份.-&gt; W
+  W -.表面对象.-&gt; SF["SurfaceControl / leash / buffer"]</pre>
+</div>
+<h1 data-number="5" id="关键设计取舍"><span
+class="header-section-number">5</span> 关键设计取舍</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>决策</th>
+<th>备选方案</th>
+<th>为什么这样选</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task 直接继承 WindowContainer（一棵树）</td>
+<td>任务栈与窗口树两套账</td>
+<td>前后切换/动画/遮挡/输入裁剪只需一处排序；Transition
+可同时收集两边</td>
+<td>WM 类型耦合进 ATM 家族；排查时必须同时懂两边</td>
+</tr>
+<tr>
+<td><code>TaskFragment extends WindowContainer&lt;WindowContainer&gt;</code></td>
+<td>每种容器一个强类型类</td>
+<td>分屏、嵌入、子 task 全部复用同一套孩子管理</td>
+<td>泛型宽度最松，编译期约束弱，靠
+<code>asTaskFragment</code>/<code>asActivityRecord</code> 判别</td>
+</tr>
+<tr>
+<td>resumed 记录在 TaskFragment，top-resumed 单独选择</td>
+<td>全局/每屏唯一 resumed</td>
+<td>同屏多个可恢复 leaf 可同时 RESUMED；top-resumed 只选其中一个</td>
+<td>可见性、focusability、旧应用兼容限制仍须检查</td>
+</tr>
+<tr>
+<td>服务端先 setState 再派活</td>
+<td>等应用回执再记账</td>
+<td>应用可能卡死/丢回执，账本必须自洽；回执只做收尾</td>
+<td>状态短暂领先应用，排查时序时要接受</td>
+</tr>
+<tr>
+<td>pause 回执驱动下一步 resume</td>
+<td>定时轮询</td>
+<td>Binder 回执最准，超时兜底即可</td>
+<td>链路绕一跳：resume 发起→放弃→回执→再发起</td>
+</tr>
+<tr>
+<td>可见性分”期望态/提交态”两级，由 Transition 提交</td>
+<td>直接翻转</td>
+<td>动画需要旧画面存在、新画面有首帧</td>
+<td><code>mVisibleRequested</code>/<code>mVisible</code>/<code>mClientVisible</code>
+三个标志要分清</td>
+</tr>
+</tbody>
+</table>
+<p><span id="流程-1task-的创建复用-vs-新建"></span></p>
+<h1 data-number="6" id="流程-1task-的创建复用还是新建"><span
+class="header-section-number">6</span> 流程 1：Task
+的创建——复用还是新建？</h1>
+<div class="diagram"
+data-caption="一次需要新任务的 startActivity：从决策到落位">
+<pre class="mermaid">sequenceDiagram
+    participant LA as 调用方进程
+    participant ST as ActivityStarter
+    participant TDA as TaskDisplayArea
+    participant TK as Task（新建 root task）
+    participant PC as WindowProcessController
+
+    LA-&gt;&gt;ST: startActivity（Binder 入 ATMS）
+    ST-&gt;&gt;ST: new ActivityRecord.Builder(...).build()
+    ST-&gt;&gt;ST: resolveReusableTask / computeTargetTask&lt;br/&gt;singleTask·NEW_TASK → 复用或 null
+    alt targetTask == null（newTask）
+        ST-&gt;&gt;TDA: getOrCreateRootTask(windowingMode, activityType)
+        TDA-&gt;&gt;TK: new Task.Builder(...).build()&lt;br/&gt;taskId = getNextRootTaskId（按 user 号段）
+        TDA-&gt;&gt;TK: addChild(task, POSITION_TOP)
+        ST-&gt;&gt;TK: setNewTask → reuseOrCreateTask&lt;br/&gt;canReuseAsLeafTask() 为真 → 本 root task 直接当 leaf
+    else 复用已有 task
+        ST-&gt;&gt;ST: recycleTask / deliverToCurrentTopIfNeeded&lt;br/&gt;继续区分任务复用与 Activity 实例复用
+    end
+    alt 需要新建或重建客户端 Activity
+        ST-&gt;&gt;TK: 需要挂新记录时 addOrReparentStartingActivity&lt;br/&gt;TaskFragment.addChild(r, POSITION_TOP)
+        Note over TK: 直接挂 Task 时经 getAdjustedChildPosition 修正&lt;br/&gt;嵌入场景的父容器可为 TaskFragment
+        ST-&gt;&gt;PC: startSpecificActivity → getProcessController / hasThread
+        alt 目标线程不可用
+            ST-&gt;&gt;PC: AMS 创建或等待已有进程（04 篇流程 1）&lt;br/&gt;新 ProcessRecord 构造时创建 WindowProcessController
+        end
+        ST-&gt;&gt;PC: 线程就绪后 realStartActivityLocked&lt;br/&gt;r.setProcess(proc) / proc.addActivityIfNeeded(r)
+    else 已有客户端 Activity 实例复用
+        ST-&gt;&gt;TK: deliverNewIntentLocked / 恢复已有实例&lt;br/&gt;不必再次 Launch 或挂一份新 ActivityRecord
+    end</pre>
+</div>
+<h2 data-number="6.1" id="创建与复用的十个连续阶段"><span
+class="header-section-number">6.1</span> 创建与复用的十个连续阶段</h2>
+<p><strong>第 1 阶段：先把本次启动记到账上，不等进程。</strong> 流程进入
+<code>ActivityStarter.executeRequest</code>
+时，手里已经有调用者、Intent、resolved 出来的 ActivityInfo 和 options
+这些上下文，但目标应用的进程这时可能还不存在。ActivityRecord
+就是服务端为这次启动建的账本，记着目标组件、调用身份、窗口和生命周期归属。要注意：创建
+record 不等于客户端跑了
+onCreate。接下来由任务规则决定这条记录挂在哪，不能一上来就 fork
+进程、默认新建一个业务栈。</p>
+<p><strong>第 2 阶段：把 launch flags 和来源约束理顺。</strong>
+<code>computeLaunchingTaskFlags</code> 根据 source
+record、inTask、launchMode 和 flags 校正启动语义。从非 Activity
+的调用方发起启动，适用的任务规则和已有 Activity 内启动不一样；NEW_TASK
+也不是「强制创建新进程」。这一步做完，只是定下了候选任务的选择规则，还不能证明要新增一个
+Activity 实例。</p>
+<p><strong>第 3 阶段：找有没有旧 Task 可以复用。</strong>
+<code>resolveReusableTask</code> 先用 launchMode、NEW_TASK/MULTIPLE_TASK
+等条件判断允不允许搜索已有任务；真正去匹配靠
+findTask/findActivity，还要核对用户、组件/affinity
+这些语义。就算找到了可复用的任务，也只是找到了服务端容器——不等于这个
+Task 顶部的客户端实例还活着，更不等于可以给任意同 affinity 的任务直接发
+newIntent。</p>
+<p><strong>第 4 阶段：算出最终的 targetTask，处理现有实例。</strong>
+<code>computeTargetTask</code> 给出已有的 task，或者 null；newTask
+的结论据此形成。接下来 recycleTask、deliverToCurrentTopIfNeeded
+这些路径继续判断：要不要清栈、要不要重排、是让顶部的旧实例接收
+intent，还是新建一条 record。如果能复用已有的客户端
+Activity，后面可能只走 deliverNewIntent 或恢复，不再重复
+Launch，也不另挂一份 record。把所有启动都画成 new Activity，会误读
+singleTop/singleTask。</p>
+<p><strong>第 5 阶段：决定新 Task 放在哪块屏、以什么形态放。</strong>
+如果前面没找到能复用的 Task，就要新建一个。ActivityStarter 先经
+RootWindowContainer 找到目标屏上的 TaskDisplayArea（一块屏上放 Task
+的区域），调
+getOrCreateRootTask()。到这一步，放哪块屏（display）、放进哪个区域、activityType
+与 windowingMode 都定下来了；display/task area 与 options
+都参与了这些选择。至于要不要真的新造一个 root Task，由
+alwaysCreateRootTask
+的条件决定——标准全屏、freeform、pinned、multi-window
+各组合的答案不一样。Home 和 Recents 类型也在同一套容器系统里，但
+standard 的规则不能直接套给它们。</p>
+<p><strong>第 6 阶段：用 Builder 创建并挂载 root Task。</strong>
+<code>Task.Builder</code> 分配 taskId 和各项属性，把任务加进 parent 的
+mChildren；挂的位置受 onTop 等条件控制。root Task 本身就是
+WindowContainer 子树上的一个节点，后面的 Z 序、配置、surface
+和输入都顺着这棵树生效。但要注意：Task 对象建出来了，不代表 surface
+已经可供 Organizer 使用，也不代表首帧已经出现。</p>
+<p><strong>第 7 阶段：reuseOrCreateTask 决定 root 能不能直接当 leaf
+用。</strong> <code>canReuseAsLeafTask</code> 先排除由 Organizer
+创建（mCreatedByOrganizer）和已有直接子 Task 的对象，再检查 mode/type
+是否满足 alwaysCreateRootTask。检查通过，就复用当前这个 root 来承载
+Activity；不通过，才在选定的 root 下面创建子 Task。root/leaf
+在这里说的是位置和内容角色：同一个 Task 可以既是 root 又是
+leaf；里面嵌了 TaskFragment，也不会让它自动变成「非 leaf Task」。</p>
+<p><strong>第 8 阶段：把新 record 挂上去（或换个父容器重挂）。</strong>
+<code>addOrReparentStartingActivity</code> 选出真实的父容器，调
+TaskFragment.addChild 或相应的 reparent。嵌入场景里，父对象可以是
+TaskFragment，不必是 Task；直接挂 Task 时，addChild 还会经
+getAdjustedChildPosition 修正索引。这一步确立的是 WindowContainer 和
+Activity 的归属关系，还不代表客户端已经创建了窗口。</p>
+<p><strong>第 9 阶段：容器排序和前台意图，带动其它裁决。</strong>
+位置调整、Task 移到前面、focused-app
+更新，会进一步触发可见性、resume、focus 的计算。但这三件事不是 addChild
+顺带同步做完的一个操作，各有各的计算。最终位置还受用户/always-on-top、Organizer
+和 display 策略的限制；别看到请求的是
+POSITION_TOP，就忽略后面的规则修正。如果此时还有 pause 挂着（pause
+pending），新记录虽然已经在任务里，新客户端仍可能暂时不能 resume。</p>
+<p><strong>第 10 阶段：找可用进程，派客户端事务。</strong>
+<code>startSpecificActivity</code> 查 WindowProcessController
+和线程是否可用：可用就直接
+realStartActivityLocked，不可用就经进程启动链去等。<code>ActivityRecord.setProcess</code>
+建立 record 和 proc 的关联；root activity 还可以把进程记成 Task 的 root
+process。LaunchActivityItem
+和目标生命周期状态，只会在合适的路径上安排给客户端。schedule 成功不代表
+onCreate/onResume
+已经跑完——应用还要在自己的主线程处理、加窗口、绘制并回执。</p>
+<p>这十个阶段把“任务复用”“Activity实例复用”“进程复用”“窗口复用”拆开了。它们经常一起发生，也可以分别发生。例如
+Recents
+保留了任务但进程已死，就要沿原容器恢复客户端实例。下面的表是符号索引，不替代上面的过程。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>ActivityStarter.executeRequest</code></td>
+<td><code>new ActivityRecord</code>：<strong>账本先行</strong>，进程可以还不存在</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ActivityStarter.computeLaunchingTaskFlags</code></td>
+<td>无 source record（非 Activity context）强制
+<code>FLAG_ACTIVITY_NEW_TASK</code>；singleInstance / singleTask
+各自强制新任务或复用</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ActivityStarter.resolveReusableTask</code></td>
+<td><code>putIntoExistingTask = (NEW_TASK &amp;&amp; !MULTIPLE_TASK) \|\| singleInstance \|\| singleTask</code>；singleInstance
+用 <code>findActivity</code> 全局唯一，其余按 affinity 找
+<code>findTask</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ActivityStarter.computeTargetTask</code></td>
+<td>NEW_TASK 且无 inTask/resultTo 且不往现有 task 加 → 返回 null →
+<code>newTask=true</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>ActivityStarter.getOrCreateRootTask</code> →
+<code>RootWindowContainer.getOrCreateRootTask</code> →
+<code>TaskDisplayArea.getOrCreateRootTask</code></td>
+<td><code>resolveActivityType</code>（activity 自身类型 &gt; 目标 task
+类型 &gt; <code>ActivityOptions.getLaunchActivityType</code> &gt;
+STANDARD）；全屏标准/自由窗/PiP/多窗一律
+<code>alwaysCreateRootTask == true</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>Task.Builder.build</code></td>
+<td>taskId 来自 <code>TaskDisplayArea.getNextRootTaskId</code> →
+<code>ActivityTaskSupervisor.getNextTaskIdForUser</code>（按 user
+切号段）；末尾由父容器 <code>addChild(task, POSITION_TOP/BOTTOM)</code>
+挂载</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>ActivityStarter.setNewTask</code> →
+<code>Task.reuseOrCreateTask</code></td>
+<td><code>canReuseAsLeafTask()</code> 要求 <strong>非
+mCreatedByOrganizer、isLeafTask()、alwaysCreateRootTask(mode,type)</strong>；为真复用
+root Task 当 leaf，否则新建子 Task</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ActivityStarter.addOrReparentStartingActivity</code> →
+<code>TaskFragment.addChild</code></td>
+<td>当前基线通过容器 addChild 挂载；嵌入场景挂到 embedded
+TaskFragment</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>Task.getAdjustedChildPosition</code></td>
+<td>修正 index：不能放到 always-on-top 之上、限制在当前 user
+可见范围内</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ActivityTaskSupervisor.startSpecificActivity</code> →
+<code>ActivityRecord.setProcess</code></td>
+<td><code>proc.addActivityIfNeeded(r)</code> 入进程的
+<code>mActivities</code>；root activity 还会
+<code>task.setRootProcess(proc)</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>Task.canReuseAsLeafTask</code>（<code>services/core/java/com/android/server/wm/Task.java</code>，原样摘录；前置排除条件）：</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>mCreatedByOrganizer <span class="op">||</span> <span class="op">!</span><span class="fu">isLeafTask</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>随后读取容器的 windowingMode、activityType，并调用
+<code>DisplayContent.alwaysCreateRootTask</code>；后者的核心条件（同目录
+<code>DisplayContent.java</code>，原样摘录）：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span> <span class="op">(</span>activityType <span class="op">==</span> ACTIVITY_TYPE_STANDARD <span class="op">||</span> activityType <span class="op">==</span> ACTIVITY_TYPE_RECENTS<span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>        <span class="op">&amp;&amp;</span> <span class="op">(</span>windowingMode <span class="op">==</span> WINDOWING_MODE_FULLSCREEN</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">||</span> windowingMode <span class="op">==</span> WINDOWING_MODE_FREEFORM</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">||</span> windowingMode <span class="op">==</span> WINDOWING_MODE_PINNED</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">||</span> windowingMode <span class="op">==</span> WINDOWING_MODE_MULTI_WINDOW<span class="op">);</span></span></code></pre></div>
+<p><code>isLeafTask()</code> 指没有直接子 Task，不是”不能有嵌入
+TaskFragment”。root、leaf
+是容器所处位置/内容的角色，不是两个不同类。</p>
+<p><strong>home / recents 不是独立分区</strong>，是同一
+<code>TaskDisplayArea</code> 下不同 <code>activityType</code> 的 root
+task。分区树由 <code>DisplayAreaPolicy.DefaultProvider</code>
+搭建（默认一个 <code>"DefaultTaskDisplayArea"</code>）；home root task
+有唯一性校验（<code>TaskDisplayArea.addRootTaskReferenceIfNeeded</code>，重复
+add 抛异常），Z 序规则
+<code>Dream &gt; PiP &gt; always-on-top &gt; 普通</code>（<code>findPositionForRootTask</code>
+注释）。</p>
+<div class="callout ok">
+<p><strong>结论</strong>：普通全屏新任务在 TaskDisplayArea 下创建 root
+Task，直接当 leaf 用。嵌入或 Organizer 场景还可以有子
+Task/TaskFragment。是否套娃取决于真实父容器和
+<code>canReuseAsLeafTask</code> 条件。</p>
+</div>
+<p><span id="流程-2resume-pause-交接前台切换的核心协议"></span></p>
+<h1 data-number="7" id="流程-2resume-pause-交接"><span
+class="header-section-number">7</span> 流程 2：resume / pause 交接</h1>
+<p>当前基线的普通恢复链：</p>
+<pre><code>RootWindowContainer.resumeFocusedTasksTopActivities
+  → Task.resumeTopActivityUncheckedLocked（mInResumeTopActivity 重入保护）
+    → Task.resumeTopActivityInnerLocked（forAllLeafTaskFragments：先其它可恢复区，最后 top 区）
+      → TaskFragment.resumeTopActivity（容器恢复决策）</code></pre>
+<div class="diagram"
+data-caption="换幕协议：新 Activity 的 resume 必须等旧 Activity 的 pause 回执">
+<pre class="mermaid">sequenceDiagram
+    participant SRV as system_server（TaskFragment）
+    participant OLD as 旧 activity 进程
+    participant NEW as 新 activity 进程
+
+    SRV-&gt;&gt;SRV: resumeTopActivity(next)
+    SRV-&gt;&gt;SRV: allPausedActivitiesComplete()？&lt;br/&gt;有正在谢幕的 → 放弃本次
+    SRV-&gt;&gt;SRV: pauseBackTasks(next)&lt;br/&gt;暂停不再满足恢复条件的旧 Activity
+    SRV-&gt;&gt;OLD: startPausing → setState(PAUSING)&lt;br/&gt;schedulePauseTimeout(500ms)
+    SRV-&gt;&gt;OLD: PauseActivityItem（ClientTransaction）
+    Note over SRV: 发起了 pause → 本次 resume 立刻放弃&lt;br/&gt;顺手提升 NEW 进程优先级
+    OLD-&gt;&gt;OLD: onPause
+    OLD-&gt;&gt;SRV: ActivityClient.activityPaused（回执）
+    alt 500ms 超时未回执
+        SRV-&gt;&gt;SRV: activityPaused(true) 走同一条完成路径
+    end
+    SRV-&gt;&gt;SRV: completePause(true) → 重新 resumeFocusedTasksTopActivities
+    SRV-&gt;&gt;SRV: setState(RESUMED)（先记账！）
+    SRV-&gt;&gt;NEW: ResumeActivityItem（需要新建/重建实例时&lt;br/&gt;LaunchActivityItem + 同事务）
+    SRV-&gt;&gt;SRV: completeResumeLocked&lt;br/&gt;scheduleIdleTimeout(10s)
+    NEW-&gt;&gt;NEW: onResume&lt;br/&gt;新实例应可见且未添加窗口时 wm.addView
+    NEW-&gt;&gt;SRV: 主线程空闲 Idler → activityIdle
+    SRV-&gt;&gt;SRV: activityIdleInternal：idle=true&lt;br/&gt;处理待 stop/finish 名单</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>RootWindowContainer.resumeFocusedTasksTopActivities</code></td>
+<td>逐 display 逆序处理；每个 display 兜底”至少一个
+home/resumed”；target root task 先单独 resume 一次避免二次启动失败</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Task.resumeTopActivityUncheckedLocked</code></td>
+<td><code>mInResumeTopActivity</code> 重入保护——同一时刻只允许一条
+resume 递归链</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Task.resumeTopActivityInnerLocked</code></td>
+<td><code>forAllLeafTaskFragments</code>：<strong>先</strong>恢复其它可恢复
+leaf，<strong>最后</strong>恢复 top 所在的——保证焦点区最后定</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>TaskFragment.resumeTopActivity</code></td>
+<td>三道闸：<code>allPausedActivitiesComplete</code> 前置检查 →
+<code>pauseBackTasks</code> + <code>startPausing</code> →
+<code>pausing==true</code> 就提前返回</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>TaskFragment.startPausing</code></td>
+<td><code>setState(PAUSING)</code> +
+<code>schedulePauseTimeout</code>（<code>PAUSE_TIMEOUT = 500ms</code>）；同时
+<code>mTransitionController.setReady(this, false)</code>——pause 期间
+transition 视为未就绪</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>TaskFragment.completePause(true)</code></td>
+<td>回执驱动：清 pausing 状态、恢复 transition ready、<strong>回头重新调
+<code>resumeFocusedTasksTopActivities</code></strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>TaskFragment.resumeTopActivity</code>（继续）</td>
+<td><code>setState(RESUMED)</code> <strong>在</strong>
+<code>ClientLifecycleManager.scheduleTransactionItem(ResumeActivityItem)</code>
+之前；pending 按应用线程 Binder 合并，布局期间可由
+<code>RootWindowContainer.performSurfacePlacement</code> flush</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>ActivityRecord.completeResumeLocked</code></td>
+<td>挂 <code>IDLE_TIMEOUT = 10s</code>
+闹钟；正常路径由应用主线程空闲时的
+<code>ActivityThread.Idler.queueIdle</code> 主动上报
+<code>activityIdle</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>ActivityTaskSupervisor.activityIdleInternal</code></td>
+<td><code>idle=true</code>；全部 resumed 都 idle 时释放 launch
+wakelock、触发 GC 与 Recents 空闲回调；<strong>借这个窗口把
+<code>mStoppingActivities</code> 真正
+stop、<code>mFinishingActivities</code> 真正 finish</strong></td>
+</tr>
+</tbody>
+</table>
+<p><code>TaskFragment.resumeTopActivity</code>（<code>services/core/java/com/android/server/wm/TaskFragment.java</code>，原样摘录；前置闸门）：</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>skipPause <span class="op">&amp;&amp;</span> <span class="op">!</span>mRootWindowContainer<span class="op">.</span><span class="fu">allPausedActivitiesComplete</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>            <span class="co">// If we aren&#39;t skipping pause, then we have to wait for currently pausing activities.</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>            ProtoLog<span class="op">.</span><span class="fu">v</span><span class="op">(</span>WM_DEBUG_STATES<span class="op">,</span> <span class="st">&quot;resumeTopActivity: Skip resume: some activity pausing.&quot;</span><span class="op">);</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span></code></pre></div>
+<p>后续 <code>pauseBackTasks(next)</code> /
+<code>startPausing(...)</code>
+若返回需要等待，函数提前返回；<code>completePause</code>
+才重驱动普通恢复链。流程图画的是这一默认等待路径，不覆盖全部快通道。</p>
+<p><strong>快通道例外</strong>：新 Activity 的
+<code>ActivityInfo.flags</code> 带
+<code>FLAG_RESUME_WHILE_PAUSING</code> 且旧 Activity 不能进入 PiP
+等条件满足时，设置 pauseImmediately/dontReport，服务端
+<code>completePause(false, resuming)</code> 不等回执，但仍派发旧
+Activity 的 pause。auto-PiP 还要求 task-switch PiP、userLeaving、遮挡与
+auto-enter 等条件。Recents 的真实恢复调用可传
+<code>skipPause=true</code>，它绕过前置等待和
+pauseBackTasks，<strong>不绕过本 TaskFragment 的
+startPausing</strong>。</p>
+<p><strong>状态机</strong>：<code>ActivityRecord.State</code>
+枚举（<code>INITIALIZING/STARTED/RESUMED/PAUSING/PAUSED/STOPPING/STOPPED/FINISHING/DESTROYING/DESTROYED/RESTARTING_PROCESS</code>），唯一写入口
+<code>setState(State, reason)</code>；写入后回调
+<code>TaskFragment.onActivityStateChanged</code>，由它维护
+<code>mResumedActivity/mPausingActivity</code>、把 task 加入
+RecentTasks、触发 topResumed 更新与 OOM 更新。主要迁移：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>迁移</th>
+<th>调用点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>→ RESUMED</td>
+<td><code>TaskFragment.resumeTopActivity</code>；<code>ActivityTaskSupervisor.realStartActivityLocked</code>（冷启动，服务端补记账）</td>
+</tr>
+<tr>
+<td>→ PAUSING</td>
+<td><code>TaskFragment.startPausing</code></td>
+</tr>
+<tr>
+<td>→ PAUSED</td>
+<td><code>TaskFragment.completePause</code>；失败兜底
+<code>ActivityRecord.activityPaused</code></td>
+</tr>
+<tr>
+<td>→ STOPPING/STOPPED</td>
+<td><code>ActivityRecord.addToStopping</code> 后在 idle 窗口下发（受
+Transition 扣住，见流程 4）</td>
+</tr>
+<tr>
+<td>→ FINISHING/DESTROYING</td>
+<td><code>ActivityRecord.completeFinishing</code> /
+<code>destroyIfPossible</code> /
+<code>destroyImmediately</code>；finishing 的 <code>destroyed</code>
+回执另做最终历史清理</td>
+</tr>
+</tbody>
+</table>
+<p><strong>多窗口/多屏</strong>：Android 16 支持同一 display
+的多个可恢复 Activity 同时 RESUMED，包括分屏和可恢复的嵌入
+TaskFragment。每个 leaf TaskFragment
+的顶部还需满足可见、可聚焦、<code>ActivityRecord.shouldBeResumed</code>
+等条件。<code>TaskFragment.canBeResumed</code> 要求
+<code>VISIBLE</code>，不是所有可见状态；targetSdk &lt; Q 的同进程多
+resumed 还有兼容限制。<code>makeActiveIfNeeded</code> 分别选择
+resume/pause/start，不能把非焦点可见 Activity 一概写成
+STARTED。<strong>top-resumed
+的全局单一选择与窗口焦点另行维护</strong>。</p>
+<h2 data-number="7.1"
+id="交接九阶段服务端先记账但不是无条件越过pause"><span
+class="header-section-number">7.1</span>
+交接九阶段：服务端先记账，但不是无条件越过pause</h2>
+<p><strong>第 1 阶段：选定这次要恢复的范围。</strong> 流程走到
+<code>RootWindowContainer.resumeFocusedTasksTopActivities</code>
+时，display、Task 树和 ActivityRecord 都已在手，但不要求每条 record
+都有活进程。它先处理合格的 target，再遍历 display 上可聚焦、可见的
+root。<code>Task.resumeTopActivityUncheckedLocked</code> 用
+mInResumeTopActivity
+防止递归重复进入。注意这不是“全系统只调用一个顶层Activity”：是 leaf 的
+Task 走 inner 逻辑，不是 leaf 的就遍历合格的子 Task。</p>
+<p><strong>第 2 阶段：leaf Task 挑选 TaskFragments。</strong>
+<code>resumeTopActivityInnerLocked</code> 先检查系统
+boot、readyToResume、mRemoving，再找可聚焦的 topRunningActivity；空 task
+则找其它可恢复的位置。已有 topActivity 的那个 TaskFragment
+留到最后处理，先遍历其它 canBeResumed 的 leaf
+TaskFragments。多个区域可以各自 RESUMED，但兼容/visibility
+这些资格条件一个都不能删——“可见就恢复所有Activity”这个说法仍然是错的。</p>
+<p><strong>第 3 阶段：过 pending pause 的门禁。</strong>
+<code>TaskFragment.resumeTopActivity</code> 找到 next，检查
+canResumeByCompat；如果 !skipPause 且 allPausedActivitiesComplete
+不成立，就提前返回。Root 会扫描 top 的 pausing record——只要它还没到
+PAUSED/STOPPED/STOPPING/FINISHING 这些可完成状态，就算“未完成”。这时
+next 还没被设成
+RESUMED。所谓“服务端先记账”，不是越过这道门禁的授权。</p>
+<p><strong>第 4 阶段：暂停这次不该继续活跃的旧对象。</strong>
+<code>pauseBackTasks</code> 处理其它不该保留的区域；当前 TaskFragment 若
+mResumedActivity 非空，就调 startPausing。startPausing 记下
+mPausingActivity 和 mLastPausedActivity，把旧 record 置为 PAUSING，安排
+PauseActivityItem。如果还需要等，就暂停 key
+dispatch、schedulePauseTimeout，并在非睡眠的等待路径上把 Transition 标成
+not ready。随后本次恢复直接返回，后面靠回执或超时重进——而不是让
+system_server 阻塞着一直等 Binder。</p>
+<p><strong>第 5 阶段：客户端处理 pause 并回报。</strong> 应用主线程执行
+PauseActivityItem，跑 onPause，并在正常需要报告的路径上回
+activityPaused。服务端 <code>ActivityRecord.activityPaused</code>
+先确认真实的 TaskFragment 和 pausing record，撤掉
+timeout；确认匹配，才走 completePause(true,
+…)。迟到或不匹配的回执走失败/状态修正路径——不能拿旧回执直接去暂停一个新的
+next。</p>
+<p><strong>第 6 阶段：500ms 看门狗和受控的快通道。</strong>
+PAUSE_TIMEOUT 是 Handler postDelayed，不是硬实时的资源锁。超时触发的
+runnable 还会检查 hasProcess，再调
+activityPaused(true)，匹配后走完成路径。这条路不证明客户端的 onPause
+真的结束了、独占资源真的释放了。skipPause 只绕过前置检查和
+pauseBackTasks；本 TaskFragment 里的旧 resumed 仍可能走
+startPausing。FLAG_RESUME_WHILE_PAUSING 要求旧对象不能进 PiP
+等判断成立；设置了 pauseImmediately 之后，服务端 completePause(false,
+resuming) 不再等普通回执。进程不在/安排失败、已进 PiP、transient launch
+的跳过，也都各有各的分支。</p>
+<p><strong>第 7 阶段：completePause 清状态，重新驱动恢复。</strong>
+completePause 清掉 mPausingActivity、把状态置为 PAUSED，再处理
+finishing、可见性、stopping/key dispatch 和 Transition
+相关的后续；resumeNext 为 true 时，回到
+resumeFocusedTasksTopActivities。注意这不是在原来那个函数栈里继续执行到下一行，而是把当前树上的选择重新跑一遍。这期间
+next、窗口可见性或焦点都可能变了，所以恢复逻辑要重新核验，不能拿最初那个可能过时的结论直接发
+Resume。</p>
+<p><strong>第 8 阶段：资格通过后，把 next 记成
+RESUMED，再安排客户端。</strong>
+回到恢复分支、做完必要的配置/可见性处理之后，服务端先调
+next.setState(RESUMED)；状态通知随之更新 TaskFragment.mResumedActivity
+和相关进程/top-resumed 记录，然后才安排
+ResumeActivityItem。新建/重建实例的场合另有 Launch
+的组合；已有实例不用重新造 window。如果 schedule
+失败，由后续的重启/状态修正路径接管。dump 里看到
+RESUMED，可能暂时领先实际的 onResume。</p>
+<p><strong>第 9 阶段：恢复回执和 idle 是两件后续的收尾事。</strong>
+客户端处理 resume，ActivityResumed 相关的回报确认恢复，主线程的 Idler
+再上报 activityIdle；completeResumeLocked 负责安排 idle watchdog。idle
+用来收尾 stopping/finishing、释放 launch wakelock
+和做空闲工作，但它不等于窗口 first draw，更不等于 Shell 动画结束。就算新
+Activity 已经 idle，还要看旧 Activity 是不是仍被 Transition
+的等待条件扣着。</p>
+<div class="diagram"
+data-caption="完整生命周期主要迁移：等待、恢复、停止与销毁不是同一个后台状态">
+<pre class="mermaid">stateDiagram-v2
+  [*] --&gt; INITIALIZING: 建ActivityRecord
+  INITIALIZING --&gt; STARTED: 客户端/服务端启动推进
+  STARTED --&gt; RESUMED: 资格通过，设置服务端账本/安排resume
+  RESUMED --&gt; PAUSING: startPausing，发pause item
+  PAUSING --&gt; PAUSED: 匹配回执/timeout/立即完成
+  PAUSED --&gt; RESUMED: 再次合格恢复
+  PAUSED --&gt; STOPPING: 不可见并进入待stop处理
+  STOPPING --&gt; STOPPED: stop回执/相应完成路径
+  STOPPED --&gt; STARTED: 重新可见/启动推进
+  PAUSED --&gt; FINISHING: finish且清理条件满足
+  STOPPED --&gt; FINISHING: finish
+  FINISHING --&gt; DESTROYING: 安排finishing destroy
+  DESTROYING --&gt; DESTROYED: destroyed回执/timeout清历史
+  STOPPED --&gt; DESTROYED: 非finishing客户端销毁，可保留record
+  DESTROYED --&gt; INITIALIZING: 保留记录后重建客户端实例</pre>
+</div>
+<p>该图展示主要迁移，不代替RESTARTING_PROCESS、异常回滚、PiP与配置relaunch全部路径。关键是<strong>服务端record状态、客户端实例状态、窗口状态、Recents成员资格彼此独立</strong>；DESTROYED不总意味着整个Task删除。</p>
+<h2 data-number="7.2"
+id="top-resumed是另一份握手不与pause共用回执"><span
+class="header-section-number">7.2</span>
+top-resumed是另一份握手，不与pause共用回执</h2>
+<p>TaskFragment.setResumedActivity 更新完容器的 mResumedActivity
+后，会调
+ActivityTaskSupervisor.updateTopResumedActivityIfNeeded。Supervisor 取
+getTopDisplayFocusedRootTask 及其
+getTopResumedActivity：候选没变就直接短路；变了，就先给旧的
+last-reported top 发 lost，再更新 mTopResumedActivity
+候选。注意“<strong>选中的候选</strong>”和“<strong>已经通知gained的对象</strong>”之间，可以有一段等待期。</p>
+<p>当前源码还有一个 fixRapidTopResumedSwitch 分支：它用
+mWaitingTopResumedLostActivity 追踪真正等待 lost
+的对象；基础分支用的则是
+mTopResumedActivityWaitingForPrev。mLastReportedTopResumedActivity
+用来避免对从未收到 gained 的中间候选乱发 lost。这个 feature flag
+是否启用，属于运行时待验证。不能在文档里删掉这些状态之后，就宣称“候选一变就立即回调true”。</p>
+<p>旧的 lost 安排成功后，就等回执，或者等约 500ms 超时；之后在
+readyToResume 且没有旧对象还在等待时，才对当前候选调
+scheduleTopResumedActivityChanged(true)。快速 A→B→C 切换时，B
+可能只是个中间候选，实际并没收到 true；下一次允许 gained
+的对象按当前候选 C 来。超时推进不保证 A
+的资源已释放——应用的独占资源仍要靠实际的资源仲裁和错误处理。</p>
+<div class="diagram"
+data-caption="top-resumed候选更新与客户端gained分开：快速切换不重放过时候选">
+<pre class="mermaid">sequenceDiagram
+  participant S as ActivityTaskSupervisor
+  participant A as 旧已报告top A
+  participant B as 中间候选B
+  participant C as 当前候选C
+  S-&gt;&gt;A: TopResumedActivityChangeItem(false)
+  S-&gt;&gt;S: 候选=B，等待旧lost回执/timeout
+  S-&gt;&gt;S: 快速切换候选=C&lt;br/&gt;B未必曾收到gained
+  A--&gt;&gt;S: top状态释放回报
+  Note over S: 或timeout推进；不证明A物理资源已释放
+  S-&gt;&gt;S: readyToResume且无旧等待？
+  S-&gt;&gt;C: TopResumedActivityChangeItem(true)
+  Note over B: 不因“当过候选”就补发过时true</pre>
+</div>
+<h1 data-number="8" id="流程-3三层焦点链路"><span
+class="header-section-number">8</span> 流程 3：三层焦点链路</h1>
+<div class="diagram"
+data-caption="三条焦点链：窗口裁决 / 应用锚点 / 回传到 app">
+<pre class="mermaid">flowchart TB
+    subgraph W["① 窗口焦点裁决（谁吃按键）"]
+        WMSU["WMS.updateFocusedWindowLocked"]
+        RWC["RootWindowContainer.updateFocusedWindowLocked&lt;br/&gt;逆 Z 序选 top focused display"]
+        DCU["DisplayContent.updateFocusedWindowLocked&lt;br/&gt;findFocusedWindow 自顶向下"]
+        IM["InputMonitor.requestFocus&lt;br/&gt;SurfaceControl.Transaction.setFocusedWindow"]
+        WMSU --&gt; RWC --&gt; DCU --&gt; IM
+    end
+    subgraph A["② 焦点应用（display 的锚点）"]
+        RES["resume 路径 / setFocusedTask"]
+        SFA["DisplayContent.setFocusedApp&lt;br/&gt;mFocusedApp = ActivityRecord"]
+        IMS["InputMonitor.setFocusedAppLw&lt;br/&gt;IMS.setFocusedApplication"]
+        TNC["Task.onAppFocusChanged&lt;br/&gt;→ TaskChangeNotificationController&lt;br/&gt;→ ITaskStackListener.onTaskFocusChanged"]
+        RES --&gt; SFA --&gt; IMS
+        SFA --&gt; TNC
+    end
+    subgraph F["③ 焦点回传（到 app 进程）"]
+        DISP["InputDispatcher 焦点变化"]
+        CALL["InputManagerCallback.notifyFocusChanged&lt;br/&gt;→ WMS.reportFocusChanged"]
+        EVT["app：InputChannel FocusEvent&lt;br/&gt;→ WindowInputEventReceiver.onFocusEvent"]
+        ACT["ViewRootImpl.windowFocusChanged&lt;br/&gt;→ Activity.onWindowFocusChanged"]
+        DISP --&gt; CALL
+        DISP --&gt; EVT --&gt; ACT
+    end
+    DCU -. mFocusedApp 参与剪枝：其下的窗口抢不到焦点 .-&gt; SFA</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>层</th>
+<th>关键方法</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 裁决</td>
+<td><code>RootWindowContainer.updateFocusedWindowLocked</code> →
+<code>DisplayContent.updateFocusedWindowLocked</code> →
+<code>findFocusedWindow</code></td>
+<td>自顶向下先检查 <code>canReceiveKeys()</code>，排除不满足条件的 IME
+窗口。focusedApp 可聚焦、候选为非 starting 的 app
+窗口时，<code>focusedApp.compareTo(activity) &gt; 0</code>
+可终止扫描</td>
+</tr>
+<tr>
+<td>① display 级</td>
+<td><code>topFocusedDisplayId</code> 推导 +
+<code>InputManagerService.setFocusedDisplay</code></td>
+<td>窗口还没建好（app 未 addWindow）时，<strong>靠
+<code>mFocusedApp</code> 保住 display 焦点</strong></td>
+</tr>
+<tr>
+<td>② 锚点</td>
+<td><code>DisplayContent.setFocusedApp</code>（唯一写入口）</td>
+<td>resume 路径经
+<code>setLastResumedActivityUncheckLocked</code>（transient
+收集中跳过）；显式 API <code>setFocusedTask</code> 走
+<code>moveFocusableActivityToTop</code> → <code>moveToFront</code></td>
+</tr>
+<tr>
+<td>② 输入下发</td>
+<td><code>InputMonitor.setFocusedAppLw</code> →
+<code>InputManagerService.setFocusedApplication</code></td>
+<td>app token 级：让 InputDispatcher 知道”该 display 的前台
+app”；窗口级走
+<code>SurfaceControl.Transaction.setFocusedWindow</code></td>
+</tr>
+<tr>
+<td>③ 回传</td>
+<td><code>WindowManagerService.reportFocusChanged</code> /
+<code>WindowState.reportFocusChangedSerialized</code></td>
+<td>普通 Activity 的 onWindowFocusChanged 走 InputChannel
+FocusEvent：<code>WindowInputEventReceiver.onFocusEvent</code> →
+<code>windowFocusChanged</code> → <code>handleWindowFocusChanged</code>
+→ <code>dispatchFocusEvent</code> →
+<code>DecorView.onWindowFocusChanged</code> → Activity 回调</td>
+</tr>
+</tbody>
+</table>
+<p><strong>典型重算入口</strong>：<code>addWindow</code> /
+<code>relayout</code>（首次）/ 窗口移除 / show-hide /
+布局周期（<code>performSurfacePlacement</code> 两处延迟重算）/
+<strong>容器顺序变化</strong>（<code>WindowContainer.positionChildAt</code>
+→ <code>RootWindowContainer.onChildPositionChanged</code>——task
+前后台切换就是从这里重算焦点）/ display 移除。</p>
+<p><strong>焦点丢失场景</strong>：<code>Task.moveToBack → positionChildAt(POSITION_BOTTOM)</code>（触发重算
++ <code>updateTopResumedActivityIfNeeded</code>）；崩溃/finish 后
+<code>Task.adjustFocusToNextFocusableTask</code>（无候选时
+<code>clearPreferredTopFocusableRootTask</code>）；<code>ActivityRecord.onRemovedFromDisplay</code>（曾是
+focused app 就清空）。</p>
+<p><strong>兼容 fake focus
+边界</strong>：<code>ActivityThread.handleResumeActivity</code>
+在相应兼容条件下可调用
+<code>ViewRootImpl.dispatchCompatFakeFocus</code>，为未获焦分屏应用派发一对
+fake true/false 来触发绘制。单看 onWindowFocusChanged 日志还不能证明
+InputDispatcher 的真实焦点转移，需要对照 mCurrentFocus /
+输入焦点事件。</p>
+<h2 data-number="8.1" id="焦点三链按对象和回调展开"><span
+class="header-section-number">8.1</span> 焦点三链按对象和回调展开</h2>
+<p><strong>第一条链裁决实际的窗口。</strong> 流程开始时，WMS 手里有
+WindowState 树和容器 Z 序；mFocusedApp 可能已经指向新
+Activity，但它的主窗口还没加进来。updateFocusedWindowLocked 从 Root 扫到
+DisplayContent，找能收键的窗口；canReceiveKeys、可聚焦性、和 focused-app
+的相对位置这些限制都参与裁决。选中 mCurrentFocus 之后，InputMonitor
+去请求 focused window，事务交给输入系统。这时应用 View 内部的 focus
+并不在 WMS 的镜像里——WindowState 不会记录某个 Button 的 Java 引用。</p>
+<p><strong>第二条链下发应用锚点。</strong> 恢复、或
+moveToFront/setFocusedTask 的路径会更新 DisplayContent.mFocusedApp，并经
+InputMonitor/IMS 设置 focused
+application。它只是让输入系统知道“该等哪个应用的窗口”，并不会凭空造出一个不存在的
+focus
+window。候选还没有窗口时，这个锚点能避免按键按旧窗口错误派发，但输入侧可能进入
+no-focused-window 等待；锚点不是“窗口已经ready”的证明。</p>
+<p><strong>第三条链把最终的输入焦点回传到应用。</strong> InputDispatcher
+的焦点变化会向系统回 notifyFocusChanged/reportFocusChanged；普通客户端经
+InputChannel 的 FocusEvent 收到，进
+WindowInputEventReceiver.onFocusEvent，再经
+windowFocusChanged、Handler、dispatchFocusEvent 传到 DecorView 和
+Activity。这些回调不是 WMS
+改树字段的同一时刻同步执行的，应用主线程上可能有延迟。ViewRoot
+还可能先处理 pending focus 再派 key；当前车机的获焦 TouchMode
+对账又发生在基础 focus 回调之后，详见02。</p>
+<p>三条链的等待点不同：新应用被选为mFocusedApp不等于窗口加入快照；窗口被选中不等于应用callback已执行；callback为true也要防兼容fake
+focus与后续更快的焦点变化。排查至少记录display、focused app、实际window
+token、InputDispatcher焦点事件与客户端执行时间。</p>
+<p><span id="流程-4前后台可见性与-transition换场幕布"></span></p>
+<h1 data-number="9" id="流程-4可见性与-transition"><span
+class="header-section-number">9</span> 流程 4：可见性与 Transition</h1>
+<h2 data-number="9.1"
+id="可见性三个账本怎样推进而非一个boolean开关"><span
+class="header-section-number">9.1</span>
+可见性三个账本怎样推进，而非一个boolean开关</h2>
+<p>流程开始时，ActivityRecord 已经在 Task
+里，容器的遮挡计算能算出期望可见性，但它的客户端可能还没有新的
+buffer。ensureActivitiesVisible 逐层遍历，结合容器 visibility、activity
+occlusion、用户/keyguard 等条件判断 shouldBeVisible。当前车机还在
+ActivityRecord.shouldBeVisibleUnchecked 里加入了 presentation
+遮挡：这属于项目扩展，不是所有 Android 都有的通用生命周期前提。</p>
+<p><strong>requested 先变。</strong> setVisibility/setVisibleRequested
+表达的是服务端现在希望显示还是隐藏，Transition
+可以收集这个变化。requested=false 不意味着 mVisible、client-visible
+和显示像素已经同时变 false；requested=true 也不保证窗口已经 drawn。</p>
+<p><strong>client-visible 是为了让绘制能发生。</strong> 显示路径会及时
+setClientVisible(true)，经 WindowToken/WindowState
+通知应用，让它准备可见窗口并开始绘制。如果反过来先等首帧再通知 client
+visible，客户端不知道该绘制，就会形成等待循环。隐藏通知在 Transition/PiP
+等路径上可以延迟，具体要看当前请求、后续 transition 和 defer-client-hide
+条件。</p>
+<p><strong>committed 在合适的事务阶段推进。</strong> commitVisibility
+更新服务端的 mVisible 和对应 surface 的可见性。在参与 Transition
+的路径上，收集/BLAST sync 先处理窗口绘制和 post-draw transaction，再向
+Shell 交 ready/finish
+事务；可见的提交和隐藏的提交并不总在同一个函数、同一个时点发生。超时也能推动
+ready，这不证明新像素已经 present。</p>
+<p><strong>stop 又是后续的生命周期工作。</strong> makeInvisible 通常先
+setVisibility(false)，再按当前状态
+addToStopping；processStoppingAndFinishingActivities 挑出可以下发 stop
+的对象。还在 inTransition 且 Task 未 force-hidden
+时，普通对象要等待；关机、pinned force-hidden
+等分支则可以继续。把“requested=false”“client收到隐藏”“onStop已完成”合并成一句“进后台”，会丢掉最重要的异步状态信息。</p>
+<h3 data-number="9.1.1"
+id="force-hidden截图freezer进程freezer分别改变谁"><span
+class="header-section-number">9.1.1</span>
+force-hidden、截图freezer、进程freezer分别改变谁</h3>
+<p>force-hidden 改的是容器的可见性裁决：组织者 WCT 的 hidden
+请求可以通过对应 flag 让 getVisibility 返回
+INVISIBLE，随后触发生命周期重算。它没有直接冻住应用线程，也不等于把 Task
+从 mChildren 里删掉。解除 hidden
+时还要重新判断遮挡、焦点资格和显示请求，不是恢复所有旧状态的快照。</p>
+<p>截图 freezer 是 Transition 为了维持某个画面/动画几何而创建的 snapshot
+层和
+leash，动画操作的是表面；应用本身可能还在继续执行和绘制。快照撤掉要靠
+Transition 收尾/清理，这不证明任务的 onStop
+已执行，也不证明进程被调度冻结。</p>
+<p>进程 freezer 是 AMS/CachedAppOptimizer 对符合 cached 条件的进程实施的
+binder/cgroup 冻结，作用对象是进程。前台/可见活动通常会让进程不满足
+cached
+冻结资格，但资格更新和解冻之间有异步边界。不能把“画面还显示快照”当成活进程可见，更不能把“可见像素意味着永远不可能见到冻结过渡”当成绝对断言。Task
+snapshot、force-hidden 和 process freeze 的日志要各查各的。</p>
+<p><strong>可见性裁决</strong>（自上而下逐层下推）：</p>
+<pre><code>RootWindowContainer.ensureActivitiesVisible
+  → DisplayContent.ensureActivitiesVisible（逐 root task）
+    → Task.ensureActivitiesVisible（forAllLeafTasks）
+      → TaskFragment.updateActivityVisibilities
+        → EnsureActivitiesVisibleHelper.process（逐 activity 判决）</code></pre>
+<p>容器可见性三态（<code>TaskFragment.getVisibility</code>）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>态</th>
+<th>含义</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VISIBLE</code></td>
+<td>没被挡/被半透明挡</td>
+<td><code>canBeResumed</code> 为真（可以 resume）</td>
+</tr>
+<tr>
+<td><code>VISIBLE_BEHIND_TRANSLUCENT</code></td>
+<td>被半透明全屏容器挡住</td>
+<td><strong>可见但不允许 resume</strong>；Transition 结束时会补
+<code>startPausing</code></td>
+</tr>
+<tr>
+<td><code>INVISIBLE</code></td>
+<td>被不透明全屏容器挡住 / force-hidden / LockTask 不许可</td>
+<td><code>makeInvisible</code>；任务<strong>仍留在栈里</strong>（位置不变），只是
+<code>mVisibleRequested=false</code></td>
+</tr>
+</tbody>
+</table>
+<p>三个”可见”标志要分清：<code>mVisibleRequested</code>（期望态，Transition
+一开始就变，<code>ActivityRecord.setVisibleRequested</code>
+是唯一写点）、<code>mVisible</code>（提交态，几乎只由
+<code>commitVisibility</code>
+翻转）、<code>mClientVisible</code>（是否已通知 app
+端，<code>WindowToken.setClientVisible</code> →
+<code>WindowState.sendAppVisibilityToClients</code>）。</p>
+<div class="diagram"
+data-caption="可见性变化的提交协议：新画面先有内容，旧画面后撤">
+<pre class="mermaid">sequenceDiagram
+    participant WM as wm（ensureActivitiesVisible）
+    participant TR as Transition
+    participant SE as Shell（SystemUI 播动画）
+    participant APP as app 进程
+
+    TR-&gt;&gt;TR: startCollecting（开始同步组，普通收集超时 5000ms）
+    WM-&gt;&gt;TR: collect 参与者 → BLASTSyncEngine.addToSyncSet&lt;br/&gt;setVisibleRequested(true/false)（期望态）
+    WM-&gt;&gt;APP: 显示请求及时 setClientVisible(true)&lt;br/&gt;允许 app 准备绘制
+    TR-&gt;&gt;SE: requestStartTransition（ITransitionPlayer）
+    APP-&gt;&gt;WM: 绘制同步结果：IWindowSession.finishDrawing&lt;br/&gt;携 post-draw transaction / seqId
+    WM-&gt;&gt;TR: WindowState.finishDrawing 推进 sync 状态&lt;br/&gt;符合条件时 onSyncFinishedDrawing
+    TR-&gt;&gt;TR: allReady → onTransactionReady
+    TR-&gt;&gt;TR: commitVisibleActivities&lt;br/&gt;可见者：commitVisibility(true)（mVisible 翻转，随首帧同事务）
+    TR-&gt;&gt;SE: onTransitionReady(token, info, transaction, finishTransaction)
+    SE-&gt;&gt;SE: 播动画（提交 SF）
+    SE-&gt;&gt;TR: WindowOrganizerController.finishTransition
+    TR-&gt;&gt;TR: finishTransition → 满足条件的不可见者提交隐藏&lt;br/&gt;重检部分延迟 pause / stop
+    Note over WM,TR: 普通切换的 pause 可早于动画结束&lt;br/&gt;同步完成不等于首帧已呈现；超时也可推进</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>步骤</th>
+<th>方法 / 调用点</th>
+<th>做了什么、为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>EnsureActivitiesVisibleHelper.process</code></td>
+<td>用累积器 <code>mBehindFullyOccludedContainer</code>
+传播”其后全被挡”；逐 activity 判决</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ActivityRecord.setVisibilityInner</code></td>
+<td>visible=true <strong>立刻</strong>
+<code>setClientVisible(true)</code>（不告诉应用就永远等不到首帧）；visible=false
+延迟提交</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Transition.startCollecting</code></td>
+<td><code>mSyncId = mSyncEngine.startSyncSet(...)</code>——从这一刻起参与者子树的表面操作全走
+sync transaction</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>BLASTSyncEngine</code> /
+<code>WindowContainer.prepareSync</code> /
+<code>WindowState.prepareSync</code></td>
+<td>通用容器本身可 READY，待子节点；需绘制的 WindowState 进入
+WAITING_FOR_DRAW，经 seqId / finishDrawing
+推进。壁纸、非生命周期管理的不可见窗口等有例外，超时也可继续</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>Transition.onTransactionReady</code></td>
+<td>可见者 <code>commitVisibility(true)</code>
+与首帧同一事务提交；<code>mFinishTransaction</code> 留给 shell
+播完再执行</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>Transition.finishTransition</code></td>
+<td>按结束时预期/当前请求可见性、后续 transition 和 PiP
+等条件提交隐藏；可补处理部分 pause/stop</td>
+</tr>
+</tbody>
+</table>
+<p><strong>stop
+等待的关键判断</strong>：<code>ActivityTaskSupervisor.processStoppingAndFinishingActivities</code>（<code>services/core/java/com/android/server/wm/ActivityTaskSupervisor.java</code>，原样摘录）：</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">final</span> <span class="dt">boolean</span> animating <span class="op">=</span> s<span class="op">.</span><span class="fu">inTransition</span><span class="op">()</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        <span class="op">&amp;&amp;</span> s<span class="op">.</span><span class="fu">getTask</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>s<span class="op">.</span><span class="fu">getTask</span><span class="op">().</span><span class="fu">isForceHidden</span><span class="op">();</span></span></code></pre></div>
+<p>仍在 transition 的普通任务会暂留 stopping
+名单；force-hidden、关机、pinned-task 隐藏等分支可继续处理。所以”onStop
+等动画”是受条件约束的规则，不是无例外保证；同步/动画超时也不能保证像素已经呈现。</p>
+<p><strong>top app 与进程前后台联动</strong>：</p>
+<pre><code>TaskFragment.setResumedActivity
+  → ActivityTaskSupervisor.updateTopResumedActivityIfNeeded（幂等短路 + 四重门槛）
+    → ActivityTaskManagerService.updateTopApp（mTopApp = top.app，进程级）
+      → ProcessStateController.setTopProcessAsync → setTopProcess
+      → OomAdjuster.applyOomAdjLSP → THREAD_GROUP_TOP_APP + THREAD_PRIORITY_TOP_APP_BOOST</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>环节</th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>topResumed 派发</td>
+<td><code>ActivityRecord.scheduleTopResumedActivityChanged</code> →
+<code>TopResumedActivityChangeItem</code> →
+<code>Activity.onTopResumedActivityChanged</code>；通常等待旧 top 的
+lost 回执，<strong>500ms 超时也可推进</strong></td>
+</tr>
+<tr>
+<td>wm→AMS 桥</td>
+<td><code>ActivityRecord.setState</code> →
+<code>app.updateProcessInfo</code> →
+<code>WindowProcessListener</code>（实现者是 AMS 的
+<code>ProcessRecord</code>）→ <code>updateLruProcessLocked</code> +
+<code>updateOomAdjLocked</code></td>
+</tr>
+<tr>
+<td>进程状态归并</td>
+<td><code>WindowProcessController.computeProcessActivityState</code>
+把进程内所有 activity 归并成
+flag（<code>HAS_RESUMED/IS_VISIBLE/IS_STOPPING/PERCEPTIBLE_FREEFORM</code>，低
+16 位存 <code>minTaskLayer</code>）→
+<code>setActivityStateAsync</code></td>
+</tr>
+<tr>
+<td>降级</td>
+<td>WMS 更新
+<code>ActivityTaskManagerService.mDemoteTopAppReasons</code>（如通知栏展开），<code>useTopSchedGroupForTopProcess()</code>
+按原因决定 top 调度待遇；这本身不等于发一次 onPause 或
+top-resumed=false</td>
+</tr>
+<tr>
+<td>状态归并不是一对一</td>
+<td><code>OomAdjuster</code> 的 pause / <strong>stopping</strong>
+分支可提升到 PERCEPTIBLE；可恢复的非 top 分屏可获 TOP_APP
+调度，近期使用的可见 freeform 也可获此组。<code>mTopApp</code>
+全局单一，不代表只有一个进程能获较高调度组；还会合并服务/绑定等状态</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="9.2"
+id="进程topuid与调度组是生命周期的消费者不是镜像"><span
+class="header-section-number">9.2</span>
+进程top、UID与调度组是生命周期的消费者，不是镜像</h2>
+<p>ActivityRecord 关联上 WindowProcessController
+之后，状态变化可以更新进程的 activity flags 和 LRU/OOM 信息；Supervisor
+更新 top-resumed 候选，又经 ATMS.updateTopApp 选出进程级的
+mTopApp。当前实现把相关进程状态操作交给 ProcessStateController
+的异步接口，最终在 AMS 侧更新 top process 并做 OomAdjuster
+决策。也就是说：WMS 全局树锁下的状态选择，和 AMS
+里实际的线程调度更新，并不是一次跨子系统的原子提交。</p>
+<p>一个进程可以承载多个 Task 里的 Activity，一个 UID
+又可以包含多个进程。进程内的 activity 状态会被归并，UID
+的重要性/可见性等也按相关进程汇总。所以不能拿某个 Activity 的 onPause
+推导整个 UID“退后台”，也不能因为一个 UID 里有 top
+进程，就说它所有进程都拿到了相同的 sched group。服务/绑定、可感知状态和
+freeform 等还会影响优先级。</p>
+<p>mDemoteTopAppReasons 控制 top
+进程的调度待遇，比如通知栏展开就是一类原因；它可以不派 onPause，也不要求
+mTopResumedActivity 立刻变化。反过来，多个合格的
+multi-resume/可见进程都可能拿到较高的调度组——即使全局 mTopApp
+只有一个。排查时要把 mTopApp、process state/adj、UID
+归并和实际的线程/cgroup
+分开看，不要把“一个前台应用”当成完整的性能解释。</p>
+<h1 data-number="10" id="流程-5home-recents-销毁"><span
+class="header-section-number">10</span> 流程 5：Home / Recents /
+销毁</h1>
+<h2 data-number="10.1" id="七种场景分别走哪些清理门"><span
+class="header-section-number">10.1</span> 七种场景分别走哪些清理门</h2>
+<p><strong>场景 1：Home 盖住旧 Task。</strong> Home 的启动或移前改变容器
+Z 序，新的 Home 和旧 Task 一起参加可见性/Transition 裁决。旧 Task
+可能还在原来的容器里，只是被遮挡并进入 pause/stopping；Home
+键不会自动把它从 RecentTasks、Activity
+历史或进程列表里删掉。下次返回时仍然可以复用它。</p>
+<p><strong>场景 2：moveTaskToBack。</strong> 这个 API 要求把整个 task
+移后：Task.moveToBack 执行 positionChildAt，并调整 focused
+root、top-resumed 等。Organizer 创建的 task
+有特殊的排序路径，不能承诺所有调用都落到同一个绝对底部。移动完成也不等于
+finish——客户端的 onStop 还是要看遮挡、状态和 Transition 的等待条件。</p>
+<p><strong>场景 3：加入 Recents。</strong> RecentTasks.add
+按任务策略维护名单，inRecents 是成员资格。active
+time/任务回顶、启动和焦点变化都可能驱动名单更新；但这份名单不是“当前活进程集合”，snapshot
+也不是实时的客户端窗口。不能因为 Recents 卡片还看得见，就推导 Activity
+仍 RESUMED 或进程未死。</p>
+<p><strong>场景 4：从 Recents 唤起。</strong> startActivityFromRecents
+定位 Task、移动/恢复，并重新走必要的进程/Activity
+启动路径。活着的客户端可以继续用，已死的客户端可以重建，taskId
+和历史归属都可以保留。普通恢复走默认门禁，skipPause
+这类特殊调用要看参数——不能机械地重播最初冷启动时的那一整套 new
+对象。</p>
+<p><strong>场景 5：finishing 的销毁。</strong>
+finishIfPossible/completeFinishing 先处理结果、可见性和下一个对象，再走
+destroyIfPossible。如果最后一个 Activity 盖在空的 Home 上，可以
+addToFinishingAndWaitForIdle 等一等，避免黑屏。destroyImmediately
+也不是同步的 onDestroy：有进程时安排 DestroyActivityItem，finishing
+的对象进入 DESTROYING，等 destroyed 回执或超时再 removeFromHistory，清掉
+token、结果和进程关联。</p>
+<p><strong>场景 6：非 finishing 的销毁或进程死亡。</strong> 非 finishing
+的 destroy 可以把状态置成 DESTROYED，同时保留 record/Task
+供重建；handleAppDied 还会按 saved-state、finishing
+和重复失败等策略决定记录去留。进程退出不等于删除 Recents；record
+保留也不等于旧的 Java Activity
+对象还活着。恢复靠的是服务端记录和保存的状态，不靠旧的 View 引用。</p>
+<p><strong>场景 7：显式移除任务/Recents 成员。</strong> removeTask 区分
+removeFromRecents 与 killProcess 等选项；Task.removedFromRecents
+清掉成员资格、持久化、affiliate
+链/快照等，但这个方法本身不会无条件销毁所有
+Activity。上层的移除可以组合窗口树删除、Activity
+清理和符合条件的进程杀除，执行范围受共享进程、其它活动和策略约束。不能说“卡片移除就保证整个应用所有进程立即死”。</p>
+<p>下面的表格用来查调用入口；要判断一次操作到底做到了哪一步，得分开查五份状态：WM
+容器、ActivityRecord、客户端实例、进程和 Recents。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>链路</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home 键</td>
+<td><code>PhoneWindowManager.startDockOrHome</code> →
+<code>ActivityTaskManagerInternal.startHomeOnDisplay</code> →
+<code>RootWindowContainer.startHomeOnTaskDisplayArea</code> →
+<code>ActivityStartController.startHomeActivity</code>；普通路径把 Home
+放前，<strong>旧任务被遮挡不等于被移到绝对底部，更不等于被删除</strong></td>
+</tr>
+<tr>
+<td>moveTaskToBack</td>
+<td><code>Activity.moveTaskToBack</code> →
+<code>Task.moveTaskToBack → moveToBack</code>：<code>positionChildAt(POSITION_BOTTOM)</code>
++ <code>updateLastFocusedRootTask</code>；随后把新 top 设为 focused app
+或重新 resume</td>
+</tr>
+<tr>
+<td>进 Recents</td>
+<td>三个时机：启动时立即（<code>ActivityStarter.startActivityInner</code>
+里
+<code>mRecentTasks.add(startedTask)</code>）、焦点切换时（<code>setLastResumedActivityUncheckLocked</code>）、task
+回顶时（<code>Task.updateTaskMovement</code>）</td>
+</tr>
+<tr>
+<td>Recents 唤起</td>
+<td>系统侧
+<code>ActivityTaskManagerService.startActivityFromRecents</code> /
+<code>ActivityStartController.startActivityFromRecents</code> 恢复目标
+Task；进程或客户端实例已死时仍可重新启动</td>
+</tr>
+<tr>
+<td>finish 清理</td>
+<td><code>ActivityRecord.finishIfPossible</code> →
+<code>completeFinishing</code> →
+<code>destroyIfPossible/destroyImmediately</code>；finishing 的
+<code>destroyed</code> 回执/超时再清历史与进程关联</td>
+</tr>
+<tr>
+<td>非 finish 销毁 / 进程死亡</td>
+<td><code>ActivityRecord.destroyImmediately</code> 可置 DESTROYED
+而保留历史；<code>handleAppDied</code> 按 saved
+state、finishing、反复失败等决定保留或移除</td>
+</tr>
+<tr>
+<td>移除最近任务</td>
+<td><code>ActivityTaskSupervisor.removeTask</code> 区分
+<code>killProcess</code> 与 <code>removeFromRecents</code>；RecentTasks
+trim 的 <code>wasTrimmed=true</code> 回调又可移除活动 Task</td>
+</tr>
+</tbody>
+</table>
+<p><strong>TaskOrganizer
+的介入时机</strong>：<code>TaskOrganizer.registerOrganizer</code> 经
+<code>TaskOrganizerController.registerTaskOrganizer</code>
+同步返回存量的 <code>TaskAppearedInfo</code>。新任务要有 organizer、未被
+defer，且属于 mCreatedByOrganizer 或（已有 surface 且
+hasBeenVisible），才满足 <code>taskAppearedReady</code>。后续事件在
+placement 之后批量派发。</p>
+<p><strong>三类”冻结”不要混为一谈</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>机制</th>
+<th>是什么</th>
+<th>触发者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>force-hidden</td>
+<td><code>TaskFragment.setForceHidden(FLAG_FORCE_HIDDEN_FOR_TASK_ORG, …)</code>：立即可见性
+INVISIBLE、触发生命周期重算</td>
+<td>shell 的 <code>WindowContainerTransaction</code>
+<code>CHANGE_HIDDEN</code>；PiP 退出的 workaround</td>
+</tr>
+<tr>
+<td>截图 leash</td>
+<td><code>Transition</code> 的
+<code>IContainerFreezer</code>/<code>ScreenshotFreezer</code>：换场用的快照层，不是
+task freeze</td>
+<td>Transition 内部</td>
+</tr>
+<tr>
+<td>进程冻结</td>
+<td>cgroup v2 freezer + binder
+冻结（<code>CachedAppOptimizer.freezeAppAsyncLSP</code>），作用对象是<strong>进程</strong>不是
+task</td>
+<td>AMS/OomAdjuster：按cached及其它资格判断；活跃/可见活动通常阻止cached冻结，资格更新/解冻仍有异步边界，截图可见不证明活客户端可见</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="10.2" id="生命周期线程与性能"><span
+class="header-section-number">10.2</span> 生命周期、线程与性能</h2>
+<ul>
+<li><strong>线程</strong>：容器树与生命周期状态的关键写入受
+system_server 的 <code>mGlobalLock</code> 保护。Binder
+调用方、Handler/布局入口都可能进入临界区。<code>ClientLifecycleManager</code>
+按应用线程 Binder 合并 pending item，布局/遍历期间可 flush。</li>
+<li><strong>超时清单</strong>（全是兜底，正常路径靠回执）：pause
+500ms、topResumed lost 500ms、idle 10s、transition 收集 5000ms/CHANGE
+2000ms、BLAST sync commit 超时（打 “Application ANR likely to follow”
+后继续）。</li>
+<li><strong>重入保护</strong>：<code>Task.mInResumeTopActivity</code>（resume
+递归）、<code>mTaskSupervisor.inActivityVisibilityUpdate()</code>（可见性重算）、<code>allPausedActivitiesComplete</code>（交接闸门）。</li>
+<li><strong>开销热点</strong>：<code>ensureActivitiesVisible</code>
+沿相关任务/Activity
+容器遍历，成本随参与的子树和可见性变化增长；<code>beginActivityVisibilityUpdate</code>
+这类批会话可以合并进程状态更新，但不能据此宣称所有调用严格只算一次，或统一是
+O(task × activity)。<code>findFocusedWindow</code> 沿 Z
+序自顶向下扫描，早停和策略条件会影响实际工作量。</li>
+<li><strong>快照</strong>：task 转不可见时
+<code>TaskSnapshotController.recordSnapshot</code>（transition
+开始前抓，bounds 变了的跳过）；睡眠前
+<code>snapshotForSleeping</code>；可见时反向删除旧快照。</li>
+</ul>
+<h1 data-number="11" id="应用与适用场景"><span
+class="header-section-number">11</span> 应用与适用场景</h1>
+<h2 data-number="11.1" id="api-速查"><span
+class="header-section-number">11.1</span> API 速查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+<th>注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ActivityTaskManagerService.setFocusedTask(taskId)</code></td>
+<td>系统侧把某个 task 拉焦点（记录 <code>TRANSIT_TO_FRONT</code>）</td>
+<td>系统权限；内部最终 <code>resumeFocusedTasksTopActivities</code></td>
+</tr>
+<tr>
+<td><code>Activity.moveTaskToBack</code> /
+<code>Task.moveToBack</code></td>
+<td>把整个 task 压到 Z 序底（不是 finish）</td>
+<td>组织者创建的 task 走 <code>positionTaskBehindHome</code></td>
+</tr>
+<tr>
+<td><code>Activity.onTopResumedActivityChanged(boolean)</code></td>
+<td>收到/失去”最前”生命周期态</td>
+<td>有幂等短路与 lost 回执握手，不会重复回调</td>
+</tr>
+<tr>
+<td><code>Activity.onWindowFocusChanged(boolean)</code></td>
+<td>窗口焦点变化</td>
+<td>走 InputChannel FocusEvent，<strong>与 topResumed
+不是一回事</strong></td>
+</tr>
+<tr>
+<td><code>ITaskOrganizer.onTaskAppeared/onTaskInfoChanged/onTaskVanished</code></td>
+<td>shell 接管 task</td>
+<td>普通任务要等首次可见才 appear；<code>mTaskAppearedSent</code> 为
+false 时 info 变更也被跳过</td>
+</tr>
+<tr>
+<td><code>WindowContainerTransaction</code>（<code>setHidden</code>/<code>setBounds</code>/<code>setWindowingMode</code>）</td>
+<td>shell 操控 task 几何与可见性</td>
+<td><code>CHANGE_HIDDEN</code> →
+<code>setForceHidden</code>，会触发生命周期重算</td>
+</tr>
+<tr>
+<td><code>ActivityManager.getRecentTasks</code> /
+<code>ActivityTaskManagerService.startActivityFromRecents</code></td>
+<td>候场名单查询/唤起</td>
+<td>权限收紧：应用只能看到自己的</td>
+</tr>
+<tr>
+<td><code>dumpsys activity activities</code> /
+<code>dumpsys window</code></td>
+<td>观测分层状态</td>
+<td>resumed/top-resumed、requested/committed
+可见性、<code>mCurrentFocus</code>、<code>mFocusedApp</code>、<code>mTopApp</code>
+各查各的</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="11.2" id="典型用法"><span
+class="header-section-number">11.2</span> 典型用法</h2>
+<p>系统侧（shell/特权 app，需 MANAGE_ACTIVITY_TASKS 和平台
+API）监听任务进出：</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">final</span> TaskOrganizer mTaskOrganizer <span class="op">=</span> <span class="kw">new</span> <span class="fu">TaskOrganizer</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onTaskAppeared</span><span class="op">(</span>ActivityManager<span class="op">.</span><span class="fu">RunningTaskInfo</span> ti<span class="op">,</span> SurfaceControl leash<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="co">// ti 是任务信息镜像；leash 用于该任务的表面操作。</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onTaskInfoChanged</span><span class="op">(</span>ActivityManager<span class="op">.</span><span class="fu">RunningTaskInfo</span> ti<span class="op">)</span> <span class="op">{</span> <span class="op">}</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">onTaskVanished</span><span class="op">(</span>ActivityManager<span class="op">.</span><span class="fu">RunningTaskInfo</span> ti<span class="op">)</span> <span class="op">{</span> <span class="op">}</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">void</span> <span class="fu">registerTaskOrganizer</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>TaskAppearedInfo info <span class="op">:</span> mTaskOrganizer<span class="op">.</span><span class="fu">registerOrganizer</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        mTaskOrganizer<span class="op">.</span><span class="fu">onTaskAppeared</span><span class="op">(</span>info<span class="op">.</span><span class="fu">getTaskInfo</span><span class="op">(),</span> info<span class="op">.</span><span class="fu">getLeash</span><span class="op">());</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="co">// 对应解绑：mTaskOrganizer.unregisterOrganizer();</span></span></code></pre></div>
+<p>返回的存量任务要主动处理，不能等系统再次回调；新任务按 ready
+条件回调。</p>
+<p>应用侧感知前后台：</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 全局 top-resumed 提示；不是&quot;每次 onResume 必然 true&quot;。</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">void</span> <span class="fu">onTopResumedActivityChanged</span><span class="op">(</span><span class="dt">boolean</span> isTopResumed<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 可尝试获得/释放独占资源；须处理资源忙、异常和超时交接。</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">void</span> <span class="fu">onWindowFocusChanged</span><span class="op">(</span><span class="dt">boolean</span> hasFocus<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 窗口输入焦点语义；分屏另一边获焦时可为 false，</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 本 Activity 仍可能 RESUMED，不应在这里伪造 onPause。</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-number="11.3" id="适用场景"><span
+class="header-section-number">11.3</span> 适用场景</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么适合</th>
+<th>真实使用者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系统级多任务 / 分屏</td>
+<td>Task 是整组操作单位，TaskOrganizer 和 WindowContainerTransaction
+提供任务管理接口</td>
+<td><code>ShellTaskOrganizer.registerOrganizer</code>、<code>StageCoordinator</code>
+分屏焦点路径</td>
+</tr>
+<tr>
+<td>前台切换的性能联动</td>
+<td>top app 判定直连 OOM adj 与 cgroup</td>
+<td><code>OomAdjuster.applyOomAdjLSP</code>、<code>CachedAppOptimizer</code></td>
+</tr>
+<tr>
+<td>多屏 / 分屏交互</td>
+<td>可按 display 遍历恢复，同屏也允许 multi-resume</td>
+<td><code>RootWindowContainer.resumeFocusedTasksTopActivities</code>、<code>DisplayContent.hasOwnFocus</code></td>
+</tr>
+<tr>
+<td>输入安全</td>
+<td>focusedApp 剪枝保证”窗口之下的 app 抢不到焦点”</td>
+<td><code>DisplayContent.findFocusedWindow</code> 的
+<code>focusedApp.compareTo</code> 分支</td>
+</tr>
+<tr>
+<td>嵌入式跨应用窗口</td>
+<td>TaskFragment 就是嵌入容器，焦点/生命周期/transition 全套继承</td>
+<td><code>TaskFragmentOrganizerController</code>、<code>TaskFragment.isEmbedded</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="11.4" id="不适用场景与替代方案"><span
+class="header-section-number">11.4</span> 不适用场景与替代方案</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么不适合</th>
+<th>改用什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用想”抢焦点”</td>
+<td>A16 没有应用可用的
+<code>setFocusedWindow</code>；焦点是系统裁决</td>
+<td>让用户交互触发；嵌入窗口场景用
+<code>grantEmbeddedWindowFocus</code></td>
+</tr>
+<tr>
+<td>应用想知道”别的应用在前台吗”</td>
+<td><code>getRecentTasks</code>/task 信息受权限收紧</td>
+<td>自己的 <code>onTopResumedActivityChanged</code> +
+<code>ProcessLifecycleOwner</code></td>
+</tr>
+<tr>
+<td>拿 task 当”数据容器”存业务状态</td>
+<td>Task 是容器账本，重建后内容不保证</td>
+<td><code>SavedStateHandle</code>/<code>onSaveInstanceState</code></td>
+</tr>
+<tr>
+<td>想冻住自己的界面省电</td>
+<td>进程冻结只对 CACHED 进程，前台 app 冻不了</td>
+<td>正常走 onStop + 缓存优化</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="11.5" id="常见坑与排查"><span
+class="header-section-number">11.5</span> 常见坑与排查</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>“onStop 迟迟不来”</td>
+<td>该 activity 参与了还没播完的 Transition（<code>inTransition()</code>
+为真，<code>processStoppingAndFinishingActivities</code> 跳过它）</td>
+<td><code>dumpsys window</code> 查 transition 状态；通常是新 app
+首帧没出</td>
+</tr>
+<tr>
+<td>“服务端显示 RESUMED 但 app 还没跑 onResume”</td>
+<td>设计如此：<code>setState(RESUMED)</code> 先于
+<code>scheduleTransactionItem</code>，回执只做收尾</td>
+<td>按 <code>ResumeActivityItem.postExecute</code> 的
+<code>activityResumed</code> 对时间轴</td>
+</tr>
+<tr>
+<td>“分屏另一边可见却不响应按键”</td>
+<td>窗口焦点与生命周期不同；那边可仍是 RESUMED，但不是 focused
+window</td>
+<td>先查 mCurrentFocus / 窗口输入策略</td>
+</tr>
+<tr>
+<td>“被半透明界面盖住后不 resume 了”</td>
+<td><code>VISIBLE_BEHIND_TRANSLUCENT</code> 态
+<code>canBeResumed == false</code>（可见 ≠ 可 resume）</td>
+<td>正常；等遮挡物消失后重算</td>
+</tr>
+<tr>
+<td>“按旧记忆找 addActivity / setTaskFrozen /
+ActivityRecord.reportFocusChanged”</td>
+<td>当前基线对应调用路径已变</td>
+<td>按表中真实符号检索</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="12" id="苏格拉底提问"><span
+class="header-section-number">12</span> 🤔 苏格拉底提问</h1>
+<h3 data-number="12.0.1" id="基础检验"><span
+class="header-section-number">12.0.1</span> 基础检验</h3>
+<p><strong>Q1 [概念澄清/L1]</strong>：“Task
+在前台”到底是什么意思？请说出至少三个不同层面。</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>至少分生命周期（ActivityRecord.mState 与
+TaskFragment.mResumedActivity）、可见性（requested/committed/client-visible）、焦点（DisplayContent.mFocusedApp/mCurrentFocus）、调度（ATMS.mTopApp）。还须单独看全局
+<code>ActivityTaskSupervisor.mTopResumedActivity</code>：分屏两个
+Activity 可同时 RESUMED，但只有一个获全局 top-resumed
+提示，输入焦点另选。通知栏调度 demote
+又不等于生命周期切换。它们有相互驱动的调用链，却不是彼此的别名。</p>
+</details>
+<p><strong>Q2 [假设探查/L2]</strong>：“一个应用对应一个
+task”这个假设成立吗？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不成立。一个应用可因
+NEW_TASK/MULTIPLE_TASK、文档任务等拥有多个任务，一个普通任务也可包含来自不同应用的
+Activity；embedding 又允许同 task 下多 TaskFragment。root Task 与 leaf
+Task 是同类角色，root 可以本身就是
+leaf。也不要补上”一任务一活进程”假设：进程死亡可保留恢复记录/Recents，非
+finish 的客户端销毁可留历史；最后 finish 后 WM 容器与 Recents
+是否都删除仍取决于复用、Organizer、auto-remove 等策略。</p>
+</details>
+<h3 data-number="12.0.2" id="进阶追问"><span
+class="header-section-number">12.0.2</span> 进阶追问</h3>
+<p><strong>Q3 [因果追问/L3]</strong>：如果去掉
+<code>allPausedActivitiesComplete</code> 这道闸门，会发生什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不能用”两个 Activity 同时 RESUMED”证明错误——multi-resume
+本来允许。这道闸门解决的是<strong>需要暂停的旧 Activity 尚未完成 pause
+时，默认不要继续普通恢复交接</strong>。绕过它会减少旧客户端清理工作完成后再启动新生命周期的顺序约束，资源/应用侧假设更难成立；却不会自动撤销已经发送的
+PauseActivityItem，也不能据此推导焦点 token 永久失配。源码已提供
+<code>skipPause</code>、立即 pause/auto-PiP 等受控例外。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：什么情况下
+<code>onWindowFocusChanged</code> 与
+<code>onTopResumedActivityChanged</code> 会不一致？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>例如可聚焦的系统对话框拿走窗口焦点而不改变全局 top-resumed
+选择；或服务端已选新 top-resumed，客户端窗口还未登记/接到
+FocusEvent。分屏点击另一边可能同时更新两者，却没有跨两条异步通道的原子回调保证。top-resumed
+lost 在 500ms 超时后也可交接，不证明旧 app 已释放资源。</p>
+</details>
+<p><strong>Q5
+[关联迁移/L5]</strong>：<code>View.requestFocus</code>（View
+级焦点）和本文的窗口/task 焦点是什么关系？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>View 焦点是 app View
+树内部状态（<code>View.findFocus</code>/ViewGroup 的 focused
+child），<strong>WindowState 不保存某个 Java View
+的镜像</strong>。窗口失焦后，View 仍可保留内部 focus，requestFocus
+也不保证本窗口获全局输入焦点；系统按窗口/焦点应用与策略裁决实际输入去向。<code>ViewRootImpl.dispatchFocusEvent</code>
+通知树窗口焦点变化，<code>DisplayContent.findFocusedWindow</code>
+在相应分支做 focusedApp 剪枝。</p>
+</details>
+<h3 data-number="12.0.3" id="思想实验"><span
+class="header-section-number">12.0.3</span> 思想实验 🧪</h3>
+<p>分屏下两个应用的 task 都可见，各自的 top activity
+分别处于什么状态？谁收到按键？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>普通支持 multi-resume 的分屏中，两个可见、可聚焦、满足恢复条件的顶部
+Activity <strong>都可以 RESUMED</strong>，分别记在各自
+TaskFragment；全局 top-resumed 仍只选一个。按键按 focused
+window/输入策略去向，不会因为两个 resumed
+就广播给两边。用户点击另一半可经
+<code>InputManagerCallback.onPointerDownOutsideFocus</code> 驱动 task
+焦点切换，不必让原侧 onPause。半透明遮挡、非 focusable、targetSdk &lt; Q
+同进程兼容限制等可使某侧不能 resume。</p>
+</details>
+<h3 data-number="12.0.4" id="终极问题"><span
+class="header-section-number">12.0.4</span> 终极问题 🏆</h3>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说”resume、焦点、top app
+本来就是一件事，合成一个状态、一次派发不是更简单吗？“——用本文的源码事实反驳。</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>三者的<strong>单位、消费者与完成事件</strong>不同。<code>TaskFragment.resumeTopActivity</code>
+/ ActivityRecord.mState 管客户端生命周期，可同屏
+multi-resume；<code>updateTopResumedActivityIfNeeded</code> 选择一个全局
+top-resumed 并做 lost 回执/超时握手；<code>findFocusedWindow</code> 与
+InputMonitor 管实际窗口输入；<code>updateTopApp</code> / OomAdjuster
+管进程调度，还合并非 Activity 因素。</p>
+<p>若合成一个状态，就无法表达”两个分屏 Activity 都 RESUMED、只一个
+top-resumed、系统对话框吃键”或”通知栏只 demote
+调度策略”。服务端记账、客户端回调、输入焦点事务及画面呈现又没有同一个原子完成点；分开才可描述这些合法边界。更进一步，finish/onDestroy、进程退出、WM
+Task 移除和 Recents
+删除也都是不同单位，不能由一个”退后台”状态顺带全部删除。</p>
+</details>
+<h1 data-number="13" id="知识地图"><span
+class="header-section-number">13</span> 🗺️ 知识地图</h1>
+<h3 data-number="13.0.1" id="一句话总结"><span
+class="header-section-number">13.0.1</span> 一句话总结</h3>
+<blockquote>
+<p>Task 管理就是在一棵 WindowContainer
+树上做四个裁决（归属/可见/活跃/输入调度），每个裁决都遵循”服务端先记账、回执驱动下一步、超时兜底、事务同步画面与生命周期”。</p>
+</blockquote>
+<h3 data-number="13.0.2" id="三个核心要点"><span
+class="header-section-number">13.0.2</span> 三个核心要点</h3>
+<ol type="1">
+<li><strong>一棵树 + 分层状态</strong>：root/leaf Task
+不一定两层，ActivityRecord 可直接挂 Task 或嵌入
+TaskFragment；生命周期、可见性、top-resumed、窗口焦点、进程调度各自记账，不能互作别名。</li>
+<li><strong>多恢复 + 分层交接</strong>：同屏多个可恢复 TaskFragment
+可同时 RESUMED；默认切换等待需要 pause 的旧
+Activity，受控快通道可跳过等待。top-resumed 单独做 lost 回执/500ms
+超时握手，窗口焦点另选。</li>
+<li><strong>可见与存活都分层</strong>：requested、committed、client-visible
+和实际上屏不是一回事；Transition/BLAST sync
+协调画面也有超时/例外。Activity 销毁、进程退出、WM Task 移除、Recents
+删除是不同清理决策，不能互相推导。</li>
+</ol>
+<h3 data-number="13.0.3" id="延伸学习"><span
+class="header-section-number">13.0.3</span> 延伸学习</h3>
+<ul>
+<li><strong>深入方向</strong>：<code>Transition</code>/<code>ITransitionPlayer</code>
+的 shell 侧实现（WMShell 如何用 leash
+播任务动画）；<code>TaskFragmentOrganizer</code> 与
+ActivityEmbedding</li>
+<li><strong>相关概念</strong>：<a
+href="04_Android_应用启动全流程.html">04《应用启动全流程》</a>
+展开进程/事务侧，<a
+href="10_Android_窗口对象映射_ViewRootImpl_WindowState.html">10《窗口对象映射》</a>
+对照窗口身份与显示状态，<a
+href="05_Android_输入事件分发全链路.html">05《输入事件分发全链路》</a>
+理解窗口焦点下游</li>
+<li><strong>实践建议</strong>：模拟器分屏 +
+<code>adb shell dumpsys activity activities</code>（看
+<code>mResumedActivity</code>/topResumed）对照
+<code>dumpsys window</code>（看
+<code>mCurrentFocus</code>/<code>mFocusedApp</code>），观察一次 Home
+键切换的 pause→resume→stop 时序</li>
+</ul>
+<h1 data-number="14" id="源码路径参考"><span
+class="header-section-number">14</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>文件（frameworks/base 下）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>容器层级</td>
+<td>services/core/java/com/android/server/wm/WindowContainer.java、WindowToken.java、DisplayArea.java、RootDisplayArea.java、DisplayContent.java、TaskDisplayArea.java、TaskFragment.java、Task.java、RootWindowContainer.java</td>
+</tr>
+<tr>
+<td>启动与 Task 创建</td>
+<td>services/core/java/com/android/server/wm/ActivityStarter.java、ActivityStartController.java、ActivityRecord.java、TaskOrganizerController.java、WindowOrganizerController.java、DisplayAreaPolicy.java、DisplayAreaPolicyBuilder.java、DisplayAreaOrganizerController.java</td>
+</tr>
+<tr>
+<td>状态机与交接</td>
+<td>services/core/java/com/android/server/wm/ActivityTaskSupervisor.java、ActivityTaskManagerService.java、ActivityClientController.java、ClientLifecycleManager.java；core/java/android/app/servertransaction/ResumeActivityItem.java、PauseActivityItem.java、TopResumedActivityChangeItem.java</td>
+</tr>
+<tr>
+<td>焦点</td>
+<td>services/core/java/com/android/server/wm/InputMonitor.java、InputManagerCallback.java、WindowManagerService.java、WindowState.java；services/core/java/com/android/server/input/InputManagerService.java；core/java/android/view/ViewRootImpl.java、core/java/com/android/internal/policy/DecorView.java、core/java/android/app/Activity.java</td>
+</tr>
+<tr>
+<td>可见性与 Transition</td>
+<td>services/core/java/com/android/server/wm/TransitionController.java、Transition.java、BLASTSyncEngine.java、EnsureActivitiesVisibleHelper.java、TaskSnapshotController.java、SnapshotController.java</td>
+</tr>
+<tr>
+<td>进程联动</td>
+<td>services/core/java/com/android/server/wm/WindowProcessController.java、WindowProcessListener.java；services/core/java/com/android/server/am/ProcessRecord.java、ProcessList.java、ProcessStateController.java、OomAdjuster.java、CachedAppOptimizer.java</td>
+</tr>
+<tr>
+<td>Recents/移除</td>
+<td>services/core/java/com/android/server/wm/RecentTasks.java、RecentsAnimation.java、TaskChangeNotificationController.java；core/java/android/app/ActivityManager.java（RunningTaskInfo）、ActivityThread.java</td>
+</tr>
+<tr>
+<td>Organizer API / 真实调用方</td>
+<td>core/java/android/window/TaskOrganizer.java、TaskAppearedInfo.java、WindowContainerTransaction.java；libs/WindowManager/Shell/src/com/android/wm/shell/ShellTaskOrganizer.java、splitscreen/StageCoordinator.java</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="14.1" id="变更记录"><span
+class="header-section-number">14.1</span> 变更记录</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-09</td>
+<td>v1.0</td>
+<td>初稿</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td>v1.1</td>
+<td>对照 Android 16 修正 root/leaf 与复用条件、同屏
+multi-resume、top-resumed/输入焦点、事务派发与 Transition
+例外、Recents/Activity/进程清理边界</td>
+</tr>
+<tr>
+<td>2026-11-23</td>
+<td>v1.2</td>
+<td>历史精简改写版本；本轮保留已有条件、表格、问答和示例并扩展机制正文</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td>v1.3</td>
+<td>补完整窗口/进程对象图、创建十阶段和交接九阶段正文、快速top-resumed握手、三焦点链、可见性三账本、进程/UID与七清理场景；修正RESUME_WHILE_PAUSING归属及冻结绝对说法，重建详细版而非逐字还原</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="../vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

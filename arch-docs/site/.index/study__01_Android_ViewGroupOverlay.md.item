@@ -1,0 +1,1 @@
+2	学习笔记	study/01_Android_ViewGroupOverlay.md	2026-11-27	- [**01 - Android ViewGroupOverlay 实现原理**](study/01_Android_ViewGroupOverlay.html) [评审中]{.badge data-s="评审中"} · v1.3 · 2026-11-27 [ViewGroupOverlay：挂在 ViewGroup 上、在所有子 View 之后绘制的一层「只画不管」的临时图层，可以放 Drawable 和 View]{.doc-summary}

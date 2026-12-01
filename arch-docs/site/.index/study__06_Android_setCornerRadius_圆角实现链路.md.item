@@ -1,0 +1,1 @@
+2	学习笔记	study/06_Android_setCornerRadius_圆角实现链路.md	2026-11-27	- [**06 - Android setCornerRadius 圆角实现全链路**](study/06_Android_setCornerRadius_圆角实现链路.html)  · v1.5 · 2026-11-27 [Android 16 圆角全链路：SurfaceView 的独立图层和宿主挖洞是两条路；事务要绑到帧上；SF 里父子半径怎么继承、三份半径各管什么；客户端自画怎么和 SF 协商；opaque 有两个通道。]{.doc-summary}

@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handler 消息机制、AIDL 与 Messenger：实现原理与使用场景</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Handler 消息机制、AIDL 与
+Messenger：实现原理与使用场景</h1>
+      <p class="summary">讲三条通信链的源码级原理与选型：同进程消息投递看
+Handler + MessageQueue（四个实现与 DeliQueue
+修改前后对比）；跨进程强类型接口调用看 AIDL（Stub/Proxy 生成模板与
+Binder 线程模型）；只想跨进程发消息、不想定义接口时看 Messenger /
+AsyncChannel</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.3</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<h1 data-number="1" id="背景与目标"><span
+class="header-section-number">1</span> 背景与目标</h1>
+<div class="callout info">
+<p><strong>核心问题：</strong> Android 通信三件套到底各管哪段——Handler
+管<strong>同进程</strong>线程间投递，AIDL
+管<strong>跨进程</strong>强类型接口调用，Messenger
+管<strong>跨进程</strong>但只想发消息不想定义接口。外加一问：MessageQueue
+的 DeliQueue 重构改了什么。</p>
+</div>
+<ul>
+<li>源码基准：Android 16（AOSP）。</li>
+<li>DeliQueue 为 qpr2 线独有（security/qpr1 线未合入）；「修改前后」以
+<code>LegacyMessageQueue</code>（修改前，也是普通 app 的现状）对
+<code>DeliQueue</code>（修改后，核心进程的新路径）为准。</li>
+<li>非目标：Binder 驱动内核侧（<code>binder_ioctl</code>
+以下）、Rust/NDK 后端细节只带过。</li>
+</ul>
+<h1 data-number="2" id="一句话模型与选型总表"><span
+class="header-section-number">2</span> 一句话模型与选型总表</h1>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>维度</th>
+<th>Handler</th>
+<th>AIDL</th>
+<th>Messenger</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>跨进程</td>
+<td>✗（同进程线程间）</td>
+<td>✓</td>
+<td>✓（单向，<code>replyTo</code> 可回信）</td>
+</tr>
+<tr>
+<td>类型约束</td>
+<td><code>Message</code>（what/arg/obj/data）</td>
+<td>任意方法签名 + Parcelable</td>
+<td>同 Handler（Message）</td>
+</tr>
+<tr>
+<td>接口成本</td>
+<td>零</td>
+<td>定义 .aidl、版本化、权限校验全套</td>
+<td>零（IMessenger 单方法已备好）</td>
+</tr>
+<tr>
+<td>调用语义</td>
+<td>异步入队</td>
+<td>同步 or oneway 可选</td>
+<td>恒 oneway（fire-and-forget）</td>
+</tr>
+<tr>
+<td>接收线程</td>
+<td>Looper 线程（通常主线程）</td>
+<td>binder 池线程（要自己转线程）</td>
+<td>目标 Handler 的 Looper 线程</td>
+</tr>
+<tr>
+<td>典型场景</td>
+<td>UI 线程切换、定时、批处理</td>
+<td>系统服务 API、回调注册</td>
+<td>双向握手、<code>TakeScreenshotService</code> 式一问一答</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="3" id="handler-消息机制同进程"><span
+class="header-section-number">3</span> Handler 消息机制（同进程）</h1>
+<h2 data-number="3.1" id="投递与派发链路"><span
+class="header-section-number">3.1</span> 投递与派发链路</h2>
+<div class="diagram" data-caption="Handler 同进程消息链路">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant P as 生产者线程
+  participant H as Handler
+  participant Q as MessageQueue
+  participant L as Looper 线程
+  P-&gt;&gt;H: sendMessageAtTime / post(Runnable)
+  H-&gt;&gt;Q: enqueueMessage(msg, when)
+  Note over Q: 按插队规则入队（见下节）
+  Q--&gt;&gt;L: 需要时 wake（epoll eventfd）
+  L-&gt;&gt;Q: next() 阻塞取队头
+  Q--&gt;&gt;L: Message
+  L-&gt;&gt;H: msg.target.dispatchMessage(msg)
+  Note over H: callback → mCallback → handleMessage
+  H-&gt;&gt;Q: recycleUnchecked() 回池</pre>
+</div>
+<ul>
+<li>入队路径：<code>Handler.sendMessageAtTime</code> 先调
+<code>enqueueMessage</code>——把 <code>msg.target</code> 盖写成自己并做
+<code>markInUse</code> 标记——再交给
+<code>MessageQueue.enqueueMessage</code>。<code>post*</code>
+一族没有独立通道：它们全部先经 <code>getPostMessage</code> 把 Runnable
+塞进 <code>Message.callback</code>，然后复用同一条入队路径。</li>
+<li>派发优先级（<code>Handler.dispatchMessage</code>）分三层：<code>msg.callback != null</code>
+就直接 <code>handleCallback</code>（post 的 Runnable
+在这里跑）；否则问构造时传入的
+<code>mCallback.handleMessage</code>，它返回 true
+即拦截；两层都没接住，才落到子类重写的
+<code>handleMessage()</code>。</li>
+<li>Looper 侧的循环：<code>Looper.loop</code> 反复调
+<code>loopOnce</code> → <code>MessageQueue.next</code>（没消息就阻塞）→
+<code>dispatchMessage</code> → <code>recycleUnchecked</code> 回池。</li>
+</ul>
+<h2 data-number="3.2" id="阻塞与唤醒native-层epoll-细节"><span
+class="header-section-number">3.2</span> 阻塞与唤醒（native 层：epoll
+细节）</h2>
+<p><code>MessageQueue.next</code> 没有消息可取时，一路沉到 native 层的
+<code>nativePollOnce</code>（<code>core/jni/android_os_MessageQueue.cpp</code>
+的 <code>NativeMessageQueue</code> → <code>Looper::pollOnce</code> →
+<code>pollInner</code>）睡过去；要叫醒它就调 <code>nativeWake</code>，往
+eventfd 里写一下。<strong>四个 MessageQueue 实现共用这一套 native
+阻塞层</strong>，彼此的差异全在 Java
+侧——怎么排队、怎么做并发控制、什么时候决定唤醒。</p>
+<div class="diagram"
+data-caption="next() 的睡眠/唤醒决策（epoll 视角）">
+<pre class="mermaid">flowchart TB
+  loop["Looper.loop()"] --&gt; next["next() 重扫队头"]
+  next --&gt; ready{"有队头消息&lt;br/&gt;且 now &gt;= when？"}
+  ready -- "是" --&gt; ret["返回 msg → dispatchMessage → 回池"]
+  ready -- "否" --&gt; calc["nextPollTimeoutMillis&lt;br/&gt;= when - now（到期差）&lt;br/&gt;= -1（队列空）"]
+  calc --&gt; flush["Binder.flushPendingCommands()"]
+  flush --&gt; poll["nativePollOnce → epoll_wait(timeout)"]
+  poll -- "wake eventfd 可读" --&gt; wake["awoken(): 读 8 字节清计数"]
+  poll -- "注册的业务 fd 就绪" --&gt; cb["锁外回调 request.callback&lt;br/&gt;（输入 / vsync / OnFileDescriptorEventListener）"]
+  poll -- "超时到期" --&gt; timeout["epoll_wait 返回 0"]
+  wake --&gt; next
+  cb --&gt; next
+  timeout --&gt; next
+  ret --&gt; loop</pre>
+</div>
+<p><strong>epoll 实例的构成</strong>（<code>Looper::Looper</code>
+构造，<code>system/core/libutils/Looper.cpp</code>）：</p>
+<ul>
+<li>唤醒通道：构造时建
+<code>mWakeEventFd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC)</code>——一个「8
+字节计数器」语义的 fd，用 <code>epoll_ctl(EPOLL_CTL_ADD)</code> 挂上
+epoll 实例，<code>data.u64 = WAKE_EVENT_FD_SEQ</code>
+这个标记用于事后归因「是唤醒事件到了」。</li>
+<li>业务 fd 通道：经 <code>Looper::addFd()</code> 注册进来的其他
+fd（<code>InputEventReceiver</code>
+的输入事件、<code>DisplayEventReceiver</code> 的
+vsync、<code>MessageQueue.setOnFileDescriptorEventListener</code>）。这些
+fd 上发生了事件，会被翻译成
+<code>mResponses</code>，回调（<code>request.callback</code>）在
+<strong>looper 线程、锁外</strong> 执行——主线程能同时跑「消息 + 输入 +
+vsync」三件事，原因就在这里。</li>
+</ul>
+<p><strong>超时语义</strong>（<code>nextPollTimeoutMillis</code> 即
+<code>epoll_wait</code> 第四参）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>值</th>
+<th>含义</th>
+<th>触发场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>不睡，立即再查一遍</td>
+<td>首轮、idle handler 跑完、刚被事件唤醒</td>
+</tr>
+<tr>
+<td>-1</td>
+<td>无限期</td>
+<td>队列空且无 idle handler</td>
+</tr>
+<tr>
+<td>正数</td>
+<td>睡到队头消息到期</td>
+<td><code>min(msg.when - now, Integer.MAX_VALUE)</code>——「定时器」本体</td>
+</tr>
+</tbody>
+</table>
+<p><code>pollInner</code> 里还有几条细节：超时为 0 且没有注册 fd
+时，直接跳过 <code>epoll_wait</code> 不进内核（开关
+<code>sSkipEpollWaitIfPossible</code>，Java 侧有对应的
+<code>nativeSetSkipEpollWaitForZeroTimeout</code>）；被信号打断（<code>EINTR</code>）就重来一次；返回
+0 记作 <code>POLL_TIMEOUT</code>；发现 epoll 集损坏就置
+<code>mEpollRebuildRequired</code>，走 <code>rebuildEpollLocked()</code>
+重建。另外，native Looper 自己还带了一套消息机制（下次消息时间记在
+<code>mNextMessageUptime</code>），会跟传入超时取更小者——不过纯 Java
+路径用不到这套东西。</p>
+<p><strong>wake 路径</strong>：Java 调 <code>nativeWake</code>，落到
+<code>Looper::wake()</code>——就是
+<code>write(mWakeEventFd, &amp;inc=1, 8)</code>，一次非阻塞写。计数器只累加、不会丢（写满饱和时的
+<code>EAGAIN</code> 被容忍）；睡在 <code>epoll_wait</code>
+里的线程随后看到该 fd 的 <code>EPOLLIN</code>，<code>awoken()</code> 把
+8 字节 <code>read</code> 掉清零，然后回到 Java 循环重新扫队头。</p>
+<p><strong>睡前清账</strong>：<code>next()</code> 里只要
+<code>nextPollTimeoutMillis != 0</code>（真的要睡了），就先调
+<code>Binder.flushPendingCommands()</code>——把本线程在 binder 驱动里还
+pending
+的写命令刷出去。不做这一步，就可能出现「回复写了一半人去睡觉了，对端却在等这份回执」的跨进程死锁。</p>
+<h2 data-number="3.3"
+id="延时消息postdelayed-sendmessagedelayed-的实现"><span
+class="header-section-number">3.3</span> 延时消息：postDelayed /
+sendMessageDelayed 的实现</h2>
+<p><strong>没有定时器线程、没有 timerfd、没有 timer
+wheel——延迟只是消息的一个排序键。</strong></p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Handler.java：全部 delay API 收敛到这一处</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="dt">boolean</span> <span class="fu">sendMessageDelayed</span><span class="op">(</span><span class="at">@NonNull</span> Message msg<span class="op">,</span> <span class="dt">long</span> delayMillis<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>delayMillis <span class="op">&lt;</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        delayMillis <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">sendMessageAtTime</span><span class="op">(</span>msg<span class="op">,</span> SystemClock<span class="op">.</span><span class="fu">uptimeMillis</span><span class="op">()</span> <span class="op">+</span> delayMillis<span class="op">);</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>链路拆开：</p>
+<ol type="1">
+<li><strong>相对 → 绝对</strong>：delay 在发送瞬间就被折算成绝对到期时刻
+<code>msg.when = uptimeMillis() + delay</code>（负数钳成
+0），之后跟普通消息走同一条 <code>enqueueMessage</code>
+排队路径。<code>postDelayed(Runnable, …)</code> 没有特殊逻辑，只是先
+<code>getPostMessage(r)</code> 把 Runnable 塞进
+<code>msg.callback</code>，再调同一个函数。</li>
+<li><strong>排序即调度</strong>：入队时按 <code>when</code>
+找插入点——legacy 链表从头扫，<code>mLast</code> 尾指针加速尾部
+append；DeliQueue 换成堆的
+sift。「这条消息还有多久执行」完全由它排在队列哪个位置来表达，没有别的调度器。</li>
+<li><strong>睡眠即定时</strong>：<code>next()</code> 发现
+<code>now &lt; msg.when</code>，就把 <code>when - now</code> 当作
+<code>epoll_wait</code> 的超时（见上节超时表；DeliQueue 同样算
+<code>mNextPollTimeoutMillis</code>）。到点 <code>epoll_wait</code> 返回
+0，循环重扫一遍、<code>now &gt;= when</code>，派发。<strong>定时器就是这次带着超时的
+epoll 睡眠本身</strong>，别处没有了。</li>
+<li><strong>提前到期靠插队唤醒</strong>：睡眠期间来了条新消息、插到了队头（legacy
+的判定式：<code>needWake = mBlocked &amp;&amp; (插到链头 || 队头是 barrier 且 msg 是最早 async)</code>），就
+<code>nativeWake</code> 提前叫醒 looper、重算超时；排在 barrier
+后面的同步消息则刻意不唤醒。</li>
+</ol>
+<p>不会提前：派发前永远检查
+<code>now &lt; msg.when</code>，没到点就不发。就算被无关事件（输入、vsync）提前唤醒，也会重新睡回剩余时长。</p>
+<p>可能晚（软实时，Handler.java 原话：“Time spent in deep sleep will add
+an additional delay”）：</p>
+<ul>
+<li><strong>时间基准是
+<code>SystemClock.uptimeMillis</code>（CLOCK_MONOTONIC，不含深睡时长）</strong>——机器休眠
+10 分钟，一条 1 秒延迟的消息可能实际 10
+分钟后才触发；要跨睡眠对齐时间，得用 <code>elapsedRealtime</code>
+基准或改用 <code>AlarmManager</code>。</li>
+<li>队头前面排着更早的消息或长任务：<code>dispatchMessage</code> 在
+looper 线程上是串行执行的，前面没办完后面就得等。</li>
+<li>精度本身只有毫秒粒度，再加上 <code>epoll_wait</code>
+超时的精度限制。</li>
+</ul>
+<p>取消延迟任务也没有「撤掉某个 timer」这回事：legacy 的
+<code>removeCallbacks</code> / <code>removeMessages</code>
+按链表线性摘除（本来就没有独立的 timer 结构可撤）；DeliQueue 则走
+<code>MessageStack.moveMatchingToFreelist</code>，由 looper
+线程延迟统一回收。</p>
+<h2 data-number="3.4" id="多视角理解第一性原理-费曼-苏格拉底"><span
+class="header-section-number">3.4</span> 多视角理解（第一性原理 / 费曼 /
+苏格拉底）</h2>
+<p>架构与实现视角就是本章前几节（3.1–3.3）与下章 DeliQueue 对比，这里补
+deep-study
+学习闭环的另外三个视角：<strong>第一性原理</strong>（为什么存在）、<strong>费曼讲解</strong>（直觉）、<strong>苏格拉底提问</strong>（检验盲区）。</p>
+<h3 data-number="3.4.1" id="第一性原理拆解handler-为什么存在"><span
+class="header-section-number">3.4.1</span> 🧱 第一性原理拆解：Handler
+为什么存在</h3>
+<p><strong>一句话定义</strong></p>
+<blockquote>
+<p>Handler
+是「把任务投递到指定线程、指定时刻执行」的机制：一个线程一条按时间排序的待办队列
++ 一个阻塞在该队列上的事件循环。</p>
+</blockquote>
+<p><strong>它解决什么问题</strong>：两个绕不开的需求——① 线程 A 想让线程
+B（通常是持有 UI
+状态的主线程）执行一段代码，但共享内存下不能随意跨线程调函数；② 「延迟 N
+毫秒后执行」需要定时能力。不用它的替代做法及代价：裸共享变量 + 轮询（烧
+CPU、延迟抖动）、每个用途自建线程 +
+<code>sleep</code>（线程爆炸、彼此无执行顺序保证）、逐个向内核登记定时器（无法与该线程的其他等待复用同一个等待点）。</p>
+<p><strong>基本事实</strong></p>
+<ol type="1">
+<li>一个线程同一时刻只能执行一段代码；要让别处的代码在这里跑，只能由这个线程自己到某个「交接点」取。</li>
+<li>跨线程交接共享数据必须经过互斥通道（队列 + 锁/CAS）。</li>
+<li>「某时刻执行」可以折算成「距现在还有多久」，也就是一个等待超时。</li>
+<li>线程还要响应队列之外的事件（输入、vsync、其他
+fd）；多个等待点不能并存，只能合并成一个同时等「超时 + 多
+fd」的系统调用。</li>
+</ol>
+<p><strong>从零重建</strong>：事实 1 →
+每个线程配一条队列和一个「取-执行」循环（这就是 Looper）；事实 3 →
+队列按 <code>when</code> 排序，循环把队头剩余时间当睡眠超时；事实 4 →
+循环空闲时睡在 <code>epoll_wait(timeout)</code> 上，唤醒通道用
+eventfd；事实 2 → 入队路径加锁/CAS，且唤醒决策（要不要写
+eventfd）在同一临界区里做完。每一步都是四个事实的直接推论，没有自由发挥的空间——这也是各语言
+event loop（libuv、CoreFoundation RunLoop）长得几乎一样的原因。</p>
+<h3 data-number="3.4.2" id="费曼讲解值班员和他的待办单"><span
+class="header-section-number">3.4.2</span> 🎓
+费曼讲解：值班员和他的待办单</h3>
+<p><strong>生活类比</strong></p>
+<blockquote>
+<p>把每个 Looper
+线程想成一名<strong>值班员</strong>，桌上贴一张按执行时间排好的待办单（MessageQueue）。值班员办完手头一条，扫一眼单子最上面那条：到点了就拿去办；没到点就把「还差多久」设成闹钟，趴桌睡（epoll
+带超时睡眠）。任何人想托他办事，就把便签按时间插进单子——只有插到最顶上（比当前闹钟还早）才敲响桌上的铃（eventfd）叫醒他重设闹钟；插在后面就悄悄贴上，反正闹钟到点自然看得到。别人的信件、快递也可以直接放他桌上（<code>addFd</code>
+注册的输入/vsync fd），一样能把他敲醒。</p>
+</blockquote>
+<div class="callout warn">
+<p><strong>⚠️ 类比局限：</strong>
+待办单是「一名值班员一张」，没有线程池；「插到顶上才敲铃」隐含两个特例——队首挂着
+barrier 时最早的 async 消息也会敲铃，而 barrier
+后的同步消息插到哪都不敲；闹钟走的是「开机以来、不含深睡」的表，机器睡着时闹钟也停。</p>
+</div>
+<p><strong>通俗解释</strong>：说白了，整个机制只回答一个问题——一个线程怎么「同时」等很多事？答案是不等：把所有要等的事变成一条按时间排序的队列，线程只在唯一一个等待点上睡，睡眠时长
+=
+队头消息的剩余延时；来了更急的事就插到正确的位置，够急才叫醒。<code>sendMessage</code>
+只是插便签，执行永远发生在值班员自己的线程里——所以「切线程」的本质是「往别人的单子上插便签」，<code>postDelayed</code>
+的本质是「便签上写了执行时间」。</p>
+<p><strong>🔴 难点标记</strong></p>
+<ol type="1">
+<li><strong>定时器藏在哪</strong>：没有独立定时器——带超时的那次
+<code>epoll_wait</code> 睡眠就是定时器（见 3.2/3.3）。</li>
+<li><strong>为什么不是每条消息都唤醒</strong>：只有改变「闹钟」的插队才值得敲铃，其余全是无效唤醒（判定规则见
+DeliQueue 对比表「唤醒决策」行）。</li>
+</ol>
+<h3 data-number="3.4.3" id="苏格拉底提问"><span
+class="header-section-number">3.4.3</span> 🤔 苏格拉底提问</h3>
+<h4 data-number="3.4.3.1" id="基础检验"><span
+class="header-section-number">3.4.3.1</span> 基础检验</h4>
+<p><strong>Q1 [概念澄清/L1]</strong>：MessageQueue
+到底是「一个线程私有的待办清单」还是「全局共享队列」？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>队列与 Looper 一一对应、消费者唯一：<code>Looper.prepare()</code> 在
+ThreadLocal 里建 Looper 并持有自己的
+<code>MessageQueue</code>，<strong>只有该 looper 线程能从
+<code>next()</code> 取消息</strong>。生产者可以任意多——任何线程拿同一个
+Handler 都能
+<code>enqueueMessage</code>。所以它是「多生产者写入、单消费者读出」的线程专属队列；<code>Message</code>
+对象全局流转（池化复用），队列本身归属线程。</p>
+</details>
+<p><strong>Q2
+[假设探查/L2]</strong>：隐含假设「一个线程阻塞时只需要等一类事件」成立吗？为什么不用
+<code>pthread_cond_wait</code>？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>不成立：looper
+要同时等三类事——队头消息<strong>到期</strong>（定时）、wake
+<strong>唤醒</strong>（同步）、输入/vsync 等 fd
+<strong>就绪</strong>（I/O）。条件变量一次只能等一个谓词，三合一只能拆成多个等待点互相打断；<code>epoll_wait(timeout)</code>
+一个系统调用全覆盖：超时返回 0、wake fd 可读返回事件、注册 fd
+可读也返回事件。唤醒通道选 eventfd 而非 pipe：单 fd、8
+字节计数器、无缓冲区管理、写端不阻塞。</p>
+</details>
+<h4 data-number="3.4.3.2" id="进阶追问"><span
+class="header-section-number">3.4.3.2</span> 进阶追问</h4>
+<p><strong>Q3 [因果追问/L3]</strong>：把 <code>nativeWake</code>
+改成空操作（去掉 eventfd 写入），会发生什么？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>looper 一旦睡进 <code>epoll_wait</code>
+就只能靠<strong>超时</strong>醒：睡眠时长是队头消息的剩余延时，于是「插队的即时消息」要等旧队头到点才被处理——<code>post</code>
+立即执行退化为「post 到队头剩余延时之后」执行；队列空时更糟（超时 =
+-1，无限期），主线程永久沉睡，只剩输入/vsync 的 fd
+事件还能救活它。对照实现：唤醒链 = <code>enqueueMessage</code> 锁内
+<code>needWake</code> 判定 → <code>nativeWake</code> →
+<code>Looper.wake()</code> 写 8 字节计数 → <code>awoken()</code>
+读清——这条链存在的意义就是「新消息早于当前闹钟」的场景。</p>
+</details>
+<p><strong>Q4 [边界测试/L4]</strong>：<code>postDelayed(r, 1000)</code>
+在什么情况下会严重不准？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>① 深睡：时间基准
+<code>SystemClock.uptimeMillis</code>（CLOCK_MONOTONIC，不含深睡时长），休眠期间延迟被冻结（Handler.java
+原话 “Time spent in deep sleep will add an additional delay”）；②
+队头前有更早的消息或长任务：<code>dispatchMessage</code> 在 looper
+线程串行；③ 毫秒粒度。但它<strong>不会提前</strong>：派发前必查
+<code>now &lt; msg.when</code>，无关唤醒会睡回剩余时长。硬对齐挂钟时间用
+<code>AlarmManager</code>，跨睡眠精确计时用 <code>elapsedRealtime</code>
+自建基准。</p>
+</details>
+<p><strong>Q5 [关联迁移/L5]</strong>：为什么 Choreographer 的
+vsync、InputChannel 的输入「恰好」都在主线程执行？这和本文 Messenger
+章是什么关系？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p><code>DisplayEventReceiver</code>（vsync）与
+<code>InputEventReceiver</code>（输入）经 <code>Looper::addFd</code>
+注册进主线程 Looper 的<strong>同一个 epoll
+实例</strong>，<code>next()</code> 睡眠时一并监听，事件到达时回调在
+looper 线程、锁外执行——主线程的「消息循环」实际是「消息 + 输入 +
+渲染时钟」的复合事件循环，主线程卡顿因此会同时冻住三者。Messenger
+则是这条链的跨进程延长线：Binder 投递到 <code>MessengerImpl.send</code>
+后仍然 <code>Handler.sendMessage</code>
+入同一条队列——无论同进程还是跨进程，执行终点都是同一个 looper。</p>
+</details>
+<h4 data-number="3.4.3.3" id="思想实验"><span
+class="header-section-number">3.4.3.3</span> 思想实验 🧪</h4>
+<p>主线程队头是一条 10 秒后才到期的消息，looper
+已睡（<code>epoll_wait</code> 超时 = 10s）。此刻三个线程分别
+post：A——一条 5 秒后到期的消息；B——一条 15 秒后到期的消息；C——队首已有
+barrier 时 post 一条同步消息。looper
+分别会被唤醒吗？醒来后超时变成多少？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>用 <code>enqueueMessage</code> 的判定式
+<code>needWake = mBlocked &amp;&amp; (插到链头 || 队头是 barrier 且 msg 是最早 async)</code>：A
+唤醒，醒后重扫队头、超时重算为 5s；B 不唤醒——插在队中不改变闹钟，looper
+继续睡原 10s 超时，B 到期前会被队头消息的派发顺带看到；C 不唤醒——barrier
+后的同步消息连队头都露不出来，<code>next()</code> 遇 barrier 只放行
+async，C 要等 <code>removeSyncBarrier</code> 撤掉 barrier（若撤后 C
+成为新队头才会唤醒）。</p>
+</details>
+<h4 data-number="3.4.3.4" id="终极问题"><span
+class="header-section-number">3.4.3.4</span> 终极问题 🏆</h4>
+<p><strong>Q6 [反向论证/L6]</strong>：有人说「Kotlin 协程已经取代
+Handler，新代码不该再碰它」，你怎么反驳？</p>
+<details>
+<summary>
+💡 参考思路
+</summary>
+<p>先承认对的部分：业务层确实该优先协程（结构化并发、取消传播、避免回调嵌套）。但「取代」不成立：①
+<code>Dispatchers.Main</code> 的调度终点就是主线程 Looper 的
+Handler（kotlinx-coroutines-android 的
+<code>Handler.asCoroutineDispatcher</code>），<code>delay</code>
+后的恢复点照样入这条队列——协程没有自己的等待原语，挂起恢复靠的正是消息循环；②
+协程覆盖不了 <code>addFd</code> 那半边：输入与 vsync 复用的 epoll 由
+Looper 持有，任何替代方案要么复用这个
+epoll，要么制造第二个等待点互相打断；③
+延时精度、<code>uptimeMillis</code> 基准、barrier
+语义这些坑在协程层一模一样地存在。协程是 Handler
+<strong>之上</strong>的组织方式，不是替换——地基仍在本章。</p>
+</details>
+<h2 data-number="3.5" id="消息回收"><span
+class="header-section-number">3.5</span> 消息回收</h2>
+<p><code>Message.recycleUnchecked</code> 把字段清零，再挂回
+<code>sPool</code> 这条全局单链表（用 <code>sPoolSync</code>
+锁保护，上限 50 条）——<strong>这个池只在 legacy
+模式下生效</strong>：<code>Message.obtain()</code> 里要
+<code>!MessageQueue.getUseConcurrent()</code> 才走池；concurrent/Deli
+模式干脆直接 <code>new Message()</code>，对象复用改由
+<code>MessageStack</code> 的 freelist 承担（见下节）。</p>
+<h1 data-number="4" id="deliqueue-修改前后的对比核心实现差异"><span
+class="header-section-number">4</span> DeliQueue
+修改前后的对比（核心实现差异）</h1>
+<h2 data-number="4.1"
+id="先看全貌messagequeue-已经不是一个类是四个"><span
+class="header-section-number">4.1</span> 先看全貌：MessageQueue
+已经不是一个类，是四个</h2>
+<p><code>core/java/android/os/</code>
+下并放四套同包名实现（每套都是完整的
+<code>android.os.MessageQueue</code>）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>目录</th>
+<th>内容</th>
+<th>何时被编进 framework</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LegacyMessageQueue/</code></td>
+<td>经典实现：<code>mMessages</code> 单链表 + <code>mLast</code> 尾指针
++ <code>synchronized(this)</code></td>
+<td>永远（Combined 的 fallback 半边）</td>
+</tr>
+<tr>
+<td><code>DeliQueue/</code></td>
+<td>新数据结构：<code>MessageHeap</code> + <code>MessageStack</code> +
+<code>WaitState</code></td>
+<td>经 <code>CombinedDeliMessageQueue</code></td>
+</tr>
+<tr>
+<td><code>CombinedMessageQueue/</code></td>
+<td>legacy + ConcurrentSkipListSet 实现的运行时分流</td>
+<td><strong>② 编译默认</strong>（<code>conditions_default</code>）</td>
+</tr>
+<tr>
+<td><code>CombinedDeliMessageQueue/</code></td>
+<td>legacy + DeliQueue 的运行时分流</td>
+<td>soong 变量显式选择</td>
+</tr>
+</tbody>
+</table>
+<p><strong>选择机制两层</strong>：</p>
+<ul>
+<li>编译期（<code>core/java/Android.bp</code>）：soong 里定义了
+<code>soong_config_module_type</code>
+<code>release_package_messagequeue_implementation_srcs</code>，按变量
+<code>release_package_messagequeue_implementation</code> 的取值，由
+genrule <code>messagequeue-gen</code> 把
+<code>android/os/&lt;目录&gt;/*.java</code> 的内容拷成顶层
+<code>android/os/MessageQueue.java</code>；变量缺省时（<code>conditions_default</code>）选
+<code>CombinedMessageQueue</code>。主 srcs 同时 exclude 掉
+<code>android/os/*MessageQueue/**/*.java</code> 和
+<code>android/os/DeliQueue/**/*.java</code>——<strong>保证编出来的
+framework 里只有一个 MessageQueue 落地</strong>。</li>
+<li>运行时（<code>CombinedDeliMessageQueue.MessageQueue.getUseConcurrent</code>）：看
+<code>computeUseDeliQueue()</code> 的裁决——flag
+<code>Flags.useConcurrentMessageQueueInApps()</code> 打开（且不在
+Robolectric 下）就走 Deli；否则按
+<code>UserHandle.isCore(Process.myUid())</code>
+分流：核心进程（system_server 这类）→ Deli（进程名含 test 的除外），普通
+app → legacy。<strong>换句话说：修改后的新路径当前只服务核心进程，app
+侧仍然是 legacy。</strong></li>
+</ul>
+<h2 data-number="4.2" id="核心实现差异对比表"><span
+class="header-section-number">4.2</span> 核心实现差异对比表</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>维度</th>
+<th>修改前：<code>LegacyMessageQueue</code></th>
+<th>修改后：<code>DeliQueue</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>排队数据结构</td>
+<td><code>mMessages</code> <strong>按 when
+有序的单链表</strong>，插入从头线性扫描找位（<code>prev.next</code>
+接线，尾部 <code>mLast</code> 加速 append）</td>
+<td><code>MessageHeap</code> <strong>数组二叉堆</strong>（初始
+16，<code>siftUp/siftDown</code> 维持堆序），插入/取头 <strong>O(log
+n)</strong></td>
+</tr>
+<tr>
+<td>排序键</td>
+<td>链表物理序即执行序（when 相同按到达先后）</td>
+<td>显式比较键：<code>Message.compareMessages</code> 先比
+<code>when</code> 再比
+<code>insertSeq</code>（<code>msg.insertSeq</code> 为 CAS
+自增的稳定序号；<code>heapIndex</code> 反向指针支持堆内随机删除）</td>
+</tr>
+<tr>
+<td>并发控制</td>
+<td><code>synchronized(this)</code> <strong>一把全局锁</strong>罩住
+enqueue/next/remove/quit 全部操作</td>
+<td><strong>零全局锁</strong>，靠「多生产者 + 单消费者」分工：生产者用
+<code>MessageStack.pushMessage</code> CAS 入栈，唤醒决策也在
+<code>mWaitState</code> 上 CAS 完成；<strong>只有 looper 线程能
+pop、取堆、清 freelist</strong>；空闲回调和 fd
+记录各自拆成独立小锁（<code>mIdleHandlersLock</code>/<code>mFileDescriptorRecordsLock</code>）</td>
+</tr>
+<tr>
+<td>唤醒决策</td>
+<td>锁内看链头：新消息插到队头（或 barrier 撤掉后露出普通消息）才
+<code>nativeWake</code></td>
+<td><code>mWaitState</code> <strong>用一个 volatile long
+打包全部等待态</strong>：bit63 是 <code>IS_COUNTER</code>（looper
+已醒的计数）、bit62 是 <code>HAS_SYNC_BARRIER</code>、低 61 位是
+deadline（<code>composeDeadline</code> 左移 20 位得到）。生产者 CAS
+改写这个 long、自己算 <code>needWake</code>——<strong>消息排在 barrier
+后且非 async 时直接不唤醒 looper</strong>（commit <code>d1d0550</code>
+的原话：<code>nextMessage</code> 记下 barrier
+位，<code>enqueueMessageUnchecked</code> 见到该位就跳过 wake）</td>
+</tr>
+<tr>
+<td>sync barrier 表示</td>
+<td>一条 <code>target == null</code> 的 Message 混在链表里（token 放
+<code>arg1</code>）；<code>next()</code> 遇到它只放行
+async，撤销时还得遍历链表找 token</td>
+<td>barrier 仍是特殊 Message 进堆，但<strong>等待态浓缩进
+<code>WaitState</code> 的 HAS_SYNC_BARRIER 位</strong>，另有
+<code>sSyncBarrier</code>（VarHandle volatile 读）；CAS 后发现 barrier
+变了就 <code>continue</code> 重算一遍（recheck 逻辑）</td>
+</tr>
+<tr>
+<td>取消息</td>
+<td><code>next()</code> 持锁扫描链表头，结合
+<code>mNextPollTimeoutMillis</code> 算下次睡眠</td>
+<td><code>nextMessage(peek, returnEarliest)</code> 的顺序：先把
+<code>mWaitState</code> CAS 成 counter 态（等于声明「looper
+已醒」）；然后 <code>mStack.heapSweep</code> 把 stack
+里的新消息搬进堆、<code>drainFreelist</code> 收割已删消息；最后同时 peek
+同步和 async 两个候选做比较</td>
+</tr>
+<tr>
+<td>删除消息</td>
+<td>链表遍历摘链，<code>removeSyncBarrier</code> 同样线性找 token</td>
+<td><code>MessageStack.moveMatchingToFreelist</code> 把命中消息 CAS
+头插进 <strong>freelist</strong>，再由 looper 线程统一
+<code>drainFreelist</code> 回收——所以删除本身无锁，回收延后集中做</td>
+</tr>
+<tr>
+<td>Message 分配</td>
+<td><code>sPool</code> 全局单链表池（<code>sPoolSync</code>
+synchronized）</td>
+<td><code>!getUseConcurrent()</code> 才池化 ⇒ Deli 模式
+<code>new Message()</code>，复用靠 Message freelist</td>
+</tr>
+<tr>
+<td>立即可发消息</td>
+<td>无特化（一律按 when 扫描）</td>
+<td><code>when == 0</code> 走 <code>sNextFrontInsertSeq</code>
+<strong>反向递减</strong>序号（保证插到堆顶同 when
+消息之前），普通消息走正向自增</td>
+</tr>
+<tr>
+<td>热路径字节码</td>
+<td>synchronized 块 + 链表指针追逐</td>
+<td><code>VarHandle</code> CAS 循环 +
+数组随机访问（<code>compareMessagesByIdx</code> 曾专门做 branchless
+化，commit <code>1732379</code>/<code>1f38004</code>）</td>
+</tr>
+</tbody>
+</table>
+<div class="callout info">
+<p><strong>一句话总结差异：</strong> 修改前是「一把锁 +
+一条有序链表，谁入队谁唤醒」；修改后是「生产者无锁 CAS
+入栈/入堆、单一消费者独占堆，唤醒与否由一个原子
+long（deadline+barrier+counter）现场裁决」。代价是结构复杂度（堆/栈/freelist
+三件套），收益是 system_server 这类<strong>多生产者打同一个
+looper</strong> 的进程去掉全局锁竞争与无效唤醒。</p>
+</div>
+<h2 data-number="4.3" id="演进时间线gitiles-公开仓考古"><span
+class="header-section-number">4.3</span> 演进时间线（gitiles
+公开仓考古）</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>时点</th>
+<th>事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2025-06（<code>android-16.0.0_r1</code>）</td>
+<td>只有 Legacy + Concurrent（ConcurrentSkipListSet 实现）+ Combined
+三实现，无 DeliQueue</td>
+</tr>
+<tr>
+<td>2025-07-15 ~ 2025-08-12</td>
+<td>DeliQueue 引入（作者 Mark Fasheh；早期提交全部标注
+<code>Flag: EXEMPT new data structure isn't used yet</code>——<strong>纯旁路落地，靠
+soong 变量才切</strong>）；<code>9564d9c</code> “Deduplicate
+MessageCompare classes” 时已在 main</td>
+</tr>
+<tr>
+<td>2025 下半年</td>
+<td><code>d1d0550</code>（barrier 态进
+<code>mWaitState</code>）、<code>c44cc05</code>、boot image
+profile（<code>ceba9d1</code>/<code>ea4085a</code>）等持续打磨；<code>bf4b36c</code>/<code>0e5ffcd</code>/<code>dd091bb</code>
+修堆一致性</td>
+</tr>
+<tr>
+<td>之后</td>
+<td><code>bb5150e</code>（Kevin Jeon）“Merge DeliQueue and
+LegacyMessageQueue” 产出 <code>CombinedDeliMessageQueue</code></td>
+</tr>
+<tr>
+<td>2025-12-02（r4）</td>
+<td>定格四目录 + <code>MessageQueue_ravenwood.java</code>；qpr2
+线独占</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="5" id="aidl-实现原理"><span
+class="header-section-number">5</span> AIDL 实现原理</h1>
+<h2 data-number="5.1" id="aidl-代码soong-两条生成路径"><span
+class="header-section-number">5.1</span> .aidl → 代码：Soong
+两条生成路径</h2>
+<ul>
+<li><strong>framework
+内部接口</strong>（本文主对象）：<code>core/java/Android.bp</code> 里
+filegroup 收集 <code>**/*.aidl</code>，交给
+<code>build/soong/java/gen.go</code> 的 <code>genAidl()</code>——它按 50
+个一组分片，调 host 工具 <code>aidl</code> 生成代码，产出
+<code>aidl0..aidl46.srcjar</code>（位于
+<code>out/soong/.intermediates/frameworks/base/framework-minus-apex/…/gen/aidl/</code>），最后随
+<code>framework-minus-apex</code> 一起编译。</li>
+<li><strong><code>aidl_interface</code>
+模块</strong>：另一条生成路径。支持多后端（<code>--lang=java/cpp/ndk/rust</code>，见
+<code>system/tools/aidl/options.cpp</code>）、可版本化，<code>Stability</code>
+仅支持 <code>vintf</code>；树内实例是
+<code>activitymanager_structured_aidl</code>（java backend 显式
+disabled，注释写着 “java code is generated through
+framework-core-sources”）。</li>
+</ul>
+<h2 data-number="5.2"
+id="生成出来的固定模板以-iintentsender.aidl-为例"><span
+class="header-section-number">5.2</span> 生成出来的固定模板（以
+<code>IIntentSender.aidl</code> 为例）</h2>
+<ul>
+<li>接口常量
+<code>DESCRIPTOR = "android.content.IIntentSender"</code>。</li>
+<li><strong><code>asInterface(IBinder)</code></strong>：先拿 DESCRIPTOR
+问
+<code>queryLocalInterface(DESCRIPTOR)</code>，命中且类型匹配就返回本地实现（<strong>同进程调用因此退化为普通方法调用，零序列化</strong>）；问不到就
+<code>new Proxy(remote)</code> 走远端。</li>
+<li><strong>Stub</strong>（服务端基类）：构造时就
+<code>attachInterface(this, DESCRIPTOR)</code> 把自己挂上。入口是
+<code>onTransact(code, data, reply, flags)</code>：先
+<code>data.enforceInterface(DESCRIPTOR)</code> 校验，再按
+<code>TRANSACTION_xxx = IBinder.FIRST_CALL_TRANSACTION + index</code>
+的编号分发到对应方法，default 落回
+<code>super.onTransact</code>。写业务时继承它填方法即可（例：<code>PendingIntentRecord extends IIntentSender.Stub</code>）。</li>
+<li><strong>Proxy</strong>（客户端）：每个方法体都是同一套固定序列——<code>Parcel.obtain()</code>
+→ <code>writeInterfaceToken(DESCRIPTOR)</code> → 逐个参数 marshal →
+<code>mRemote.transact(code, _data, oneway ? null : _reply, flags)</code>
+发起事务 → 非 oneway 时 <code>readException()</code> 再读返回值 →
+finally 里把 <code>_data</code>/<code>_reply</code> 两个 Parcel 都
+<code>recycle()</code>。</li>
+<li><strong>参数 marshalling</strong>（<code>aidl_to_java.cpp</code>
+生成的规则）：Parcelable 参数走
+<code>writeTypedObject/readTypedObject(X.CREATOR)</code>；List 走
+<code>writeTypedList/createTypedArrayList</code>；<strong>接口参数（如
+<code>IIntentReceiver</code>）走 <code>readStrongBinder()</code> +
+<code>asInterface</code>，Binder
+引用随事务一起传递</strong>——回调注册之所以能成立，靠的就是这一条。</li>
+</ul>
+<h2 data-number="5.3" id="线程模型谁在哪个线程跑谁挂起"><span
+class="header-section-number">5.3</span>
+线程模型（谁在哪个线程跑、谁挂起）</h2>
+<div class="diagram"
+data-caption="AIDL 同步调用与 oneway 调用的线程路径">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant C as 客户端调用线程
+  participant D as Binder 驱动
+  participant S as 服务端 binder 池线程
+  Note over C: Proxy.transact()
+  C-&gt;&gt;D: BC_TRANSACTION（writeTransactionData）
+  alt 非 oneway
+    C-&gt;&gt;C: waitForResponse 挂起&lt;br/&gt;（talkWithDriver 循环）
+    D-&gt;&gt;S: BR_TRANSACTION
+    S-&gt;&gt;S: executeCommand → BBinder.transact&lt;br/&gt;→ onTransact（你的业务代码）
+    S-&gt;&gt;D: sendReply（BC_REPLY）
+    D-&gt;&gt;C: BR_REPLY → 唤醒，读返回值
+  else oneway
+    D--&gt;&gt;C: BR_TRANSACTION_COMPLETE 即返回
+    D-&gt;&gt;S: BR_TRANSACTION（异步送达）
+    S-&gt;&gt;S: 同样在池线程执行，无回执
+  end</pre>
+</div>
+<ul>
+<li><strong>池的建立</strong>：每个进程在 <code>app_main.cpp</code> 的
+<code>AppRuntime::onZygoteInit</code> 里调
+<code>ProcessState::startThreadPool()</code> 把池子起起来。池子上限来自
+<code>ProcessState.cpp</code> 里的
+<code>DEFAULT_MAX_BINDER_THREADS = 15</code>，经
+<code>ioctl(BINDER_SET_MAX_THREADS)</code> 告诉驱动；驱动按负载发
+<code>BR_SPAWN_LOOPER</code> 让进程再增派线程，线程进
+<code>joinThreadPool</code> 循环收包。</li>
+<li><strong>业务代码跑在 binder 池线程，不在主线程</strong>：native 侧
+<code>onTransact</code> 经 <code>android_util_Binder.cpp</code> 的
+<code>env-&gt;CallBooleanMethod(...mExecTransact...)</code> 回调进 Java
+的 <code>Binder.execTransact</code> → <code>execTransactInternal</code>
+→ 最后才到你的 <code>onTransact</code>。</li>
+<li><strong>oneway vs 同步</strong>：oneway 调用拿到
+<code>BR_TRANSACTION_COMPLETE</code>
+就立刻返回（fire-and-forget）；同步调用要一直挂到 <code>BR_REPLY</code>
+才算完。还要记住一条：<strong>服务端方法抛的异常默认不跨进程</strong>（<code>binder_report_exception</code>
+只在服务端打日志），客户端只会拿到默认返回值——所以跨进程的错误必须显式走返回值或
+<code>readException</code> 协议。</li>
+<li>服务端要切线程 → 见下节惯用法。</li>
+</ul>
+<h2 data-number="5.4" id="使用场景与惯用法"><span
+class="header-section-number">5.4</span> 使用场景与惯用法</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>做法</th>
+<th>真实符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系统服务 API</td>
+<td><code>ServiceManager.getService</code> +
+<code>asInterface</code>，方法签名强约束</td>
+<td><code>ClipboardManager</code> → <code>IClipboard</code></td>
+</tr>
+<tr>
+<td>回调注册</td>
+<td>接口参随事务传 Binder 引用；<code>RemoteCallbackList.register</code>
+里 <code>linkToDeath</code> 自清理</td>
+<td><code>RemoteCallbackList.java</code>（<code>unregister/kill</code> →
+<code>unlinkToDeath</code>）</td>
+</tr>
+<tr>
+<td>身份/权限</td>
+<td>服务端 <code>Binder.getCallingUid/Pid</code>（<span class="citation"
+data-cites="CriticalNative">@CriticalNative</span> 直取
+<code>IPCThreadState</code>）；改写用
+<code>clearCallingIdentity/withCallingIdentity</code></td>
+<td><code>Binder.java</code></td>
+</tr>
+<tr>
+<td><strong>binder 线程 → 主线程</strong>（与 Handler 组合）</td>
+<td>池线程收到调用后 <code>handler.post</code> 转投</td>
+<td><code>ActivityThread</code>（<code>ApplicationThread.scheduleTransaction</code>
+→ <code>sendMessage(H.EXECUTE_TRANSACTION, …)</code> → 主线程
+<code>mH</code>）；<code>ClipboardManager.mPrimaryClipChangedServiceListener</code>
+回调里 <code>mHandler.post</code>；AMS 侧
+<code>mHandler.post</code>/<code>mUiHandler.post</code></td>
+</tr>
+<tr>
+<td>Shell 命令</td>
+<td><code>Binder.onShellCommand</code> 强校验
+<code>ROOT_UID/SHELL_UID</code>，实现用
+<code>android.os.ShellCommand</code></td>
+<td><code>Binder.java</code></td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="6" id="messenger跨进程的messagesender"><span
+class="header-section-number">6</span>
+Messenger：跨进程的”MessageSender”</h1>
+<h2 data-number="6.1" id="先澄清命名"><span
+class="header-section-number">6.1</span> 先澄清命名</h2>
+<div class="callout warn">
+<p><strong>frameworks/base 里不存在叫 <code>MessageSender</code>
+的类型。</strong>
+全树命中只有三类无关语义：DND「优先消息发送者」（<code>NotificationManager.Policy.priorityMessageSenders</code>
+/ <code>ZenModeConfig</code> /
+<code>ZenPolicy.getPriorityMessageSenders</code>）、preloaded-classes
+里的陈旧 telephony 引用、SystemUI 测试参数
+<code>hasMessageSenderIcon</code>。<strong>本文按”跨进程发 Message
+的实体”处理，即
+<code>android.os.Messenger</code></strong>（<code>IMessenger.aidl</code>
++ <code>Handler.MessengerImpl</code>）。</p>
+</div>
+<h2 data-number="6.2" id="完整链路"><span
+class="header-section-number">6.2</span> 完整链路</h2>
+<div class="diagram" data-caption="Messenger 跨进程投递时序">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant A as 进程 A（发送方）
+  participant B as Binder 驱动
+  participant C as 进程 B（接收方 Handler）
+  Note over A: Messenger.send(msg)
+  A-&gt;&gt;B: IMessenger.Proxy.send → transact（oneway）
+  Note over B: Message 经 Parcel marshal&lt;br/&gt;what/arg/obj/data/replyTo/sendingUid
+  B-&gt;&gt;C: IMessenger.Stub.onTransact
+  C-&gt;&gt;C: Handler.MessengerImpl.send&lt;br/&gt;msg.sendingUid = Binder.getCallingUid()
+  C-&gt;&gt;C: Handler.sendMessage → 入 MessageQueue
+  Note over C: Looper 线程 dispatchMessage&lt;br/&gt;（链路与同进程完全一致）
+  opt 需要回信
+    C-&gt;&gt;A: msg.replyTo.send(...)（反方向同链路）
+  end</pre>
+</div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// core/java/android/os/IMessenger.aidl —— 整个&quot;协议&quot;只有这一个方法</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>oneway <span class="kw">interface</span> IMessenger <span class="op">{</span> <span class="dt">void</span> <span class="fu">send</span><span class="op">(</span>in Message msg<span class="op">);</span> <span class="op">}</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">// core/java/android/os/Handler.java —— 接收端点</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">final</span> <span class="kw">class</span> MessengerImpl <span class="kw">extends</span> IMessenger<span class="op">.</span><span class="fu">Stub</span> <span class="op">{</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">send</span><span class="op">(</span>Message msg<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        msg<span class="op">.</span><span class="fu">sendingUid</span> <span class="op">=</span> <span class="bu">Binder</span><span class="op">.</span><span class="fu">getCallingUid</span><span class="op">();</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Handler</span><span class="op">.</span><span class="fu">this</span><span class="op">.</span><span class="fu">sendMessage</span><span class="op">(</span>msg<span class="op">);</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-number="6.3" id="message-跨进程语义能传什么不能传什么"><span
+class="header-section-number">6.3</span> Message
+跨进程语义（能传什么、不能传什么）</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>传输</th>
+<th>不传输 / 禁止</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>what/arg1/arg2</code>、<code>obj</code>（<strong>仅
+Parcelable</strong>，Parcel 写 0/1
+标志）、<code>data</code>（Bundle）、<code>replyTo</code>（Messenger 经
+<code>writeStrongBinder</code>）、<code>sendingUid</code>、<code>workSourceUid</code></td>
+<td><code>when</code>（到达后按目标队列<strong>重新排序</strong>）、<code>target</code>（服务端
+<code>MessengerImpl</code> 重建绑到本地
+Handler）、<code>callback</code>——<strong>callback != null 直接抛
+<code>RuntimeException("Can't marshal callbacks across processes.")</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p>接收端派发回到标准 <code>Handler.dispatchMessage</code>（callback →
+mCallback → handleMessage），所以<strong>跨进程后 Runnable
+语义丢失，只能走 what 分支</strong>。</p>
+<h2 data-number="6.4" id="使用场景框架级真实用法"><span
+class="header-section-number">6.4</span> 使用场景（框架级真实用法）</h2>
+<ul>
+<li><strong><code>AsyncChannel</code></strong>（<code>core/java/com/android/internal/util/AsyncChannel.java</code>）——官方对
+Handler + Messenger 的双向封装，内部持有
+<code>mSrcMessenger</code>/<code>mDstMessenger</code> 两个
+Messenger，用协议字管理连接：<code>CMD_CHANNEL_HALF_CONNECTED</code>/<code>FULL_CONNECTION</code>/<code>FULLY_CONNECTED</code>/<code>DISCONNECT</code>/<code>DISCONNECTED</code>。它的
+<code>sendMessage</code> 自动带上 <code>replyTo</code>，回信就调
+<code>srcMsg.replyTo.send(...)</code>；要同步收发则走
+<code>sendMessageSynchronously</code>，内部用
+<code>SyncMessenger</code>（临时 HandlerThread +
+<code>SyncHandler.mLockObject</code> 的
+wait/notify，栈化复用）。适合「不想定义
+AIDL、只要请求/回执」的松耦合双向通信。</li>
+<li><strong>Service 的 Messenger
+接口模式</strong>：<code>TakeScreenshotService</code>（SystemUI）<code>onBind</code>
+返回 <code>new Messenger(mHandler).getBinder()</code>，处理方从
+<code>msg.replyTo</code> 回
+<code>sendComplete</code>/<code>reportUri</code>。</li>
+<li><strong>作为 AIDL 参数</strong>：<code>TelephonyScanManager</code>
+把 <code>new Messenger(mHandler)</code> 塞进
+<code>ITelephony.requestNetworkScan(..., in Messenger messenger, ...)</code>——「AIDL
+定义接口、Messenger
+搭回调」的混搭形态（<code>Messenger.aidl</code>/<code>Message.aidl</code>
+的 parcelable 声明即为此服务）。</li>
+</ul>
+<h1 data-number="7" id="三者选型决策"><span
+class="header-section-number">7</span> 三者选型决策</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>问自己</th>
+<th>答案 → 选择</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同进程、切到别的线程？</td>
+<td>Handler（<code>post</code>/<code>sendMessage</code>）</td>
+</tr>
+<tr>
+<td>跨进程、要方法级契约/返回值/权限？</td>
+<td>AIDL（同步要回执用普通事务，通知用 oneway）</td>
+</tr>
+<tr>
+<td>跨进程、只想要消息、双向握手嫌 AIDL 重？</td>
+<td>Messenger（或直接 <code>AsyncChannel</code>）</td>
+</tr>
+<tr>
+<td>跨进程、回调很多路？</td>
+<td>AIDL 接口参 + <code>RemoteCallbackList</code>（linkToDeath
+自清理）</td>
+</tr>
+<tr>
+<td>binder 线程收到调用要动 UI？</td>
+<td>AIDL/Messenger 接收端 + <code>handler.post</code> 转主线程</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="8" id="源码路径参考"><span
+class="header-section-number">8</span> 源码路径参考</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>路径与符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Handler 链路</td>
+<td><code>core/java/android/os/Handler.java</code>（<code>sendMessageAtTime</code>、<code>sendMessageDelayed</code>、<code>enqueueMessage</code>、<code>dispatchMessage</code>、<code>getPostMessage</code>、<code>MessengerImpl</code>）、<code>Looper.java</code>（<code>loop/loopOnce</code>）、<code>Message.java</code>（<code>obtain</code>、<code>recycleUnchecked</code>、<code>compareMessages</code>、<code>insertSeq</code>、<code>heapIndex</code>、<code>nextFree</code>、<code>sPool</code>）</td>
+</tr>
+<tr>
+<td>legacy MessageQueue（修改前）</td>
+<td><code>core/java/android/os/LegacyMessageQueue/MessageQueue.java</code>（<code>mMessages</code>/<code>mLast</code>、<code>synchronized(this)</code>、<code>removeSyncBarrier</code>
+的 token 线性查找）</td>
+</tr>
+<tr>
+<td>DeliQueue（修改后）</td>
+<td><code>core/java/android/os/DeliQueue/MessageQueue.java</code>（<code>enqueueMessageUnchecked</code>、<code>nextMessage</code>、<code>concurrentWake</code>）、<code>MessageHeap.java</code>（<code>siftUp/siftDown</code>、<code>heapIndex</code>）、<code>MessageStack.java</code>（<code>pushMessage</code>
+CAS、<code>heapSweep</code>、<code>drainFreelist</code>、<code>moveMatchingToFreelist</code>）、<code>WaitState.java</code>（<code>IS_COUNTER</code>/<code>HAS_SYNC_BARRIER</code>/<code>composeDeadline</code>）</td>
+</tr>
+<tr>
+<td>实现选择器</td>
+<td><code>core/java/Android.bp</code>（<code>release_package_messagequeue_implementation_srcs</code>、<code>messagequeue-gen</code>、<code>conditions_default</code>）、<code>core/java/android/os/CombinedDeliMessageQueue/MessageQueue.java</code>（<code>computeUseDeliQueue</code>）、<code>CombinedMessageQueue/MessageQueue.java</code>（<code>computeUseConcurrent</code>、<code>ConcurrentSkipListSet mPriorityQueue</code>）</td>
+</tr>
+<tr>
+<td>native 阻塞层</td>
+<td><code>core/jni/android_os_MessageQueue.cpp</code>（<code>NativeMessageQueue</code>、<code>nativeSetSkipEpollWaitForZeroTimeout</code>）、<code>system/core/libutils/Looper.cpp</code>（构造
+<code>eventfd</code>/<code>epoll_ctl</code>、<code>pollInner</code>、<code>wake</code>/<code>awoken</code>、<code>addFd</code>、<code>mNextMessageUptime</code>）</td>
+</tr>
+<tr>
+<td>AIDL 生成</td>
+<td><code>build/soong/java/gen.go</code>（<code>genAidl</code>）、<code>system/tools/aidl/generate_java_binder.cpp</code>、<code>aidl_to_java.cpp</code>；样例
+<code>core/java/android/content/IIntentSender.aidl</code>、服务端
+<code>services/core/java/com/android/server/am/PendingIntentRecord.java</code></td>
+</tr>
+<tr>
+<td>Binder 线程模型</td>
+<td><code>frameworks/native/libs/binder/ProcessState.cpp</code>（<code>DEFAULT_MAX_BINDER_THREADS</code>、<code>spawnPooledThread</code>）、<code>IPCThreadState.cpp</code>（<code>transact</code>、<code>waitForResponse</code>、<code>executeCommand</code>、<code>BR_SPAWN_LOOPER</code>）、<code>core/jni/android_util_Binder.cpp</code>（<code>mExecTransact</code>）→
+<code>core/java/android/os/Binder.java</code>（<code>execTransact</code>）</td>
+</tr>
+<tr>
+<td>AIDL×Handler 惯用法</td>
+<td><code>core/java/android/app/ActivityThread.java</code>（<code>mH</code>、<code>H.EXECUTE_TRANSACTION</code>）、<code>core/java/android/content/ClipboardManager.java</code>、<code>services/core/.../ActivityManagerService.java</code>（<code>mHandler</code>/<code>mUiHandler</code>）、<code>core/java/android/os/RemoteCallbackList.java</code></td>
+</tr>
+<tr>
+<td>Messenger / AsyncChannel</td>
+<td><code>core/java/android/os/IMessenger.aidl</code>、<code>Messenger.java</code>（<code>writeMessengerOrNullToParcel</code>）、<code>Handler.java</code>（<code>MessengerImpl</code>）、<code>core/java/com/android/internal/util/AsyncChannel.java</code>（<code>SyncMessenger</code>）</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="9" id="变更记录"><span
+class="header-section-number">9</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-10-30</td>
+<td>v1.0</td>
+<td>初稿：Handler 链路、DeliQueue
+修改前后核心实现差异（锁模型/数据结构/唤醒决策/池化四维对比 +
+四实现编译运行时选择 + gitiles 演进时间线）、AIDL 生成链与 Binder
+线程模型、Messenger 全链路与 AsyncChannel
+场景、三者选型；三路并行源码核验 + 主线亲核
+WaitState/enqueue/Android.bp/obtain</td>
+</tr>
+<tr>
+<td>2026-11-05</td>
+<td>v1.1</td>
+<td>Handler 章节扩充：epoll 细节（实例构成/超时语义/wake
+路径/flushPendingCommands + 决策流程图）、postDelayed 实现拆解（when
+排序键 + epoll
+超时即定时器、软实时边界）、五个视角自测折叠问答；新增细节均经 AOSP
+<code>system/core</code> 与 <code>frameworks/base</code> 源码亲核</td>
+</tr>
+<tr>
+<td>2026-11-05</td>
+<td>v1.2</td>
+<td>重写「多视角理解」为 deep-study
+规范结构：第一性原理拆解（一句话定义/解决什么问题/基本事实/从零重建）+
+费曼讲解（值班员类比 + 局限 + 难点标记）+ 苏格拉底提问（L1–L6 六层次标签
++ 思想实验 +
+终极问题），替换上一版自造的「内核/数据结构/并发」视角与错挂的 L
+标签</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.3</td>
+<td>可读性改写：正文叙述段、结论段与对比表最密的单元格拆成短句、补主语（投递派发、epoll
+唤醒、延时消息、消息回收、DeliQueue 选择机制与差异表、AIDL
+生成模板、Binder 线程模型、AsyncChannel
+等）；所有类名/方法名/数字/commit 号/结论与限定保持原样</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

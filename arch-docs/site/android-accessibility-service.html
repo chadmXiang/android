@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Android 无障碍服务实现原理与 UI 扫描实践</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Android 无障碍服务实现原理与 UI 扫描实践</h1>
+      <p class="summary">无障碍（Accessibility）服务是怎么工作的：事件推送、节点拉取、输入注入三条主链，加上一层层的能力授权模型；在此之上讲怎么基于
+AccessibilityService / UiAutomation 实现一个扫描任意应用 UI
+结构的工具（含 Compose 虚拟树与车机多屏要点）</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.4</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<h1 data-number="1" id="背景与目标"><span
+class="header-section-number">1</span> 背景与目标</h1>
+<div class="callout info">
+<p><strong>核心问题：</strong>
+无障碍服务为什么能读到别的进程的界面、代替用户操作
+UI；以及想做一个「扫描任意应用 UI 结构」的工具，应该怎么接这条链路。</p>
+</div>
+<ul>
+<li>源码基准：Android 16（AOSP 上游、无厂商定制）。</li>
+<li>素材来源：三篇调研文档（整体架构 / View 侧 / Compose 侧）+ 对 AOSP
+<code>frameworks/base</code> 的逐符号复核。</li>
+<li>非目标：不讲触摸探索（TalkBack
+双击激活）与放大镜的手势细节，只讲扫描用到的链路；不讲各 OEM
+服务的业务实现。</li>
+</ul>
+<h1 data-number="2" id="一句话模型"><span
+class="header-section-number">2</span> 一句话模型</h1>
+<p>无障碍服务 =
+<strong>一个被系统逐条授权的第三方进程</strong>，通过三条主链与外界交互：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>链</th>
+<th>方向</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>事件推送</td>
+<td>App → system_server → 服务</td>
+<td>「UI 有变化」的异步通知总线，三道闸门 + 按 eventType 去抖</td>
+</tr>
+<tr>
+<td>节点拉取</td>
+<td>服务 → system_server → App 主线程</td>
+<td>按需（可预取）拉取 UI 语义树快照，同步等待，上限 5s</td>
+</tr>
+<tr>
+<td>输入注入</td>
+<td>服务 → 输入管线</td>
+<td>代替用户执行 <code>performAction</code>（语义动作）或
+<code>dispatchGesture</code>（伪造触摸）</td>
+</tr>
+</tbody>
+</table>
+<p>无服务时零成本：App 进程内用 <code>mRelevantEventTypes</code>
+直接丢弃无人关心的事件。</p>
+<h1 data-number="3" id="整体架构"><span
+class="header-section-number">3</span> 整体架构</h1>
+<div class="diagram" data-caption="无障碍三进程架构鸟瞰">
+<pre class="mermaid">graph LR
+  subgraph AppProcess["App 进程（被扫描方）"]
+    V["View.sendAccessibilityEvent"]
+    VR["ViewRootImpl&lt;br/&gt;AccessibilityInteractionConnection"]
+    AIC["AccessibilityInteractionController&lt;br/&gt;（App 主线程）"]
+    V --&gt; VR
+    VR --&gt; AIC
+  end
+  subgraph SystemServer["system_server"]
+    AMS["AccessibilityManagerService"]
+    AWM["AccessibilityWindowManager&lt;br/&gt;per-display DisplayWindowsObserver"]
+    CONN["AccessibilityServiceConnection"]
+    FILTER["AccessibilityInputFilter&lt;br/&gt;EventStreamTransformation 责任链"]
+    AMS --&gt; AWM
+    AMS --&gt; CONN
+    AMS --&gt; FILTER
+  end
+  subgraph ServiceProcess["无障碍服务进程（扫描方）"]
+    SVC["AccessibilityService"]
+    CLI["AccessibilityInteractionClient&lt;br/&gt;+ AccessibilityCache"]
+  end
+  V --&gt;|"事件 Binder"| AMS
+  AMS --&gt;|"notifyAccessibilityEvent"| SVC
+  CLI --&gt;|"findNode / performAction"| CONN
+  CONN --&gt; AWM --&gt; VR
+  SVC --&gt;|"dispatchGesture"| FILTER</pre>
+</div>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>组件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AccessibilityManagerService</code>（AMS）</td>
+<td>中枢：服务发现/绑定/拆除、事件派发、查询转发、能力闸门</td>
+</tr>
+<tr>
+<td><code>AccessibilityWindowManager</code>（AWM）</td>
+<td>窗口列表与 windowId 分配、三条窗口 id
+线（输入焦点/活动窗口/无障碍焦点）</td>
+</tr>
+<tr>
+<td><code>AbstractAccessibilityServiceConnection</code></td>
+<td>每个 bound 服务一个连接：事件过滤去抖、节点查询的安全检查与转发</td>
+</tr>
+<tr>
+<td><code>AccessibilityInteractionClient</code></td>
+<td>服务进程侧的查询客户端：缓存、预取 flag、同步等待</td>
+</tr>
+<tr>
+<td><code>AccessibilityInteractionController</code></td>
+<td>App 进程侧应答器：把查询 post 到主线程，读 View 或虚拟节点树</td>
+</tr>
+<tr>
+<td><code>AccessibilityInputFilter</code></td>
+<td>挂在 WMS 输入分发之前的重写链（触摸探索/手势注入/按键过滤）</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="4" id="实现原理"><span
+class="header-section-number">4</span> 实现原理</h1>
+<h2 data-number="4.1" id="服务生命周期从声明到绑定"><span
+class="header-section-number">4.1</span> 服务生命周期：从声明到绑定</h2>
+<ol type="1">
+<li><strong>声明</strong>：服务在自己的 manifest 里声明
+<code>&lt;service android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"&gt;</code>，再加一条
+meta-data <code>android.accessibilityservice</code> 指向配置 XML。这个
+XML 由 <code>AccessibilityServiceInfo</code> 构造函数解析（入口是
+<code>serviceInfo.loadXmlMetaData</code>），把
+<code>canRetrieveWindowContent</code> 这类开关翻成
+<code>CAPABILITY_CAN_*</code> 能力位。</li>
+<li><strong>发现</strong>：AMS 用
+<code>mPackageManager.queryIntentServicesAsUser(new Intent(AccessibilityService.SERVICE_INTERFACE), ...)</code>
+枚举出全部候选服务。注册前有一道权限门
+<code>AccessibilitySecurityPolicy.canRegisterService</code>：校验
+<code>BIND_ACCESSIBILITY_SERVICE</code>，并记一笔 AppOps。</li>
+<li><strong>启用</strong>：用户在设置里勾选 → 写入
+<code>Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES</code> → AMS
+读到后走 <code>readEnabledAccessibilityServicesLocked</code> →
+<code>updateServicesLocked</code> → 最后
+<code>AccessibilityServiceConnection.bindLocked</code>（内部是
+<code>bindServiceAsUser</code>）把服务 bind 起来。</li>
+<li><strong>握手</strong>：bind 之后服务 <code>onBind</code> 返回
+<code>IAccessibilityServiceClientWrapper</code> → 连接回调
+<code>onServiceConnected</code> → AMS 反向调
+<code>client.init(connection, connectionId, windowToken)</code> →
+wrapper 里 <code>AccessibilityInteractionClient.addConnection</code>
+登记这条连接 → 最后 <code>onServiceConnected()</code>
+回调到业务代码。</li>
+<li><strong>三个集合别混</strong>：<code>mInstalledServices</code>
+是装了的，<code>mEnabledServices</code>
+是勾了的，<code>mBoundServices</code> 是 bind 上的——事件只发给
+<code>mBoundServices</code> 里的服务。</li>
+</ol>
+<p><strong>UiAutomation 旁路（自动化测试的通道）</strong>：这条路不走
+bindService。<code>UiAutomationConnection.connect</code> 直接调 AMS 的
+<code>registerUiTestAutomationService</code>（带
+<code>@EnforcePermission(RETRIEVE_WINDOW_CONTENT)</code> 检查）→ 落到
+<code>UiAutomationManager</code> 的内部类
+<code>UiAutomationService</code>（继承
+<code>AbstractAccessibilityServiceConnection</code>），直接
+<code>client.init</code> 完成注册。注册时
+<code>UiAutomationConnection.registerUiTestAutomationServiceLocked</code>
+把 eventTypes 设为 <code>TYPES_ALL_MASK</code>、feedback 设为
+<code>FEEDBACK_GENERIC</code>，还自动叠上
+<code>FLAG_INCLUDE_NOT_IMPORTANT_VIEWS</code>|<code>FLAG_REPORT_VIEW_IDS</code>——所以
+UiAutomator 天然能拿资源 id、能看见纯容器。它在系统里挂的伪组件名是
+<code>"com.android.server.accessibility/UiAutomation"</code>。<strong>它与真
+AccessibilityService 共用同一条 AMS 管道</strong>——这正是
+UIAutomator/CTS 能扫 UI 的原因。</p>
+<h2 data-number="4.2" id="能力授权模型四层递进"><span
+class="header-section-number">4.2</span> 能力授权模型：四层递进</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>层</th>
+<th>机制</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>声明层</td>
+<td>服务 XML → <code>AccessibilityServiceInfo.mCapabilities</code></td>
+<td><code>CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT</code> /
+<code>CAN_PERFORM_GESTURES</code> / <code>CAN_TAKE_SCREENSHOT</code> /
+<code>CAN_REQUEST_FILTER_KEY_EVENTS</code> /
+<code>CAN_CONTROL_MAGNIFICATION</code></td>
+</tr>
+<tr>
+<td>运行层</td>
+<td><code>AccessibilityServiceInfo</code> flags（可
+<code>setServiceInfo</code> 动态改）</td>
+<td>见下表</td>
+</tr>
+<tr>
+<td>开关层</td>
+<td>用户显式勾选 + 快捷方式弹框 +
+<code>AccessibilityServiceWarning</code></td>
+<td>触摸探索首次开启单独确认</td>
+</tr>
+<tr>
+<td>检查层</td>
+<td>运行期 <code>AccessibilitySecurityPolicy</code>（每次查询都过）</td>
+<td><code>canGetAccessibilityNodeInfoLocked</code>、<code>checkAccessibilityAccess</code>、<code>canRetrieveWindowsLocked</code></td>
+</tr>
+</tbody>
+</table>
+<p>扫描器最相关的 flags（<code>AccessibilityServiceInfo</code>）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>flag</th>
+<th>作用</th>
+<th>不开的后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FLAG_RETRIEVE_INTERACTIVE_WINDOWS</code></td>
+<td><code>getWindows()</code> 全量窗口列表的前提</td>
+<td>只能看到活动窗口</td>
+</tr>
+<tr>
+<td><code>FLAG_REPORT_VIEW_IDS</code></td>
+<td><code>viewIdResourceName</code> 才会被填充</td>
+<td>拿不到资源 id（如 <code>pkg:id/btn_ok</code>）</td>
+</tr>
+<tr>
+<td><code>FLAG_INCLUDE_NOT_IMPORTANT_VIEWS</code></td>
+<td>放行「不重要」节点</td>
+<td>语义树被剪枝（纯容器/纯文本不可点）</td>
+</tr>
+<tr>
+<td><code>android:isAccessibilityTool</code>（XML 属性 →
+<code>AccessibilityServiceInfo.mIsAccessibilityTool</code>；<strong>没有对应的
+flag 常量</strong>）</td>
+<td>读屏级信任：可见 <code>accessibilityDataSensitive</code>
+敏感节点</td>
+<td>敏感 View（如含 <code>filterTouchesWhenObscured</code>
+的）整块不可见</td>
+</tr>
+<tr>
+<td><code>FLAG_REQUEST_TOUCH_EXPLORATION_MODE</code></td>
+<td>触摸探索（扫描器不需要）</td>
+<td>——</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4.3" id="事件推送链app-ams-服务"><span
+class="header-section-number">4.3</span> 事件推送链（App → AMS →
+服务）</h2>
+<div class="diagram" data-caption="事件推送链时序">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant V as View（App 进程）
+  participant VR as ViewRootImpl
+  participant AM as AccessibilityManager（App 进程）
+  participant AMS as AMS（system_server）
+  participant CONN as AccessibilityServiceConnection
+  participant SVC as 无障碍服务进程
+  V-&gt;&gt;VR: requestSendAccessibilityEvent
+  VR-&gt;&gt;AM: sendAccessibilityEvent
+  Note over AM: 闸门1 isEnabled()&lt;br/&gt;闸门2 (eventType &amp; mRelevantEventTypes)==0 则丢
+  AM-&gt;&gt;AMS: Binder sendAccessibilityEvent
+  Note over AMS: 包名防伪校验 / PIP 窗口 id 重映射&lt;br/&gt;更新活动窗口与无障碍焦点
+  AMS-&gt;&gt;CONN: notifyAccessibilityServicesDelayedLocked
+  Note over CONN: 闸门3 mPendingEvents&lt;br/&gt;每个 eventType 只留一条去抖&lt;br/&gt;TYPE_WINDOW_CONTENT_CHANGED 例外全发
+  CONN-&gt;&gt;SVC: client.onAccessibilityEvent(event, wantsEvent)
+  Note over SVC: 先喂 AccessibilityCache（缓存失效）&lt;br/&gt;再回调业务 onAccessibilityEvent</pre>
+</div>
+<p>要点：</p>
+<ul>
+<li><strong>过滤下沉到产生方进程</strong>：AMS 把所有 bound 服务的
+<code>getRelevantEventTypes()</code> 求一个或集，推给
+App（<code>IAccessibilityManagerClient.setRelevantEventTypes</code>），App
+存成自己的 <code>mRelevantEventTypes</code>。之后 App
+进程内就能直接丢掉没人关心的事件——省掉每帧级事件的 IPC。</li>
+<li><strong>强制事件</strong>：<code>AbstractAccessibilityServiceConnection.getRelevantEventTypes()</code>
+会无条件叠一项强制事件：服务启用缓存（<code>mUsesAccessibilityCache</code>）时叠
+<code>AccessibilityCache.CACHE_CRITICAL_EVENTS_MASK</code>（窗口/焦点/滚动这一类，用来作废缓存），否则叠
+<code>TYPE_WINDOW_STATE_CHANGED</code>。</li>
+<li><strong>去抖</strong>：<code>mPendingEvents</code> 对每个 eventType
+只保留一条，攒着等 <code>mNotificationTimeout</code>
+到期再投递。唯一的例外是
+<code>TYPE_WINDOW_CONTENT_CHANGED</code>，它不去抖。</li>
+<li><strong>缓存即失效信号</strong>：服务进程收事件的地方在
+<code>IAccessibilityServiceClientWrapper.onAccessibilityEvent</code>，它<strong>先</strong>调
+<code>AccessibilityInteractionClient.onAccessibilityEvent</code>
+作废缓存，<strong>再</strong>回调业务代码——一个事件同时承担「通知」和「让快照过期」两个职责。</li>
+<li>版本口径：AOSP 上游没有 <code>core/java/android/view/voice/</code>
+目录，<code>ViewRootImpl</code> 里也没有任何 <code>VoiceManager</code>
+调用；厂商树可能对 content-changed 事件做扩展（在
+<code>ViewRootImpl</code> 中触发 <code>VoiceManager</code>
+标脏），所以这条事件链在厂商树和纯 AOSP 上语义有差异。</li>
+</ul>
+<h2 data-number="4.4" id="节点拉取链服务-app-主线程"><span
+class="header-section-number">4.4</span> 节点拉取链（服务 → App
+主线程）</h2>
+<div class="diagram" data-caption="节点拉取链时序（含预取与缓存）">
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant SVC as 服务进程
+  participant CLI as AccessibilityInteractionClient
+  participant CONN as AbstractAccessibilityServiceConnection
+  participant AIC as AccessibilityInteractionController（App 主线程）
+  SVC-&gt;&gt;CLI: getRootInActiveWindow / findNode / performAction
+  CLI-&gt;&gt;CLI: 先查 AccessibilityCache&lt;br/&gt;滚动中的窗口清掉预取 flag
+  CLI-&gt;&gt;CONN: findAccessibilityNodeInfoByAccessibilityId(id, prefetchFlags)
+  CONN-&gt;&gt;CONN: canGetAccessibilityNodeInfoLocked&lt;br/&gt;checkAccessibilityAccess
+  CONN-&gt;&gt;AIC: IAccessibilityInteractionConnection（Binder）
+  Note over AIC: post 到 App 主线程&lt;br/&gt;解析 viewId / virtualDescendantId
+  AIC-&gt;&gt;AIC: View.createAccessibilityNodeInfo&lt;br/&gt;或 AccessibilityNodeProvider.createAccessibilityNodeInfo
+  Note over AIC: AccessibilityNodePrefetcher 按策略预取&lt;br/&gt;用户交互消息优先则中断
+  AIC--&gt;&gt;CONN: 回调 setFindAccessibilityNodeInfoResult
+  CONN--&gt;&gt;CLI: setFindAccessibilityNodeInfoResult（+预取结果）
+  CLI-&gt;&gt;CLI: waitForResultTimedLocked 上限 5s
+  CLI--&gt;&gt;SVC: AccessibilityNodeInfo（sealed 只读）</pre>
+</div>
+<p>要点：</p>
+<ul>
+<li><strong>客户端</strong>：<code>AccessibilityInteractionClient</code>
+是 <code>IAccessibilityInteractionConnectionCallback.Stub</code> 的
+<strong>per-thread 单例</strong>（用 <code>getInstanceForThread</code>
+获取），它按 <code>connectionId</code> 维护一张连接表，每个连接各配一个
+<code>AccessibilityCache</code>。</li>
+<li><strong>同步等待</strong>：每次查询由
+<code>mInteractionIdCounter</code> 自增出一个 interactionId，然后
+<code>waitForResultTimedLocked</code> 同步等结果，上限
+<code>TIMEOUT_INTERACTION_MILLIS = 5000</code>。超时返回
+null，<strong>不抛异常</strong>——扫描器必须自己处理 null。</li>
+<li><strong>预取策略</strong>（prefetchFlags，定义在
+<code>AccessibilityNodeInfo</code>）：<code>FLAG_PREFETCH_ANCESTORS</code>
+/ <code>FLAG_PREFETCH_SIBLINGS</code> /
+<code>FLAG_PREFETCH_DESCENDANTS_HYBRID</code>（<code>getRootInActiveWindow</code>
+的默认值）/ <code>FLAG_PREFETCH_DESCENDANTS_DEPTH_FIRST</code> /
+<code>FLAG_PREFETCH_DESCENDANTS_BREADTH_FIRST</code>。预取有硬上限
+<code>MAX_NUMBER_OF_PREFETCHED_NODES = 50</code>。App 侧
+<code>shouldStopPrefetching</code>
+只要发现还有用户交互消息没处理完，就立即中断预取——手指优先于扫描。</li>
+<li><strong>快照语义</strong>：<code>AccessibilityNodeInfo</code>
+是「某一瞬间的语义快照 + 一个远程句柄」，身份由三元组
+<code>mConnectionId</code> / <code>mWindowId</code> /
+<code>mSourceNodeId</code> 决定。View
+已经销毁而快照还留在手上是常态，这时调 <code>refresh()</code>（=
+<code>refresh(null, bypassCache=true)</code>）会返回
+false。对象跨进程之后就 sealed，只读。</li>
+</ul>
+<h2 data-number="4.5" id="节点身份与语义树view-与-compose-同构"><span
+class="header-section-number">4.5</span> 节点身份与语义树：View 与
+Compose 同构</h2>
+<p><strong>64 位节点
+id</strong>：<code>AccessibilityNodeInfo.makeNodeId(accessibilityViewId, virtualDescendantId)</code>
+拼出 64 位 id——低 32 位是进程内自增的
+<code>View.mAccessibilityViewId</code>（与资源 id 无关，可用
+<code>AccessibilityNodeIdManager</code> 注册表反查），高 32 位是虚拟节点
+id。<strong>WebView / Compose 的整棵语义树共用宿主 View 的同一个
+viewId，节点之间靠 virtualId
+区分</strong>，所以服务侧对两者的遍历方式完全一致。</p>
+<p><strong>语义树 ≠ 布局树</strong>（View 体系）：</p>
+<ul>
+<li><code>isImportantForAccessibility()</code> 负责剪枝：设成
+<code>NO</code> 的节点被剪掉，<code>NO_HIDE_DESCENDANTS</code>
+连整棵子树一起隐藏；<code>AUTO</code> 模式下，可点、有监听器、有
+delegate/nodeProvider、有描述、是 heading/pane
+的节点会自动判为重要。</li>
+<li><code>getParentForAccessibility()</code>
+负责跳级：不重要的容器整层消失，父链直接连到最近的重要祖先。</li>
+<li><code>FLAG_INCLUDE_NOT_IMPORTANT_VIEWS</code>
+可以把剪枝关掉（自动化测试常用）。</li>
+</ul>
+<p><strong>Compose 侧</strong>（接入点：<code>AndroidComposeView</code>
+挂 <code>AndroidComposeViewAccessibilityDelegateCompat</code>，出口
+<code>ComposeAccessibilityNodeProvider : AccessibilityNodeProviderCompat</code>）：</p>
+<ul>
+<li><code>virtualViewId == SemanticsNode.id</code>；根节点映射为
+<code>AccessibilityNodeProvider.HOST_VIEW_ID</code>。</li>
+<li>语义树一次做完全量剪枝，之后懒失效（链路是
+<code>getAllUncoveredSemanticsNodesToIntObjectMap</code> →
+<code>AdjustedSemanticsNode.adjustedBounds</code>，包含 Region
+遮挡剪枝，alpha=0 也判为隐藏）。</li>
+<li>合并（<code>mergeDescendants</code>）会把子树文本拼到合并节点上——扫描
+Compose 列表时文字在「合并后的父节点」上，不在叶子。</li>
+<li>滚动容器的 className 会伪装成 <code>android.widget.ScrollView</code>
+/ <code>HorizontalScrollView</code>，为的是迎合 TalkBack
+的方向导航；dump 里 virtualViewId 出现 ≥10 亿的「假节点」（由
+role/contentDescription 偏移产生）不是 bug。</li>
+<li>a11y 启用时，内嵌 <code>AndroidView</code> 的 holder 会被标
+<code>isVisibleToUser=false</code>（UIAutomator
+来问时反而不标）——这是「TalkBack 能读到 / UIAutomator
+抓不到」这类互操作现象的根因。</li>
+<li><code>testTag</code> 只有在
+<code>SemanticsPropertiesAndroid.testTagsAsResourceId=true</code> 时才进
+<code>viewIdResourceName</code>——想用 resource id 定位 Compose
+控件必须先开这个。</li>
+</ul>
+<h2 data-number="4.6" id="动作执行与输入注入"><span
+class="header-section-number">4.6</span> 动作执行与输入注入</h2>
+<ul>
+<li><strong><code>performAction</code>（语义动作）</strong>：调用链是
+<code>AccessibilityNodeInfo.performAction</code> →
+<code>AccessibilityInteractionClient</code> →
+<code>AbstractAccessibilityServiceConnection.performAccessibilityAction</code>
+→ App 端 <code>AccessibilityInteractionController</code>（从 Binder
+线程转回主线程）→ 真实 View 走
+<code>performAccessibilityAction</code>（如 <code>ACTION_CLICK</code>
+落到 <code>performClick</code>），虚拟节点走
+<code>AccessibilityNodeProvider.performAction</code>（再落到 Compose
+semantics
+action）。<strong>它不伪造输入事件，而是直接调语义回调</strong>——比坐标点击更稳。</li>
+<li><strong><code>dispatchGesture</code>（伪造触摸）</strong>：<code>AccessibilityService.dispatchGesture</code>（需要
+<code>canPerformGestures</code>）→
+<code>MotionEventInjector.injectEvents</code> → 沿
+EventStreamTransformation 责任链往下传 → 链尾
+<code>AccessibilityInputFilter.sendInputEvent</code> →
+<code>IInputFilterHost</code>（进 InputManagerService
+的原生管线）。真实手指一旦到来，未完成的注入会被
+cancel（手指优先）。</li>
+<li><strong><code>takeScreenshot</code></strong>：先过
+<code>canTakeScreenshot</code> 这道门，再加限流，然后 AMS
+<code>performScreenCapture</code> →
+<code>ScreenCaptureInternal.captureLayers</code>；<code>takeScreenshotOfWindow</code>
+走同一通道。截图给的只是像素，<strong>没有语义</strong>，扫描器一般只在需要视觉佐证时才用。</li>
+<li><strong><code>performGlobalAction</code></strong>：<code>SystemActionPerformer.performSystemAction</code>——HOME/BACK
+直接注键，RECENTS/NOTIFICATIONS/QUICK_SETTINGS 调相应系统接口。</li>
+<li><strong>按键过滤</strong>：<code>FLAG_REQUEST_FILTER_KEY_EVENTS</code>
++ <code>onKeyEvent</code>，500ms 回执超时。</li>
+</ul>
+<h2 data-number="4.7" id="窗口跟踪与多屏车机要点"><span
+class="header-section-number">4.7</span> 窗口跟踪与多屏（车机要点）</h2>
+<ul>
+<li><strong>窗口列表来源</strong>：WMS 侧的
+<code>AccessibilityController.WindowsForAccessibilityObserver</code>
+通知
+<code>AccessibilityWindowManager.onWindowsForAccessibilityChanged</code>；<strong>每个
+display 配一个 <code>DisplayWindowsObserver</code></strong>，对窗口做
+diff，diff 出 <code>TYPE_WINDOWS_CHANGED</code> 事件。</li>
+<li><strong>三条 window id 线</strong>：<code>mTopFocusedWindowId</code>
+是系统输入焦点所在的窗口，<code>mActiveWindowId</code>
+是活动窗口（<code>getRootInActiveWindow</code>
+取的就是它），<code>mAccessibilityFocusedWindowId</code>
+是无障碍焦点（绿框）所在的窗口。三者可以各不相同。</li>
+<li><strong>服务侧多屏 API</strong>：<code>getWindows()</code>（当前
+display）/ <code>getWindowsOnAllDisplays()</code>（全屏表）。</li>
+<li><strong>按屏代理</strong>：<code>ProxyManager</code> 可把某 display
+的无障碍整链交给独立代理进程（被代理屏的
+<code>AccessibilityInputFilter</code>
+整链跳过）——车机多屏最相关的原生机制。</li>
+<li>本基准树 automotive overlay 无任何 a11y
+专属配置（<code>config_defaultAccessibilityService</code>
+为空）；车机差异主要体现在多 display 机制本身。</li>
+</ul>
+<h1 data-number="5" id="借助无障碍能力扫描应用-ui"><span
+class="header-section-number">5</span> 借助无障碍能力扫描应用 UI</h1>
+<h2 data-number="5.1" id="三种接入方式"><span
+class="header-section-number">5.1</span> 三种接入方式</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>方式</th>
+<th>通道</th>
+<th>前提</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>真 AccessibilityService</strong>（推荐）</td>
+<td>AMS bind，常驻服务</td>
+<td>用户勾选（或
+<code>adb shell settings put secure enabled_accessibility_services ...</code>）；XML
+声明能力</td>
+<td>车机常驻扫描器、自动化巡检、语义采集</td>
+</tr>
+<tr>
+<td><strong>UiAutomation（instrumentation）</strong></td>
+<td><code>Instrumentation.getUiAutomation</code> →
+<code>UiAutomationConnection</code> 特权注册</td>
+<td>被 <code>am instrument</code> 拉起；持
+<code>RETRIEVE_WINDOW_CONTENT</code></td>
+<td>测试工具（UIAutomator 的底座）；进程必须由 instrumentation
+框架启动</td>
+</tr>
+<tr>
+<td><strong>adb 侧工具（uiautomator dump 等）</strong></td>
+<td>shell uid 的 UiAutomation</td>
+<td>仅 adb/eng 场景</td>
+<td>现场排障、一次性 dump</td>
+</tr>
+</tbody>
+</table>
+<div class="callout info">
+<p><strong>选型结论：</strong> 常驻扫描器走真
+AccessibilityService（能收事件、能常驻、免
+instrumentation）；测试期工具走
+UiAutomation（免用户勾选、<code>TYPES_ALL_MASK</code>
+全量事件）；两者底层共用同一 AMS 管道，代码形态几乎一致。</p>
+</div>
+<h2 data-number="5.2" id="实现一个扫描服务五步"><span
+class="header-section-number">5.2</span> 实现一个扫描服务：五步</h2>
+<h3 data-number="5.2.1" id="第一步声明"><span
+class="header-section-number">5.2.1</span> 第一步：声明</h3>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode xml"><code class="sourceCode xml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- AndroidManifest.xml --&gt;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">service</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:name=</span><span class="st">&quot;.UiScanService&quot;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:label=</span><span class="st">&quot;UI Scanner&quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:permission=</span><span class="st">&quot;android.permission.BIND_ACCESSIBILITY_SERVICE&quot;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:exported=</span><span class="st">&quot;true&quot;</span>&gt;</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">intent-filter</span>&gt;</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">action</span> <span class="ot">android:name=</span><span class="st">&quot;android.accessibilityservice.AccessibilityService&quot;</span>/&gt;</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">intent-filter</span>&gt;</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">meta-data</span> <span class="ot">android:name=</span><span class="st">&quot;android.accessibilityservice&quot;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="ot">android:resource=</span><span class="st">&quot;@xml/ui_scan_config&quot;</span>/&gt;</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">service</span>&gt;</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- res/xml/ui_scan_config.xml --&gt;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">accessibility-service</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:accessibilityEventTypes=</span><span class="st">&quot;typeWindowStateChanged|typeWindowContentChanged|typeWindowsChanged&quot;</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="ot">android:packageNames=</span><span class="st">&quot;&quot;</span>                       <span class="er">&lt;!--</span><span class="co"> 空 = 全部包；扫描器要的就是全量 --&gt;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    android:accessibilityFeedbackType=&quot;feedbackGeneric&quot;</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    android:canRetrieveWindowContent=&quot;true&quot;</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    android:isAccessibilityTool=&quot;true&quot;</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    android:accessibilityFlags=&quot;flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds|flagIncludeNotImportantViews&quot;</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    android:notificationTimeout=&quot;100&quot;/&gt;</span></code></pre></div>
+<p>flags
+依据：<code>flagRetrieveInteractiveWindows</code>（拿全窗口列表）、<code>flagReportViewIds</code>（拿资源
+id）、<code>flagIncludeNotImportantViews</code>（关剪枝，语义树≈布局树）、<code>isAccessibilityTool</code>（可见敏感节点；正式产品要过商店审核再权衡）。</p>
+<h3 data-number="5.2.2" id="第二步连接后配置"><span
+class="header-section-number">5.2.2</span> 第二步：连接后配置</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UiScanService <span class="op">:</span> <span class="dt">AccessibilityService</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onServiceConnected</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">.</span>onServiceConnected<span class="op">()</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 必要时动态收紧/放宽过滤（重建 serviceInfo 会清缓存）</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        serviceInfo <span class="op">=</span> serviceInfo<span class="op">.</span>apply <span class="op">{</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>            eventTypes <span class="op">=</span> AccessibilityEvent<span class="op">.</span>TYPES_ALL_MASK</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 data-number="5.2.3" id="第三步事件驱动不要轮询"><span
+class="header-section-number">5.2.3</span>
+第三步：事件驱动（不要轮询）</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">override</span> <span class="kw">fun</span> <span class="fu">onAccessibilityEvent</span><span class="op">(</span><span class="va">event</span><span class="op">:</span> <span class="dt">AccessibilityEvent</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">when</span> <span class="op">(</span>event<span class="op">.</span>eventType<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 页面切换：全量扫描一次，建立基线</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        AccessibilityEvent<span class="op">.</span>TYPE_WINDOW_STATE_CHANGED <span class="op">-&gt;</span> scanAllDisplays<span class="op">()</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 内容变化：拿 event.source 做局部 refresh/diff，别重扫整树</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        AccessibilityEvent<span class="op">.</span>TYPE_WINDOW_CONTENT_CHANGED <span class="op">-&gt;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>            event<span class="op">.</span>source<span class="op">?.</span>let <span class="op">{</span> diffSubtree<span class="op">(</span>it<span class="op">)</span> <span class="op">}</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        AccessibilityEvent<span class="op">.</span>TYPE_WINDOWS_CHANGED <span class="op">-&gt;</span> scanAllDisplays<span class="op">()</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="kw">fun</span> <span class="fu">scanAllDisplays</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 车机多屏：getWindowsOnAllDisplays() 每屏一份窗口表</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>list <span class="kw">in</span> windowsOnAllDisplays<span class="op">.</span>values<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        list<span class="op">.</span>filter <span class="op">{</span> it<span class="op">.</span>isActive <span class="op">||</span> it<span class="op">.</span>isFocused <span class="op">}</span>   <span class="co">// 或按需全收</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span>forEach <span class="op">{</span> scanWindow<span class="op">(</span>it<span class="op">)</span> <span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 单屏场景直接 getRootInActiveWindow()</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="kw">fun</span> <span class="fu">scanWindow</span><span class="op">(</span><span class="va">window</span><span class="op">:</span> <span class="dt">AccessibilityWindowInfo</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">val</span> <span class="va">root</span> <span class="op">=</span> window<span class="op">.</span>root <span class="op">?:</span> <span class="kw">return</span>   <span class="co">// 窗口已死/查询超时都会给 null</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    dumpNode<span class="op">(</span>root<span class="op">,</span> depth <span class="op">=</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="callout warn">
+<p><code>event.source</code> 与一切缓存的
+<code>AccessibilityNodeInfo</code> 都是<strong>历史快照</strong>：UI
+已变它不知道。用前 <code>node.refresh()</code>（bypassCache），返回
+false 表示节点已死。</p>
+</div>
+<h3 data-number="5.2.4" id="第四步遍历与采集"><span
+class="header-section-number">5.2.4</span> 第四步：遍历与采集</h3>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="kw">fun</span> <span class="fu">dumpNode</span><span class="op">(</span><span class="va">node</span><span class="op">:</span> <span class="dt">AccessibilityNodeInfo</span><span class="op">,</span> <span class="va">depth</span><span class="op">:</span> <span class="dt">Int</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    record<span class="op">(</span>NodeRow<span class="op">(</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        windowId   <span class="op">=</span> node<span class="op">.</span>windowId<span class="op">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        nodeId     <span class="op">=</span> node<span class="op">.</span>sourceNodeId<span class="op">,</span>          <span class="co">// makeNodeId(viewId, virtualId)</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        depth      <span class="op">=</span> depth<span class="op">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        className  <span class="op">=</span> node<span class="op">.</span>className<span class="op">?.</span>toString<span class="op">(),</span> <span class="co">// 控件类型判定主要靠它</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        text       <span class="op">=</span> node<span class="op">.</span>text<span class="op">?.</span>toString<span class="op">(),</span>      <span class="co">// 注意 null：Compose 合并节点上才有</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        desc       <span class="op">=</span> node<span class="op">.</span>contentDescription<span class="op">?.</span>toString<span class="op">(),</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        viewId     <span class="op">=</span> node<span class="op">.</span>viewIdResourceName<span class="op">,</span>    <span class="co">// 需要 flagReportViewIds / testTagsAsResourceId</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        bounds     <span class="op">=</span> node<span class="op">.</span>boundsInScreen<span class="op">,</span>        <span class="co">// 屏幕坐标，点击/截图可直接用</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        clickable  <span class="op">=</span> node<span class="op">.</span>isClickable<span class="op">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        scrollable <span class="op">=</span> node<span class="op">.</span>isScrollable<span class="op">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        visible    <span class="op">=</span> node<span class="op">.</span>isVisibleToUser<span class="op">,</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        enabled    <span class="op">=</span> node<span class="op">.</span>isEnabled<span class="op">,</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">))</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 文本搜索兜底：node.findAccessibilityNodeInfosByText(&quot;xx&quot;)</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="co">// id 搜索（View 体系）：root.findAccessibilityNodeInfosByViewId(&quot;pkg:id/btn_ok&quot;)</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span><span class="dv">0</span> until node<span class="op">.</span>childCount<span class="op">).</span>forEach <span class="op">{</span> i <span class="op">-&gt;</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>        node<span class="op">.</span>getChild<span class="op">(</span>i<span class="op">)?.</span>let <span class="op">{</span> dumpNode<span class="op">(</span>it<span class="op">,</span> depth <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">}</span>  <span class="co">// null = 子已死</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>可采集字段全集见
+<code>AccessibilityNodeInfo</code>：文本族（<code>text</code> /
+<code>contentDescription</code> / <code>hintText</code> /
+<code>tooltipText</code> /
+<code>textSelectionStart/End</code>）、身份族（<code>className</code> /
+<code>viewIdResourceName</code> / <code>uniqueId</code> /
+<code>packageName</code>）、几何族（<code>boundsInScreen</code> /
+<code>boundsInWindow</code> /
+<code>boundsInParent</code>）、状态族（<code>visibleToUser</code> /
+<code>importantForAccessibility</code> / <code>focused</code> /
+<code>accessibilityFocused</code> / <code>selected</code> /
+<code>checked</code> / <code>clickable</code> /
+<code>longClickable</code> / <code>scrollable</code> /
+<code>editable</code> / <code>password</code> / <code>heading</code> /
+<code>canOpenPopup</code>）。</p>
+<h3 data-number="5.2.5" id="第五步滚动到扫描完"><span
+class="header-section-number">5.2.5</span> 第五步：滚动到扫描完</h3>
+<p>列表类界面一屏装不下，必须配合滚动动作：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fun</span> <span class="fu">exhaustList</span><span class="op">(</span><span class="va">root</span><span class="op">:</span> <span class="dt">AccessibilityNodeInfo</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">var</span> <span class="va">anchor</span><span class="op">:</span> <span class="kw">String</span><span class="op">?</span> <span class="op">=</span> <span class="kw">null</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">do</span> <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        dumpNode<span class="op">(</span>root<span class="op">,</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">sig</span> <span class="op">=</span> root<span class="op">.</span>textSignature<span class="op">()</span>           <span class="co">// 自己定义：首末可见节点指纹</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">stable</span> <span class="op">=</span> <span class="op">(</span>sig <span class="op">==</span> anchor<span class="op">)</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        anchor <span class="op">=</span> sig</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 新式方向动作（API 34+），旧机用 ACTION_SCROLL_FORWARD</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">val</span> <span class="va">scrolled</span> <span class="op">=</span> root<span class="op">.</span>performAction<span class="op">(</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            AccessibilityNodeInfo<span class="op">.</span>ACTION_SCROLL_IN_DIRECTION<span class="op">,</span> bundleOf<span class="op">(</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                ACTION_ARGUMENT_DIRECTION_INT to AccessibilityService<span class="op">.</span>SCROLL_AXIS_DOWN<span class="op">))</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">while</span> <span class="op">(</span>scrolled <span class="op">&amp;&amp;</span> <span class="op">!</span>stable<span class="op">)</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li><code>isScrollable</code> 只是「声明可滚」；滚不滚得动以
+<code>performAction</code> 返回值为准（false = 到底）。</li>
+<li>滚动后<strong>先等下一条 <code>TYPE_VIEW_SCROLLED</code> /
+<code>TYPE_WINDOW_CONTENT_CHANGED</code></strong>（它会作废缓存）再拉节点，否则拉到旧缓存。滚动期间框架会主动停预取（<code>isWindowScrolling</code>），扫描器同样别在滚动中拉树。</li>
+</ul>
+<h2 data-number="5.3" id="compose-应用的扫描要点"><span
+class="header-section-number">5.3</span> Compose 应用的扫描要点</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>现象/需求</th>
+<th>机理</th>
+<th>扫描器对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整个页面只有少数节点</td>
+<td><code>mergeDescendants</code> 合并</td>
+<td>以合并后节点为准；文本在合并节点上，不在叶子</td>
+</tr>
+<tr>
+<td>节点 id 巨大（≥10 亿）</td>
+<td>role/contentDescription 假节点偏移</td>
+<td>当普通节点处理</td>
+</tr>
+<tr>
+<td>看不见明显控件但有遮挡关系</td>
+<td>Region 遮挡剪枝（<code>adjustedBounds</code>）</td>
+<td><code>boundsInScreen</code> 已是「可见未遮挡区域」，直接用</td>
+</tr>
+<tr>
+<td><code>viewIdResourceName</code> 全 null</td>
+<td>testTag 默认不导出</td>
+<td>应用侧开
+<code>SemanticsPropertiesAndroid.testTagsAsResourceId</code>；否则退回
+text/className 定位</td>
+</tr>
+<tr>
+<td>className 是 <code>android.view.View</code> 大杂烩</td>
+<td>Compose 默认类名推导（Text/TextField/Role 映射）</td>
+<td>用 <code>text</code>+<code>clickable</code>+<code>scrollable</code>
+组合判定，别迷信 className</td>
+</tr>
+<tr>
+<td>滚动容器显示为 ScrollView</td>
+<td>迎合 TalkBack 的伪装</td>
+<td>对扫描无害，反而好用（isScrollable + 方向动作可用）</td>
+</tr>
+<tr>
+<td>内嵌 AndroidView「看不见」</td>
+<td>a11y 开启时 holder <code>isVisibleToUser=false</code></td>
+<td>换 <code>FLAG_INCLUDE_NOT_IMPORTANT_VIEWS</code>/UIAutomator
+通道交叉验证</td>
+</tr>
+<tr>
+<td>页面动画中节点抖动</td>
+<td>语义 diff 合成事件、100ms 批处理节流</td>
+<td>扫描节奏 ≥ 节流间隔，或以 <code>TYPE_WINDOW_STATE_CHANGED</code>
+为准</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.4" id="场景变化的监听速查纯服务不改-framework"><span
+class="header-section-number">5.4</span>
+场景变化的监听速查（纯服务、不改 framework）</h2>
+<p>需求形态：view/compose 的
+visible/enabled/contentDescription/clickable 变化、activity
+resume/pause、addView/overlay、multiwindow/SCVH。以下事件面全部在 main
+分支逐符号核验。</p>
+<div class="callout info">
+<p><strong>总纲：</strong> 纯 AccessibilityService
+能覆盖大部分场景，但有三个<strong>硬盲区</strong>——<code>removeAllViews</code>/<code>removeViews</code>
+完全静默、窗口失焦与 activity pause 无 app
+侧事件、<code>FLAG_NOT_TOUCHABLE</code> 的 overlay 不进窗口表。公式 =
+<strong>事件触发 + 窗口表 diff + 心跳兜底重扫</strong>，细粒度判定一律以
+<code>refresh()</code> 后的节点字段为准。</p>
+</div>
+<h3 data-number="5.4.1"
+id="view-属性与结构变化下表-wcc-type_window_content_changed"><span
+class="header-section-number">5.4.1</span> View 属性与结构变化（下表 WCC
+= <code>TYPE_WINDOW_CONTENT_CHANGED</code>）</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>变化</th>
+<th>事件信号</th>
+<th>出处</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setVisibility</code></td>
+<td>WCC（<code>SUBTREE</code> 或 <code>UNDEFINED</code>）；pane 视图转
+<code>TYPE_WINDOW_STATE_CHANGED</code> +
+<code>PANE_APPEARED</code>/<code>PANE_DISAPPEARED</code></td>
+<td><code>View.setFlags</code> 的 VISIBILITY_MASK 分支</td>
+</tr>
+<tr>
+<td><code>setEnabled</code></td>
+<td>WCC，<code>contentChangeTypes</code> 同时含
+<code>ENABLED(1&lt;&lt;12)</code> 与 <code>UNDEFINED</code>（节流后 OR
+在一起）</td>
+<td><code>View.setEnabled</code></td>
+</tr>
+<tr>
+<td><code>setClickable</code>/<code>setLongClickable</code></td>
+<td>WCC（<code>UNDEFINED</code>；includeForAccessibility 语义翻转时
+<code>SUBTREE</code>）</td>
+<td><code>View.setFlags</code> 的 CLICKABLE 分支</td>
+</tr>
+<tr>
+<td><code>setContentDescription</code></td>
+<td>WCC + <code>CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION</code>；AUTO
+模式首次设非空会先升 important 再发 <code>SUBTREE</code></td>
+<td><code>View.setContentDescription</code></td>
+</tr>
+<tr>
+<td><code>ViewGroup.addView</code> / <code>removeView</code></td>
+<td>WCC + <code>SUBTREE</code>（child 为 GONE 时不发）</td>
+<td><code>ViewGroup.addViewInner</code> /
+<code>removeViewInternal</code></td>
+</tr>
+<tr>
+<td><code>removeAllViews</code> / <code>removeViews</code></td>
+<td><strong>无任何事件（盲区 1）</strong></td>
+<td><code>ViewGroup.removeViewsInternal</code>（grep 零通知）</td>
+</tr>
+<tr>
+<td>窗口获得焦点</td>
+<td><code>TYPE_WINDOW_STATE_CHANGED</code>（toast 除外）+ 焦点节点
+<code>TYPE_VIEW_FOCUSED</code></td>
+<td><code>ViewRootImpl.handleWindowFocusChanged</code> →
+<code>maybeFireAccessibilityWindowStateChangedEvent</code></td>
+</tr>
+<tr>
+<td>窗口失去焦点</td>
+<td><strong>无事件</strong></td>
+<td>同方法 else 分支（源码注释明示）</td>
+</tr>
+<tr>
+<td>activity resume/pause</td>
+<td><strong>无生命周期事件</strong>；resume
+拿焦点的派生信号见上两行；pause 但仍可见只丢窗口 active/focused 位</td>
+<td><code>Activity.java</code> 全文无发送点</td>
+</tr>
+</tbody>
+</table>
+<p>事件<strong>不可当细粒度事实源</strong>：<code>ViewRootImpl.SendWindowContentChangedAccessibilityEvent</code>
+会把变化按公共祖先换源归并，<code>mChangeTypes</code> 的各位还会 OR
+到一起——所以一条 WCC 可能代表一批混合变化。</p>
+<h3 data-number="5.4.2"
+id="compose-属性事件映射androidcomposeviewaccessibilitydelegatecompat-逐-key-diff"><span
+class="header-section-number">5.4.2</span> Compose
+属性事件映射（<code>AndroidComposeViewAccessibilityDelegateCompat</code>
+逐 key diff）</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>SemanticsProperties key</th>
+<th>事件 + changeTypes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ContentDescription</code></td>
+<td>WCC + <code>CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION</code></td>
+</tr>
+<tr>
+<td><code>StateDescription</code> / <code>ToggleableState</code> /
+<code>Error</code> / <code>ProgressBarRangeInfo</code></td>
+<td>WCC + 各自专属 type，<strong>并追加一条
+<code>UNDEFINED</code></strong>（b/192295060 workaround）</td>
+</tr>
+<tr>
+<td><code>EditableText</code></td>
+<td><code>TYPE_VIEW_TEXT_CHANGED</code>（差分
+fromIndex/removedCount/addedCount）</td>
+</tr>
+<tr>
+<td><strong>非编辑态 <code>Text</code> 及未列属性</strong></td>
+<td>WCC + <code>UNDEFINED</code> 兜底——<strong>无法从事件区分</strong>是
+text 还是其它</td>
+</tr>
+<tr>
+<td><code>Focused</code></td>
+<td><code>TYPE_VIEW_FOCUSED</code> + WCC</td>
+</tr>
+<tr>
+<td><code>PaneTitle</code></td>
+<td><code>TYPE_WINDOW_STATE_CHANGED</code> +
+<code>PANE_TITLE</code>/<code>PANE_APPEARED</code>/<code>PANE_DISAPPEARED</code></td>
+</tr>
+<tr>
+<td>结构（子增删）</td>
+<td>WCC + <code>SUBTREE</code>（<strong>100ms
+批合并</strong>，事件发在最近 merging 祖先 id 上）</td>
+</tr>
+</tbody>
+</table>
+<p>Compose
+侧三条关键纪律：一，属性事件<strong>没有节流</strong>（源码留有 TODO
+b/176105563）；二，<code>lazy</code> 列表回收复用时会<strong>重新生成
+<code>SemanticsNode.id</code></strong>（发生在
+<code>LayoutNode.onReuse</code>）——跨滚动别拿 nodeId 当稳定 key，改用
+text+bounds+className 做指纹；三，被遮挡/未 placed 的节点根本不进 diff
+集（<code>getAllUncoveredSemanticsNodesToIntObjectMap</code>），它们的变化没有事件。</p>
+<h3 data-number="5.4.3" id="窗口级多屏与-scvh"><span
+class="header-section-number">5.4.3</span> 窗口级、多屏与 SCVH</h3>
+<ul>
+<li><code>getWindows()</code> 的数据源是 <strong>SF
+的输入窗口信息</strong>（<code>AccessibilityWindowsPopulator</code>，继承
+<code>WindowInfosListener</code>），过一道滤：要可见、非
+CLONE、<strong>touchableRegion 非空</strong>、frame
+非空；完全被遮挡的窗口也剔掉（判据在
+<code>windowMattersToAccessibilityLocked</code>）。<code>TYPE_APPLICATION_OVERLAY</code>
+只要可见可触摸就会进表（映射成
+<code>TYPE_SYSTEM</code>）；但<strong>加了
+<code>FLAG_NOT_TOUCHABLE</code> 的 overlay 进不来（盲区
+2）</strong>。</li>
+<li>窗口集的变化 diff 出来就是
+<code>TYPE_WINDOWS_CHANGED</code>（<code>sendEventsForChangedWindowsLocked</code>
++ <code>AccessibilityWindowInfo.differenceFrom</code>，能报
+ADDED/REMOVED/BOUNDS/FOCUSED/ACTIVE/PARENT/CHILDREN
+等）。<strong>可见不等于焦点</strong>：分屏两侧都在表里，差别只在
+focused/active 位；焦点翻转必然伴随一条
+<code>TYPE_WINDOWS_CHANGED</code>，而不是静默改
+<code>getRootInActiveWindow</code>
+的指向——所以「当前屏可扫全集」直接定义为 <code>getWindows()</code> /
+<code>getWindowsOnAllDisplays()</code> 的结果，focus
+事件只用来更新前台元数据。</li>
+<li><strong>SCVH 嵌入窗口被刻意从 <code>getWindows()</code>
+里剔掉</strong>（<code>windowMattersToAccessibilityLocked</code> →
+<code>isEmbeddedHierarchyWindowsLocked</code> 查
+<code>mHostEmbeddedMap</code>）；但它的事件照常出进程（<code>AccessibilityManager.sendAccessibilityEvent</code>
+直连 AMS 的 binder，不经 WMS）。<strong>扫描入口是 host
+窗口树</strong>：<code>SurfaceView.onInitializeAccessibilityNodeInfoInternal</code>
+会把 leash child
+挂进节点树（<code>info.addChild(leashToken)</code>），顺着这个 child
+继续遍历，就是嵌入侧的树。</li>
+<li>语音可访问扩展踩过的三个坑，在纯服务侧各有一条等价对策：①「注册跟窗口可见、投递跟窗口焦点」的错位（同屏浮窗
+miss）——对策是可扫集合用 <code>getWindows()</code>
+全集；②「页面切走热词仍在册」——机理是 GONE/被遮挡但仍 attached 时
+Compose 照发 WCC，对策是 diff 前先判
+<code>node.isVisibleToUser</code>；③ 派发拒
+<code>!isShown</code>——对策是动作前一律 <code>refresh()</code>，返回
+false 就放弃该节点。</li>
+</ul>
+<h3 data-number="5.4.4" id="三个总闸门所有事件的前提"><span
+class="header-section-number">5.4.4</span>
+三个总闸门（所有事件的前提）</h3>
+<ol type="1">
+<li>进程内
+<code>AccessibilityManager.isEnabled()</code>（有启用的服务）——服务上线前后
+app 事件行为会变。</li>
+<li>View attached（<code>mAttachInfo != null</code>）——树首次 attach
+不补发历史事件，服务侧必须主动拉一次全量建基线。</li>
+<li>节点级：Compose 被遮挡/未 placed 的节点不进 diff 集。</li>
+</ol>
+<h3 data-number="5.4.5" id="推荐事件面与处理骨架"><span
+class="header-section-number">5.4.5</span> 推荐事件面与处理骨架</h3>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode kotlin"><code class="sourceCode kotlin"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">// serviceInfo 收敛（比 TYPES_ALL_MASK 省流量，够场景监听用）</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>eventTypes <span class="op">=</span> TYPE_WINDOW_STATE_CHANGED or TYPE_WINDOW_CONTENT_CHANGED</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    or TYPE_WINDOWS_CHANGED or TYPE_VIEW_FOCUSED or TYPE_VIEW_SCROLLED</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>notificationTimeout <span class="op">=</span> <span class="dv">100</span>        <span class="co">// 对齐 Compose 100ms 批</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>flags <span class="op">=</span> FLAG_RETRIEVE_INTERACTIVE_WINDOWS or FLAG_REPORT_VIEW_IDS</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    or FLAG_INCLUDE_NOT_IMPORTANT_VIEWS</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co">// 骨架：事件 = 触发器，事实 = refresh 后的节点/窗口字段</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="cf">when</span> <span class="op">(</span>event<span class="op">.</span>eventType<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    TYPE_WINDOW_STATE_CHANGED<span class="op">,</span> TYPE_WINDOWS_CHANGED <span class="op">-&gt;</span> rebuildBaseline<span class="op">()</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    TYPE_WINDOW_CONTENT_CHANGED <span class="op">-&gt;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        event<span class="op">.</span>source<span class="op">?.</span>takeIf <span class="op">{</span> it<span class="op">.</span>isVisibleToUser <span class="op">}?.</span>let <span class="op">{</span> diffSubtree<span class="op">(</span>it<span class="op">)</span> <span class="op">}</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    TYPE_VIEW_SCROLLED <span class="op">-&gt;</span> <span class="co">/* 等缓存作废后再拉树，见 5.2 第三步 */</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>外加 1~2s 心跳兜底重扫，覆盖盲区 1（<code>removeAllViews</code>
+静默）与盲区 2（NOT_TOUCHABLE overlay
+抓不到、只能发现「结果不对」）。事件合并/去抖/节流意味着<strong>单条事件的
+changeTypes 不可靠</strong>：拿到触发就
+diff，别解析事件还原发生了什么。</p>
+<h3 data-number="5.4.6"
+id="动画场景中间帧零事件靠静默判定quiescence"><span
+class="header-section-number">5.4.6</span>
+动画场景：中间帧零事件，靠静默判定（quiescence）</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>动画类型</th>
+<th>事件面（main 实测）</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>View 属性动画</strong>（ViewPropertyAnimator/ObjectAnimator
+打 translation/alpha/scale/rotation）</td>
+<td><strong>中间帧一条事件都没有</strong>：<code>setAlpha</code>/<code>setTranslationX</code>
+走 <code>invalidateViewProperty</code> 只触发 invalidate/render，无任何
+a11y 调用；<code>android/animation/</code> 整包 grep 零
+AccessibilityEvent 引用</td>
+<td>属性动画进行中的界面本就不该扫。等终态锚点（布局稳定的 WCC
+或页面切换的 <code>TYPE_WINDOW_STATE_CHANGED</code>）再 diff</td>
+</tr>
+<tr>
+<td><strong>布局动画</strong>（LayoutTransition、Compose
+<code>animateContentSize</code>、共享元素）</td>
+<td>View 侧子 add/remove → WCC+<code>SUBTREE</code>；Compose bounds
+变化进 <strong>100ms 批</strong>，合并成最近公共祖先上一条 SUBTREE——View
+侧节流常量同值（<code>ViewConfiguration.SEND_RECURRING_ACCESSIBILITY_EVENTS_INTERVAL_MILLIS = 100</code>）</td>
+<td>≤10Hz SUBTREE 风暴 + <code>scrollDelta</code> 归零 →
+<strong>静默判定</strong>：WCC 后 300~500ms 无新事件才做 diff；diff 出的
+bounds 是中间值，终态判定要再 <code>refresh()</code></td>
+</tr>
+<tr>
+<td><strong>页面切换动画</strong></td>
+<td>动画结束新页面拿焦点 → 一条
+<code>TYPE_WINDOW_STATE_CHANGED</code></td>
+<td>以 STATE 事件为准扫全量，忽略动画期间的 WCC</td>
+</tr>
+</tbody>
+</table>
+<p>Compose 侧 <code>alpha=0</code>
+在语义判定里即隐藏（不进可见集）：淡出动画不需要区分「动画中」与「已消失」。</p>
+<h3 data-number="5.4.7" id="列表滚动scrolled-是作废缓存不是去扫描"><span
+class="header-section-number">5.4.7</span> 列表滚动：SCROLLED
+是「作废缓存」，不是「去扫描」</h3>
+<p>事件面两层，<code>View.onScrollChanged</code> / Compose scroller
+自动发、无需 app 配合：</p>
+<ul>
+<li><strong><code>TYPE_VIEW_SCROLLED</code></strong>（带
+<code>scrollDeltaX/Y</code>）：<code>View.onScrollChanged</code> →
+<code>postSendViewScrolledAccessibilityEventCallback</code>
+每次滚动都发（fling 一帧一条，高频）。</li>
+<li><strong>WCC+<code>SUBTREE</code></strong>：Compose 只发 scroller
+单条并<strong>刻意抑制每个子项的 bounds 事件</strong>；View 侧走
+<code>notifySubtreeAccessibilityStateChangedIfNeeded</code>
+归并到祖先。</li>
+</ul>
+<p>纪律：</p>
+<ol type="1">
+<li><strong>滚动中绝不拉树</strong>——框架自己都在滚动中停预取（<code>isWindowScrolling</code>
+门，<code>AccessibilityInteractionClient</code>
+会作废滚动中窗口的预取结果），拉了也是脏的。</li>
+<li>SCROLLED 只置该窗口 dirty 位，不触发任何 IPC。</li>
+<li>等滚动静默（连续 SCROLLED 停止 + quiescence 超时）后做一次全量快照
+diff。</li>
+<li>主动翻页用<strong>主动驱动</strong>（5.2 第五步 exhaustList
+模式）：<code>performAction(ACTION_SCROLL_FORWARD)</code> → 等 SCROLLED
+静默 → dump → 指纹比对，服务自控节奏、零轮询。</li>
+<li>lazy 复用换 <code>SemanticsNode.id</code>：滚动前后按
+text+bounds+className 做行指纹，id 变化 ≠
+内容变化，否则每次滚动都误报「全表更新」。</li>
+</ol>
+<h3 data-number="5.4.8" id="必须手动周期触发的场景无事件清单收口"><span
+class="header-section-number">5.4.8</span>
+必须手动/周期触发的场景（无事件，清单收口）</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么没事件</th>
+<th>触发方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>基线建立</strong>：服务连上 / 新窗口首见 attach</td>
+<td>attach 不补发历史事件</td>
+<td><code>TYPE_WINDOW_STATE_CHANGED</code>/<code>TYPE_WINDOWS_CHANGED</code>
+首见该窗口时主动拉一次全量</td>
+</tr>
+<tr>
+<td><code>removeAllViews</code>/<code>removeViews</code></td>
+<td>framework 静默（盲区 1）</td>
+<td>心跳兜底</td>
+</tr>
+<tr>
+<td><code>FLAG_NOT_TOUCHABLE</code> overlay</td>
+<td>不进 <code>getWindows()</code>（盲区 2）</td>
+<td>心跳 + 结果对不上时的排查项</td>
+</tr>
+<tr>
+<td><strong>纯自绘内容</strong>（Canvas
+每帧重绘、不动属性不改语义：时钟、自绘进度条）</td>
+<td>a11y 事件 =「app 尽力通知」，绘制层变化零通知</td>
+<td><strong>唯一真正解不了的</strong>：只能周期重扫，或 app 侧补
+<code>sendAccessibilityEvent</code></td>
+</tr>
+<tr>
+<td>View 属性动画进行中</td>
+<td>setter 无 a11y 副作用</td>
+<td>等终态锚点，无需轮询</td>
+</tr>
+<tr>
+<td>Compose 被遮挡/未 placed 节点</td>
+<td>不进 diff 集（总闸门 3）</td>
+<td>心跳兜底</td>
+</tr>
+<tr>
+<td>失焦 / pause</td>
+<td>app 侧零事件（盲区 3）</td>
+<td>系统侧窗口表 focused/active diff 有信号，够用</td>
+</tr>
+</tbody>
+</table>
+<h3 data-number="5.4.9" id="事件差分分层性能口径"><span
+class="header-section-number">5.4.9</span> 事件差分分层（性能口径）</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>输入</th>
+<th>动作</th>
+<th>稳态频率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TYPE_WINDOW_STATE_CHANGED</code> /
+<code>TYPE_WINDOWS_CHANGED</code></td>
+<td>全量基线重建</td>
+<td>低频（页面/窗口切换）</td>
+</tr>
+<tr>
+<td><code>TYPE_WINDOW_CONTENT_CHANGED</code></td>
+<td>只 <code>refresh()</code> + diff <code>event.source</code>
+子树（框架已归并到 ≤10Hz/条；服务侧对同一 source 再 debounce
+200ms）</td>
+<td>中频</td>
+</tr>
+<tr>
+<td><code>TYPE_VIEW_SCROLLED</code></td>
+<td>只置窗口 dirty 位，不 IPC</td>
+<td>高频、纯标记</td>
+</tr>
+<tr>
+<td>心跳 1~2s</td>
+<td>只做结构指纹（树深/子数/text 哈希），指纹变了才细扫</td>
+<td>恒定低频</td>
+</tr>
+</tbody>
+</table>
+<p>成本边界：一次 <code>refresh()</code> = 一条 binder + 对端主线程一次
+preflight，而且事件差分的范围天然锁在「事件源子树」里。只要不做全树
+<code>findAccessibilityNodeInfosByViewId</code>、不在 SCROLLED
+上拉树，稳态开销就是每秒个位数的子树
+diff；<code>notificationTimeout = 100</code> 与框架的两个 100ms
+节流对齐即可。</p>
+<h2 data-number="5.5" id="陷阱清单"><span
+class="header-section-number">5.5</span> 陷阱清单</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>陷阱</th>
+<th>机理</th>
+<th>对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>拉到陈旧数据</td>
+<td><code>AccessibilityCache</code> 命中就不发 IPC</td>
+<td>事件到达后先让缓存自然失效；关键节点 <code>refresh()</code></td>
+</tr>
+<tr>
+<td>整树拉取超时</td>
+<td>单点查询 5s 上限、预取仅 50 节点</td>
+<td>分窗口/分屏拉；别指望一次 <code>DESCENDANTS_BREADTH_FIRST</code>
+全量</td>
+</tr>
+<tr>
+<td>主线程忙时扫描卡</td>
+<td>节点快照在 App 主线程生成</td>
+<td>接受异步性；扫描线程独立，null 重试</td>
+</tr>
+<tr>
+<td>服务收不到事件</td>
+<td><code>packageNames</code> 限定/闸门过滤</td>
+<td>留空 = 全包；<code>dumpsys accessibility</code> 看
+<code>mEventTypes</code></td>
+</tr>
+<tr>
+<td><code>getRootInActiveWindow</code> 为 null</td>
+<td>活动窗口未就绪/无窗口</td>
+<td>用 <code>getWindows</code> + <code>window.root</code> 兜底</td>
+</tr>
+<tr>
+<td>开服务拖慢全局 UI</td>
+<td>事件全量下发（<code>TYPES_ALL_MASK</code>）</td>
+<td>事件面收敛到 STATE/CONTENT_CHANGED；<code>notificationTimeout</code>
+调大</td>
+</tr>
+<tr>
+<td>权限被拒</td>
+<td>capability/flag 未声明或用户未勾</td>
+<td><code>serviceInfo</code> 回读自检，缺项引导用户开启</td>
+</tr>
+<tr>
+<td>用户隐私红线</td>
+<td>能读全系统 UI 内容</td>
+<td>采集最小化、明示用途；Play 商店对 a11y API 滥用审核严格</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="5.6" id="验证手段"><span
+class="header-section-number">5.6</span> 验证手段</h2>
+<ul>
+<li>开服务：<code>adb shell settings put secure enabled_accessibility_services com.pkg/.UiScanService &amp;&amp; adb shell settings put secure accessibility_enabled 1</code></li>
+<li>看状态：<code>adb shell dumpsys accessibility</code>（bound
+服务、eventTypes、三条 window id、窗口表全在里面）</li>
+<li>单测通道：<code>am instrument</code> +
+UiAutomation（免勾选，<code>getRootInActiveWindow</code> 同款 API）</li>
+<li>现成参考：厂商实现里的 Compose 虚拟树扫描器（监听
+<code>TYPE_WINDOW_CONTENT_CHANGED</code> 驱动重扫）与
+<code>ViewRootImpl</code> 的事件扩展，就是「事件驱动 +
+虚拟树遍历」的工程化样例。</li>
+</ul>
+<h1 data-number="6" id="风险与边界"><span
+class="header-section-number">6</span> 风险与边界</h1>
+<div class="callout danger">
+<p>无障碍服务是<strong>全系统 UI
+内容的读取能力</strong>，仅次于屏幕共享的最强隐私面之一。扫描器产品化必须：能力最小化（不开的
+capability/flag 不声明）、采集数据最小化、用户显式知情；滥用会被 Play
+商店下架、企业策略（<code>PolicyWarningUIController</code>）拦截。</p>
+</div>
+<div class="callout warn">
+<p>本源码基准为纯 AOSP；厂商树对 <code>ViewRootImpl</code>
+事件链有语音可访问扩展（content-changed 触发
+<code>VoiceManager</code>），与纯 AOSP 在 content-changed
+事件语义上有差异——跨树移植扫描器时先用 <code>git diff</code>
+摸清这些点。</p>
+</div>
+<ul>
+<li>性能边界：无服务时零成本；有服务时 App 每窗口一个
+<code>AccessibilityInteractionConnection</code> + 事件按 relevance
+过滤。扫描器自身要控制扫描频率（对齐 100ms 级节流）。</li>
+<li>正确性边界：快照协议决定了「读到的永远是过去」；要强一致只能
+<code>refresh()</code> + 重试。</li>
+<li>多屏边界：被 <code>ProxyManager</code> 代理的 display
+走代理进程，扫描器在该屏拿到的窗口集可能不完整。</li>
+</ul>
+<h1 data-number="7" id="源码路径参考"><span
+class="header-section-number">7</span> 源码路径参考</h1>
+<p>基准：Android 16（AOSP）；路径前缀均相对
+<code>frameworks/base/</code>。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>主题</th>
+<th>路径与符号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AMS 中枢</td>
+<td><code>services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java</code>（<code>sendAccessibilityEvent</code>、<code>updateServicesLocked</code>、<code>registerUiTestAutomationService</code>）</td>
+</tr>
+<tr>
+<td>服务连接</td>
+<td>同目录
+<code>AbstractAccessibilityServiceConnection.java</code>（<code>notifyAccessibilityEvent</code>、<code>getRelevantEventTypes</code>）、<code>AccessibilityServiceConnection.java</code>（<code>bindLocked</code>）</td>
+</tr>
+<tr>
+<td>安全策略</td>
+<td><code>AccessibilitySecurityPolicy.java</code>（<code>canRegisterService</code>、<code>canGetAccessibilityNodeInfoLocked</code>、<code>canRetrieveWindowsLocked</code>）</td>
+</tr>
+<tr>
+<td>窗口跟踪</td>
+<td><code>AccessibilityWindowManager.java</code>（<code>DisplayWindowsObserver</code>、<code>startTrackingWindows</code>）</td>
+</tr>
+<tr>
+<td>输入注入</td>
+<td><code>AccessibilityInputFilter.java</code>、<code>MotionEventInjector.java</code>、<code>SystemActionPerformer.java</code>、<code>gestures/</code></td>
+</tr>
+<tr>
+<td>UiAutomation</td>
+<td><code>core/java/android/app/UiAutomation.java</code>、<code>UiAutomationConnection.java</code>、services
+侧 <code>UiAutomationManager.java</code></td>
+</tr>
+<tr>
+<td>服务侧 API</td>
+<td><code>core/java/android/accessibilityservice/</code>（<code>AccessibilityService.java</code>、<code>AccessibilityServiceInfo.java</code>、<code>GestureDescription.java</code>）</td>
+</tr>
+<tr>
+<td>客户端 API</td>
+<td><code>core/java/android/view/accessibility/</code>（<code>AccessibilityInteractionClient.java</code>、<code>AccessibilityCache.java</code>、<code>AccessibilityNodeInfo.java</code>、<code>AccessibilityNodeProvider.java</code>、<code>AccessibilityWindowInfo.java</code>）</td>
+</tr>
+<tr>
+<td>App 侧实现</td>
+<td><code>core/java/android/view/</code>（<code>ViewRootImpl.java</code>、<code>AccessibilityInteractionController.java</code>、<code>View.java</code>）</td>
+</tr>
+<tr>
+<td>Compose 侧</td>
+<td><code>androidx</code> 仓库
+<code>compose/ui/ui/src/androidMain/kotlin/androidx/compose/ui/platform/AndroidComposeViewAccessibilityDelegateCompat.android.kt</code>
+等</td>
+</tr>
+<tr>
+<td>场景监听触发面</td>
+<td><code>core/java/android/view/View.java</code>（<code>setFlags</code>
+a11y
+块、<code>notifyViewAccessibilityStateChangedIfNeeded</code>）、<code>ViewGroup.java</code>（<code>addViewInner</code>）、<code>ViewRootImpl.java</code>（<code>handleWindowFocusChanged</code>、<code>SendWindowContentChangedAccessibilityEvent</code>）；system_server
+侧
+<code>services/core/java/com/android/server/wm/AccessibilityWindowsPopulator.java</code>、<code>services/accessibility/.../AccessibilityWindowManager.java</code>（<code>sendEventsForChangedWindowsLocked</code>、<code>windowMattersToAccessibilityLocked</code>）；SCVH
+入口
+<code>core/java/android/view/SurfaceView.java</code>（<code>onInitializeAccessibilityNodeInfoInternal</code>）</td>
+</tr>
+<tr>
+<td>滚动/动画触发面</td>
+<td><code>core/java/android/view/View.java</code>（<code>onScrollChanged</code>
+→
+<code>postSendViewScrolledAccessibilityEventCallback</code>；<code>setAlpha</code>/<code>setTranslationX</code>
+走 <code>invalidateViewProperty</code>，无 a11y
+副作用）、<code>ViewConfiguration.java</code>（<code>SEND_RECURRING_ACCESSIBILITY_EVENTS_INTERVAL_MILLIS = 100</code>）；Compose
+侧滚动事件 100ms 批与子项抑制（<code>SemanticsOwner</code>）</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="8" id="变更记录"><span
+class="header-section-number">8</span> 变更记录</h1>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>日期</th>
+<th>版本</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-10-30</td>
+<td>v1.0</td>
+<td>初稿：合并三篇调研 + AOSP 源码核验，新增「UI 扫描器实现」整章</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td>v1.1</td>
+<td>按 AOSP <code>frameworks/base</code>
+逐符号复核修订：<code>getRelevantEventTypes</code>
+改为条件叠加口径；<code>isAccessibilityTool</code> 修正为 XML 属性（无
+flag 常量）；UiAutomation 注册落点与自动 flags
+补全；厂商语音扩展的归属改为「厂商树/WIP 分支，AOSP 为纯上游」</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td>v1.2</td>
+<td>新增「场景变化监听速查」整节：View/Compose 属性变化事件面、activity
+resume/pause、addView/overlay、multiwindow/SCVH
+的信号与三大硬盲区（removeAllViews 静默、失焦/pause
+无事件、NOT_TOUCHABLE overlay 不进窗口表）+ 心跳兜底与处理骨架；main
+分支三路并行逐符号核验</td>
+</tr>
+<tr>
+<td>2026-10-30</td>
+<td>v1.3</td>
+<td>5.4 追加动画/滚动/手动触发三小节：View
+属性动画中间帧零事件（<code>invalidateViewProperty</code> 无 a11y
+路径）、quiescence 静默判定、SCROLLED
+作废缓存语义与滚动纪律、无事件场景收口清单（含纯自绘内容唯一无解项）、事件差分分层性能口径</td>
+</tr>
+<tr>
+<td>2026-11-27</td>
+<td>v1.4</td>
+<td>叙述可读性改写：流程/要点段拆短句、补主语，术语首次出现处顺带点明含义；全部事实、类名/方法名、表格、图与代码不变</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+1	架构文档	android-boot-system-service-lifecycle.md	2026-11-27	- [**Android 开机与关键系统服务启动：init、AMS/PMS/IMS/WMS 与生命周期**](android-boot-system-service-lifecycle.html) [评审中]{.badge data-s="评审中"} · v1.2 · 2026-11-27 [从 PID 1 的 init、rc 事件、Zygote 一路讲到 SystemServer，沿 ATMS/AMS、Power、DMS、PMS、IMS/WMS 的创建、发布、回接和 ready，按实际源码解释顺序与依赖；分清原生进程、Java 服务对象、用户服务和异步完成，而不只是列一张服务表。]{.doc-summary}

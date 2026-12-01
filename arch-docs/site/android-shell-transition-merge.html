@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shell Transition 多进程请求组合、动画合并与 ready group</title>
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { color: #008000; } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { color: #008000; font-weight: bold; } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */</style>
+<style>
+:root{--bg:#fff;--fg:#1f2328;--muted:#656d76;--border:#d8dee4;--side:#f6f8fa;
+  --accent:#0969da;--code:#f6f8fa;--info:#ddf4ff;--warn:#fff8c5;--danger:#ffebe9;--ok:#dafbe1}
+[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--border:#30363d;--side:#161b22;
+  --accent:#4493f8;--code:#161b22;--info:#0c2d6b;--warn:#3b2e00;--danger:#490202;--ok:#033a16}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg)}
+.layout{display:flex}
+aside{position:sticky;top:0;height:100vh;width:270px;flex-shrink:0;overflow-y:auto;
+  background:var(--side);border-right:1px solid var(--border);padding:24px 14px}
+aside .home{display:block;font-weight:600;color:var(--fg);text-decoration:none;margin:0 8px 16px}
+#toc a{display:block;padding:3px 10px;color:var(--muted);text-decoration:none;font-size:14px;
+  border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.h2{padding-left:26px;font-size:13px}
+#toc a:hover{color:var(--fg)}
+#toc a.active{color:var(--accent);border-left-color:var(--accent)}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:44px 60px 120px}
+header{border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:12px}
+header h1.title{font-size:30px;margin:0 0 6px;border:0}
+.summary{color:var(--muted);margin:0 0 10px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.badge{padding:1px 10px;border-radius:10px;font-size:12px;border:1px solid var(--border);background:var(--side);color:var(--fg)}
+.badge[data-s="草稿"]{background:var(--warn)} .badge[data-s="评审中"]{background:var(--info)}
+.badge[data-s="已定稿"]{background:var(--ok)} .badge[data-s="已废弃"]{background:var(--danger)}
+h1{font-size:23px;margin-top:52px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h2{font-size:19px;margin-top:34px} h3{font-size:16px;margin-top:26px}
+.header-section-number{color:var(--accent);margin-right:8px}
+a{color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 12px;text-align:left}
+th{background:var(--side)}
+code{background:var(--code);padding:2px 6px;border-radius:4px;font-size:13px}
+pre:not(.mermaid){background:var(--code);padding:14px 16px;border-radius:6px;overflow-x:auto}
+pre code{padding:0;background:none}
+div.sourceCode{background:none}
+blockquote{margin:16px 0;padding:4px 16px;color:var(--muted);border-left:4px solid var(--border)}
+.callout{padding:10px 16px;border-radius:6px;margin:16px 0;border-left:4px solid}
+.callout p{margin:6px 0}
+.callout.info{background:var(--info);border-color:#0969da}
+.callout.warn{background:var(--warn);border-color:#bf8700}
+.callout.danger{background:var(--danger);border-color:#cf222e}
+.callout.ok{background:var(--ok);border-color:#1a7f37}
+.diagram,figure{margin:24px 0;padding:12px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;cursor:zoom-in;overflow-x:auto}
+/* 图表卡片向两侧页边距各外扩 40px，给宽图多留空间（main 左右 padding 为 60px） */
+.diagram{margin-left:-40px;margin-right:-40px}
+.diagram:hover,figure:hover{box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.diagram pre.mermaid{margin:0;background:none}
+figure img{max-width:100%}
+figcaption{color:var(--muted);font-size:13px;margin-top:10px}
+ul.task-list{list-style:none;padding-left:8px}
+/* 苏格拉底提问等折叠答案：<details><summary>…</summary> 内容 </details> */
+details{margin:8px 0 18px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:var(--side)}
+details>summary{cursor:pointer;color:var(--accent);font-size:14px}
+details[open]>summary{margin-bottom:6px}
+details>:last-child{margin-bottom:4px}
+#modal{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.75);
+  align-items:center;justify-content:center;cursor:zoom-out}
+#modal .box{background:var(--bg);padding:24px;border-radius:8px;max-width:96vw;max-height:94vh;overflow:auto}
+#modal svg,#modal img{max-width:none!important;min-width:60vw;height:auto}
+.tools{position:fixed;right:20px;bottom:20px;display:flex;gap:8px}
+.tools button{border:1px solid var(--border);background:var(--side);color:var(--fg);
+  border-radius:6px;padding:6px 12px;cursor:pointer}
+.doc-list ul{padding-left:20px}
+.doc-list li{margin:10px 0}
+.doc-list .doc-summary{display:block;color:var(--muted);font-size:14px}
+@media (max-width:900px){aside{display:none} main{padding:24px} .diagram{margin-left:0;margin-right:0}}
+@media print{aside,.tools{display:none} main{max-width:none;padding:0}
+  .diagram,figure,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="home" href="index.html">📚 我的文档</a>
+    <nav id="toc"></nav>
+  </aside>
+  <main>
+    <header>
+      <h1 class="title">Shell Transition 多进程请求组合、动画合并与
+ready group</h1>
+      <p class="summary">用应用 A 点返回、后排按键把 display 3
+置顶这两件事同时发生的例子，把四件容易混的事拆开讲：WM
+怎么把多个请求合并进同一场 transition、ready
+为什么能被撤销、同步完成到底在等什么、Shell
+又怎么合并动画；并解释这轮页面切换为什么等了约 5 秒。</p>
+      <div class="meta">
+        <span class="badge" data-s="评审中">评审中</span>
+        <span>版本 v1.2</span>
+        <span>作者 我</span>
+        <span>更新 2026-11-27</span>
+      </div>
+    </header>
+    <article id="content">
+<p><strong>Transition 系列总入口</strong>：<a
+href="android-transition-end-to-end-guide.html">从应用启动到动画收尾的全链路导航</a>。
+本篇负责并发请求与等待阶段：区分 WM 收集期组合、ready group、同步交付和
+Shell 动画 merge。</p>
+<!-- keywords: Shell Transition, ActionChain, ReadyTrackerOld, BLASTSyncEngine, mergeAnimation -->
+<blockquote>
+<p>最后更新: 2026-11-27 · 无对应代码提交（纯流程/测试/对比类文档）</p>
+</blockquote>
+<h1 data-number="1" id="速查先分清三个边界"><span
+class="header-section-number">1</span> 速查：先分清三个边界</h1>
+<div class="callout info">
+<p><strong>源码基线：Android 16。</strong>
+本文讨论厂商树中的具体实现，不把其中的策略当作所有 Android
+版本的保证。应用名统一使用 A/B。</p>
+<p>多进程提供了并发请求来源，但 <strong>transition
+不按应用进程隔离</strong>。真正影响合并行为的是请求路径、目标
+display、WM 是否仍在收集，以及 Shell 的播放 track。</p>
+</div>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>容易混淆的概念</th>
+<th>正确边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WM 请求合并与 Shell 动画合并</td>
+<td>前者可能共用一个 transition 和 SyncGroup；后者面对已经分别送到 Shell
+的 transition</td>
+</tr>
+<tr>
+<td><code>STARTED</code> 与开始播放</td>
+<td><code>STARTED</code> 仍允许收集；WM 到 <code>PLAYING</code>
+后不再向这场 transition 收集新参与者</td>
+</tr>
+<tr>
+<td><code>ready=true</code> 与画面已更新</td>
+<td>ready 是可撤销条件；还需完成同步、发送事务、由 Shell
+应用事务，最终才能呈现在屏幕上</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="2" id="问题场景与可确认的证据"><span
+class="header-section-number">2</span> 问题场景与可确认的证据</h1>
+<p>多屏车机，本文只讨论两块参与交互的屏：前排 display 0 的应用 A
+正在播放视频，后排 display 3 的应用 B 显示控制页面。前排用户点击应用 A
+的返回按钮时，后排遥控器按键触发系统把 display 3 移到 display
+树顶端。</p>
+<p>两件事不能混为一谈：应用 B
+是按键交互所在的页面；<code>dispToTop</code> 是 <strong>system_server
+发起的 display 排序操作</strong>，不是应用 B 启动了一个新的前台
+Activity。</p>
+<p>记录中的关键时间线如下。时间只用于定位这轮操作，源码定位一律使用符号与路径。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>时间</th>
+<th>已观察到的事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13:20:13.633</td>
+<td>应用 A 播放页的返回控件消费触摸</td>
+</tr>
+<tr>
+<td>13:20:13.727</td>
+<td>应用 A 的 finish 对应 <code>#393 CLOSE</code> 请求</td>
+</tr>
+<tr>
+<td>13:20:13.735</td>
+<td>应用 A 首页已收到 <code>Resumed</code> 生命周期</td>
+</tr>
+<tr>
+<td>13:20:13.756</td>
+<td><code>dispToTop</code> 被组合进同一场 <code>#393</code></td>
+</tr>
+<tr>
+<td>13:20:18.727</td>
+<td>SyncGroup 393 因 not-ready 超时；display 0 为 true，display 3 为
+false</td>
+</tr>
+<tr>
+<td>13:20:18.745</td>
+<td>WM 记录该 transition 完成；<code>sent</code> 延迟约 5002ms</td>
+</tr>
+</tbody>
+</table>
+<p>以下为这轮系统日志的原文判据行，按时间顺序排列；未改包名、未截断消息体。筛选标签为
+<code>TransitionChain</code>、<code>BLASTSyncEngine</code>、<code>Transition</code>、<code>WindowManager</code>。</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode log"><code class="sourceCode logfile"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>11-04 13:20:13.756469  3148  3269 W TransitionChain: Combining dispToTop into #393(CLOSE|R|0x0) from AR.finish-app-request</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>11-04 13:20:18.727930  3148  3180 W BLASTSyncEngine: Sync group 393 timed-out because not ready. If you see this, please file a bug.</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>11-04 13:20:18.727940  3148  3180 E Transition: #393 readiness timeout. state=1</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>11-04 13:20:18.727975  3148  3180 E Transition:    met conditions: [{Legacy: used=true deferDepth=0 group={Display{#10 state=ON size=800x480 ROTATION_0}=true, Display{#11 state=ON size=1920x532 ROTATION_0}=true, Display{#0 state=ON size=2560x1600 ROTATION_0}=true, Display{#3 state=ON size=3840x2160 ROTATION_0}=false, Display{#1 state=ON size=2560x1600 ROTATION_0}=true, Display{#2 state=ON size=5120x1600 ROTATION_0}=true}}]</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>11-04 13:20:18.727978  3148  3180 E Transition:    unmet conditions: []</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>11-04 13:20:18.745109  3148  3177 V WindowManager: Finish Transition (#393): created at 11-04 13:20:13.727 collect-started=0.046ms request-sent=0.106ms started=11.66ms ready=11.651ms sent=5002.331ms commit=6.025ms finished=5017.612ms</span></code></pre></div>
+<p>这能确认一件事：<strong>ready 之后又被重新置为
+not-ready，最终超时发送</strong>。但不能据此断言应用 A 的所有绘制都在
+11.65ms 内完成，也不能还原哪条线程曾先拿到锁。超时时没有
+<code>Unfinished container</code>，说明同步成员在那个检查时刻已完成——这并不等于它们在最初
+ready 时就已完成。</p>
+<h1 data-number="3" id="生命周期状态ready-与发送不是同一件事"><span
+class="header-section-number">3</span> 生命周期：状态、ready
+与发送不是同一件事</h1>
+<p>先分清三条轴：<strong>状态</strong>表示 WM
+正在处理哪一阶段；<strong>ready</strong>表示相关 WM
+操作是否已齐备；<strong>同步完成</strong>表示参与容器的最终状态是否已满足同步要求。它们不能互相替代。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>WM 状态</th>
+<th>含义</th>
+<th>能否继续收集</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STATE_PENDING = -1</code></td>
+<td>对象已创建，尚未开始收集；可能等待排队</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>STATE_COLLECTING = 0</code></td>
+<td><code>startCollecting()</code> 创建
+SyncGroup，记录参与者的起始状态</td>
+<td>是</td>
+</tr>
+<tr>
+<td><code>STATE_STARTED = 1</code></td>
+<td><code>start()</code> 已执行，开始把 readiness 判定应用到
+SyncGroup</td>
+<td><strong>是</strong></td>
+</tr>
+<tr>
+<td><code>STATE_PLAYING = 2</code></td>
+<td><code>onTransactionReady()</code> 已取走同步事务，WM 不再向此
+transition 收集</td>
+<td>否</td>
+</tr>
+<tr>
+<td><code>STATE_FINISHED = 4</code></td>
+<td>完成 WM 侧收尾</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+<p><code>ready</code>、<code>sent</code>
+是条件或统计时间点，<strong>不是两个额外的状态</strong>。日志中的
+<code>state=1</code> 是 <code>STARTED</code>，不能说成状态值为
+<code>COLLECTING</code>；但 <code>STARTED</code> 仍属于
+<code>isCollecting()</code>
+接受的范围。对象创建也不等于开始收集：排队时两者可以分开。</p>
+<h2 data-number="3.1" id="正式-start-与-ready-的区别"><span
+class="header-section-number">3.1</span> 正式 start 与 ready 的区别</h2>
+<p>在 WM 发起、由 Shell 响应的常见路径中，WM 先发
+<code>requestStartTransition</code>；Shell 处理请求后，通过
+WindowOrganizer 回到 WM 调用
+<code>Transition.start()</code>。这表示正式启动 WM 侧
+transition，<strong>不表示 Shell 已开始播放动画</strong>。</p>
+<p><code>applyReady()</code> 在 <code>STATE_STARTED</code>
+之前直接返回；start 之后，它把当前 readiness 的计算结果传给
+<code>BLASTSyncEngine.setReady()</code>。legacy
+路径允许在继续收集的同时再次修改这个结果，因此 <code>true</code>
+并不是锁死的最终裁决。</p>
+<p>统计中的 <code>ready</code> 记录<strong>最后一次</strong> ready 从
+false 变成 true 的时间；撤回成 false
+并不会清空这项历史记录。<code>start()</code> 内先调
+<code>applyReady()</code>，再记录 <code>started</code>
+时间，所以两项统计出现微小的 <code>ready &lt; started</code>
+不代表时序倒置，也不是一次独立的 app 绘制事件。</p>
+<h2 data-number="3.2" id="从-ready-到同步事务交付还有哪些门"><span
+class="header-section-number">3.2</span> 从 ready
+到同步事务交付还有哪些门</h2>
+<p>常规结算由 <code>RootWindowContainer</code> 的 surface placement 调用
+<code>BLASTSyncEngine.onSurfacePlacement()</code>，后者调用各 SyncGroup
+的 <code>tryFinish()</code>。主要检查顺序为：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>门</th>
+<th>检查</th>
+<th>未通过的影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>readiness</td>
+<td><code>SyncGroup.mReady</code></td>
+<td>直接返回，本轮不再检查成员同步</td>
+</tr>
+<tr>
+<td>依赖</td>
+<td><code>mDependencies</code> 是否为空</td>
+<td>等其它 SyncGroup 完成</td>
+</tr>
+<tr>
+<td>同步成员</td>
+<td>各 root member 的 <code>isSyncFinished(group)</code></td>
+<td>等仍未完成的容器子树</td>
+</tr>
+</tbody>
+</table>
+<p>成员同步不是“每个容器都强制重画一帧”。<code>WindowContainer</code>
+聚合子树状态，<code>WindowState</code> 根据可见性、同步方式及 draw
+状态参与判定；不可见或不需等待的成员可直接满足条件。因而 <strong>WM
+ready、窗口绘制完成、SurfaceFlinger 已呈现</strong>是三个不同结论。</p>
+<p><code>TransitionController.SYNC_METHOD</code> 还受
+<code>persist.wm.debug.shell_transit_blast</code> 控制，可选择 BLAST 或
+NONE；仅凭这段超时日志无法确认设备取值。因此本文保留“成员同步完成”的表述，不把“正在等应用下一帧”当作已证明的现场事实。</p>
+<p>这些检查不是一个严格串行的“先 ready，再开始画帧”过程：应用绘制可以与
+WM 操作并行，任何一边先完成，最终都要等所需条件同时满足。</p>
+<h2 data-number="3.3" id="同步回调发送播放与结束"><span
+class="header-section-number">3.3</span> 同步回调、发送、播放与结束</h2>
+<p>检查通过后，<code>SyncGroup.finishNow()</code>
+汇集成员的同步事务，回调
+<code>Transition.onTransactionReady()</code>。WM
+在此提交可见性状态、解析动画目标、准备 start/finish 事务，并将状态推进到
+<code>PLAYING</code>，随后把 <code>TransitionInfo</code> 和事务交给
+Shell。</p>
+<p>这个阶段关闭的是 <strong>WM 对这场 transition
+的收集边界</strong>。<code>Sent Transition</code>
+只表示发送流程，不是物理屏幕的呈现回执。Shell 收到后还可能等待正在播放的
+track、尝试 merge，或选择动画
+handler；应用事务和实际显示也有各自的提交时机。</p>
+<p>Shell 完成或合并相关动画后通知 WM 收尾。finish
+事务恢复最终层级、可见性及其它终态；不是每个 transition 都要销毁
+Activity 或 Surface，<code>TO_FRONT</code> 等切换通常保留对象。</p>
+<p>同步期间，部分相关 surface
+操作或可见性提交会被协调到同步事务中，这能解释页面切换迟迟不生效；<strong>不应泛化为“整个视频和所有窗口内容必然从
+created 起冻结”</strong>。视频子 Surface 的 buffer 更新、View
+绘制与窗口同步要分别分析。</p>
+<h1 data-number="4" id="ready-group谁写入在哪里重新判断"><span
+class="header-section-number">4</span> ready
+group：谁写入，在哪里重新判断</h1>
+<p>本例使用 legacy ready group
+判定。<code>Transition.ReadyTrackerOld.mReadyGroups</code> 按
+DisplayContent 保存状态；<code>setReadyFrom(wc, ready)</code>
+从容器向上寻找所属 display，再更新该 entry。<strong>它不是按 PID
+分配的完成票，也不是逐请求的引用计数。</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>写入或控制方式</th>
+<th>语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requestTransitionIfNeeded()</code> 的 collecting 分支</td>
+<td>对 <code>readyGroupRef</code> 所属 display 调
+<code>setReady(..., false)</code></td>
+</tr>
+<tr>
+<td><code>snapshotStartState()</code> → <code>addGroup()</code></td>
+<td>新组使用当前 <code>mReadyOverride</code> 作初值；通常是
+false，但不是永远 false</td>
+</tr>
+<tr>
+<td><code>DisplayContent.executeAppTransition()</code> / 显式
+<code>setReady(..., true)</code></td>
+<td>标记相应 display 就绪；Activity
+生命周期只是常见来源，并非唯一来源</td>
+</tr>
+<tr>
+<td><code>setAllReady()</code></td>
+<td>对当前组和后续新组启用 ready override；仍受 defer 等整体限制</td>
+</tr>
+<tr>
+<td><code>deferTransitionReady()</code> /
+<code>continueTransitionReady()</code></td>
+<td>通过 defer depth 暂缓 readiness 及恢复检查</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="4.1" id="判断链与两个容易误读的结果"><span
+class="header-section-number">4.1</span> 判断链与两个容易误读的结果</h2>
+<p>group 更新触发 <code>checkReady()</code>，进而调
+<code>Transition.applyReady()</code>。在本文的 legacy 路径中，它通过
+<code>allReady()</code> 同时检查 ReadyCondition 与
+ReadyTrackerOld，再把结果写到 <code>SyncGroup.mReady</code>；正常
+surface placement 的 <code>tryFinish()</code> 随后使用这个结果。</p>
+<p><code>ReadyTrackerOld.allReady()</code> 检查已使用标记和 defer
+depth，再检查仍 attached 且 visible 的 ready group；override
+起作用的方式是修改已有 group 和后续 group
+的初值。注意不能把它简化成“所有曾见过的 display 无条件 AND”；full ready
+tracking 的配置也会改变 legacy group 是否参与最终门控。</p>
+<p>两个直接影响日志解释的性质：</p>
+<ul>
+<li><strong>已 meet 仍可重新变为 not-ready。</strong> Legacy condition
+可以留在 <code>mMet</code> 里，但 <code>checkReady()</code> 会反复调用
+<code>applyReady()</code>，每次都重新检查当前 group 值。</li>
+<li>因此 <strong><code>unmet conditions: []</code> 不保证
+<code>SyncGroup.mReady=true</code></strong>。本例 Legacy 已列在 met
+中，而 display 3 的当前值是 false；再次计算仍不允许交付同步事务。</li>
+</ul>
+<p>新请求只是修改 readiness，它不必已经建好新的
+SyncGroup，甚至不必已把同一个容器加进同步成员列表——<code>setReadyFrom()</code>
+自己就能通过 map 的 <code>put()</code> 插入 display entry。<strong>ready
+group 与同步参与者集合是两套数据结构</strong>。</p>
+<h1 data-number="5" id="正常单应用切换没有外来请求干扰"><span
+class="header-section-number">5</span>
+正常单应用切换：没有外来请求干扰</h1>
+<p>这里的“单进程”指只有应用 A
+发起业务切换，不是整条流水线只经过一个进程：Activity 请求仍要经过
+system_server 与 Shell。</p>
+<p>应用 A 从播放页返回首页时，WM 根据 finish 路径及现有 ActionChain
+创建或复用 transition，记录播放页关闭、首页返回前台等变化。待 WM
+操作就绪及所需同步都满足后，再交给 Shell 播放。</p>
+<p>以下是<strong>正常流程示意</strong>，不把另一种 transition
+的耗时冒充本次 CLOSE 的实测结果；WM
+操作与绘制可并行，图中只强调它们都必须在正常同步交付前满足。</p>
+<div class="diagram"
+data-caption="单应用返回：WM readiness 与同步完成共同控制交付">
+<pre class="mermaid">sequenceDiagram
+    participant A as 应用 A
+    participant W as WM 与 Transition
+    participant S as SyncGroup
+    participant H as Shell
+    A-&gt;&gt;W: finish 播放页&lt;br/&gt;首页回到前台
+    W-&gt;&gt;S: startCollecting&lt;br/&gt;加入同步成员
+    W-&gt;&gt;H: requestStartTransition
+    H--&gt;&gt;W: WindowOrganizer 回调&lt;br/&gt;Transition.start
+    W-&gt;&gt;W: WM 操作完成&lt;br/&gt;更新 ready group
+    W-&gt;&gt;S: applyReady 得到 true
+    Note over A,S: 所需绘制和窗口同步&lt;br/&gt;可与 WM 操作并行
+    A--&gt;&gt;S: 所需同步满足
+    W-&gt;&gt;S: onSurfacePlacement
+    S-&gt;&gt;S: tryFinish&lt;br/&gt;ready、依赖、成员全部通过
+    S--&gt;&gt;W: finishNow&lt;br/&gt;onTransactionReady
+    W-&gt;&gt;H: TransitionInfo&lt;br/&gt;start 与 finish 事务
+    H-&gt;&gt;H: 应用事务并播放
+    H--&gt;&gt;W: finishTransition&lt;br/&gt;完成终态清理</pre>
+</div>
+<p>只要所需 display 的
+readiness、同步成员和依赖均完成，正常路径就能继续；<strong>“只有应用
+A”不保证固定毫秒级耗时</strong>，应用绘制慢、依赖未解除或 handler
+延迟都可能增加等待。</p>
+<h1 data-number="6" id="多来源请求先区分两层合并"><span
+class="header-section-number">6</span> 多来源请求：先区分两层合并</h1>
+<h2 data-number="6.1"
+id="wm-请求组合复用一场仍在收集的-transition"><span
+class="header-section-number">6.1</span> WM 请求组合：复用一场仍在收集的
+transition</h2>
+<p>Activity 启动、finish、task 调整、display
+排序并不全部走同一个函数。这里专门分析 <code>dispToTop</code> 所用的
+<code>requestTransitionIfNeeded()</code> 路径。</p>
+<p><code>ActionChain.startTransit()</code> 将操作关联到适用的
+transition。若此时关联的是仍在收集的
+transition，<code>requestTransitionIfNeeded()</code>
+不必创建新的对象，而会执行：</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>chain<span class="op">.</span><span class="fu">getTransition</span><span class="op">().</span><span class="fu">setReady</span><span class="op">(</span>readyGroupRef<span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span></code></pre></div>
+<p>因此，日志里的 <code>Combining dispToTop into #393</code> 是
+<strong>新操作组合进既有 #393</strong>，不是已经创建了另一个
+<code>TO_FRONT</code> 对象、再将两个对象合为一个。display 置顶请求使用
+<code>TO_FRONT</code> 类型，也不代表应用 B 的 Activity
+一定发生了前台切换。</p>
+<p>这类修改通过共同的 transition 与 SyncGroup 影响应用 A：</p>
+<ul>
+<li><strong>不同 display：</strong> 对 display 3 的 readiness
+写入，会影响同场 transition 的整体 ready；display 0 为 true
+不足以让整场放行。</li>
+<li><strong>相同 display：</strong> 同一 ready group
+也可能被后来的请求改回 false；是否跨进程不是必要条件。</li>
+<li><strong>相同进程：</strong> 同一应用的并发操作也可能组合；process ID
+不是合并或隔离边界。</li>
+</ul>
+<h2 data-number="6.2" id="请求到达不同阶段时会影响什么"><span
+class="header-section-number">6.2</span>
+请求到达不同阶段时，会影响什么</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>原 transition 所处阶段</th>
+<th>后来的操作可能走的路径</th>
+<th>对原 transition 的影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对象 pending、尚未收集</td>
+<td>等待排队，或关联其它正在收集的 transition</td>
+<td>不能仅因对象已创建就判断能合并进它</td>
+</tr>
+<tr>
+<td><code>COLLECTING</code>、尚未正式 start</td>
+<td>组合进当前收集，写入相应 ready group</td>
+<td>增加 readiness
+等待；若没有相应恢复，<strong>这时也可能超时</strong></td>
+</tr>
+<tr>
+<td><code>STARTED</code>、尚未 ready</td>
+<td>同场组合，继续等待相关操作</td>
+<td>正常操作若有完整恢复链能继续；有 Activity 事件也不保证无延迟</td>
+</tr>
+<tr>
+<td><code>STARTED</code>、曾 ready 但未交付同步事务</td>
+<td>再写 group，重新计算整体 readiness</td>
+<td>可以把 <code>SyncGroup.mReady</code> 从 true 撤回
+false；这是本例命中的窗口</td>
+</tr>
+<tr>
+<td>WM 已进入 <code>PLAYING</code></td>
+<td>另建、排队，或组合进其它仍在收集的 transition</td>
+<td>不再向旧场收集；但后续播放仍可能受 track、同步依赖或 Shell merge
+影响</td>
+</tr>
+<tr>
+<td>旧场已结束</td>
+<td>后续请求按当时的 WM/Shell 状态处理</td>
+<td>不再修改旧场 readiness，不代表后续没有新的等待</td>
+</tr>
+</tbody>
+</table>
+<p><strong>危险条件不是“刚好在 ready
+后插入”这件事本身，而是三步连起来：收集仍开放 → 新请求撤回或增加
+readiness → 该操作缺少匹配的恢复。</strong> 这个组合既可以发生在首次
+ready 之前，也可以发生在 ready 之后。</p>
+<h2 data-number="6.3" id="本例为何撤销了应用-a-已达到的-ready"><span
+class="header-section-number">6.3</span> 本例为何撤销了应用 A 已达到的
+ready</h2>
+<p>finish 先建立 #393；随后按键调用
+<code>WindowManagerService.moveDisplayToTopInternal()</code>。在被分析的实现中，<code>dispToTop</code>
+组合到 #393，并通过上述分支把 display 3 标成 false。</p>
+<p>纯 display
+排序在当前调用中同步完成；该合并分支却没有在这条路径的收尾处恢复相应
+ready。<strong>并非 Android 只有 Activity 事件能恢复
+ready，而是这个操作没有履行自己增加的 readiness 等待。</strong></p>
+<p>同时还要保留另一条独立链：<code>recordTaskOrder()</code> 记录初始
+task/display 顺序，源码明确说明它
+<strong>不收集参与者</strong>；<code>onTransactionReady()</code> 里的
+<code>collectOrderChanges()</code> 再根据起始、ready
+及当前顺序补充变化。所以修复后依然可以记录并报告 display
+排序，同时不撤回旧场 ready——这就是“排序变化保留、readiness
+故障消失”并不矛盾的原因。</p>
+<div class="diagram"
+data-caption="本例的共享状态：display 0 已就绪，display 3 使整体 readiness 撤回">
+<pre class="mermaid">flowchart TB
+    A["#393 仍在 STARTED&lt;br/&gt;已达到一次 ready"]
+    B["dispToTop 请求关联到 #393&lt;br/&gt;没有新建另一场 TO_FRONT"]
+    C["setReadyFrom(display 3, false)&lt;br/&gt;display 0 保持 true"]
+    D["checkReady → applyReady → allReady&lt;br/&gt;SyncGroup.mReady 变为 false"]
+    E["常规 tryFinish 在 readiness 门返回&lt;br/&gt;不会交付同步事务"]
+    F["这条路径未恢复 ready&lt;br/&gt;超时回调强制 finishNow"]
+    A --&gt; B --&gt; C --&gt; D --&gt; E --&gt; F</pre>
+</div>
+<p>记录中的 <code>ready</code> 比组合日志更早，而 <code>sent</code>
+在超时之后。这证明组合发生时旧场尚能收集；<strong>无需补造“输入线程抢在遍历线程前面拿锁”来解释</strong>。当时可能仍在等待同步、surface
+placement 或其它处理，已有日志不能继续分辨。</p>
+<h2 data-number="6.4" id="shell-动画-merge两个对象仍有各自身份"><span
+class="header-section-number">6.4</span> Shell 动画
+merge：两个对象仍有各自身份</h2>
+<p>WM 进入 <code>PLAYING</code> 后，新的一场 transition 可继续到
+Shell，但不保证立即播放：它可能进入 ready-during-sync 队列，或等待所属
+track 的活跃动画。<code>processReadyQueue()</code> 在旧场仍 animating
+时向旧 handler 调 <code>mergeAnimation()</code>。</p>
+<p>merge 接不接受，由 handler
+的执行和回调决定，而不是这个方法返回一个统一的 true/false。如果传入的
+merge finish callback 被调用了，Shell 会进入
+<code>onMerged()</code>，把两场的后续处理关联起来；否则新场仍可能留在队列里。</p>
+<p><strong>默认 handler 的具体例子：</strong> 当前
+<code>DefaultTransitionHandler.mergeAnimation()</code> 找到旧场 animator
+后，向动画 executor 提交 <code>anim.end()</code>。这个方法没有应用新场的
+<code>startT/finishT</code>，也没有调用传入的 merge finish
+callback。其效果是促使旧动画提前结束，再让排队的新场继续处理；不能说成“两场已被真正合成”。其它
+handler 需分别看源码契约。</p>
+<p>由此可见，新场不仅可能等待旧场，也可能改变旧场的动画结束时机。它不等价于
+WM 的 group 写入，不能概括成“发送后完全互不阻塞”。不同 track
+在满足条件时可以并行，存在冲突时仍可能等待。</p>
+<p>辨别方法：<strong>WM 组合看的是同一个 #N 的 collecting/request
+日志；Shell merge 看的是两个 #N、track 与 handler 回调。</strong>
+不要用“旧场还没 finished”代替“旧场仍在 collecting”——旧动画还在播放时，WM
+的收集边界早已关闭。</p>
+<h1 data-number="7" id="诊断与修复保留对象-id定位缺失的恢复"><span
+class="header-section-number">7</span> 诊断与修复：保留对象
+ID，定位缺失的恢复</h1>
+<h2 data-number="7.1" id="从日志区分三类等待"><span
+class="header-section-number">7.1</span> 从日志区分三类等待</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>观测</th>
+<th>可以确认什么</th>
+<th>不能直接推出什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Combining dispToTop into #N</code></td>
+<td>操作组合到既有 transition</td>
+<td>不保证出现超时，也不能单凭此行判定有没有修复</td>
+</tr>
+<tr>
+<td><code>timed-out because not ready</code></td>
+<td><code>onTimeout()</code> 检查时，成员及依赖已完成而
+<code>mReady</code> 为 false</td>
+<td>不能证明此前全过程从未等待 app 绘制</td>
+</tr>
+<tr>
+<td><code>Unfinished container</code> /
+<code>Unfinished dependency</code></td>
+<td>超时检查中还有同步成员或依赖未完成</td>
+<td>不能一律归为 ready group 记账错误</td>
+</tr>
+<tr>
+<td><code>met</code> 中的 Legacy 含 false
+group，<code>unmet: []</code></td>
+<td>legacy 当前 group 状态仍可阻止整体 ready</td>
+<td><code>unmet</code> 为空不等于同步完成或已经发送</td>
+</tr>
+<tr>
+<td><code>ready</code> 早、<code>sent</code> 晚</td>
+<td>两个记录点之间存在等待或撤销 readiness</td>
+<td>不是一次不可撤销 ready 到发送的连续计时，也不是 app 绘制耗时</td>
+</tr>
+<tr>
+<td>Shell 提示另一场 ready 时旧场仍在 animating</td>
+<td>进入 Shell 的 track/merge 决策</td>
+<td>不代表两个对象已经成功合并，也不代表立即播放</td>
+</tr>
+</tbody>
+</table>
+<p>以下命令用于初步定位。保留整行及 transition
+ID，后续按时间窗、相关标签一次性抽取；不要只抽 <code>sent</code>
+数值，否则失去同场关联。</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="at">-nE</span> <span class="st">&#39;TransitionChain: Combining|readiness timeout|timed-out because not ready|Unfinished container|Unfinished dependency&#39;</span> merged_logcat.txt</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="at">-n</span> <span class="st">&#39;Finish Transition (#393)&#39;</span> merged_logcat.txt</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="at">-nE</span> <span class="st">&#39;#393|Sync group 393|met conditions|unmet conditions&#39;</span> merged_logcat.txt</span></code></pre></div>
+<p>若使用最初的统计日志作为比较对象，必须先核对 transition
+类型、请求来源、display、track 和 handler。<strong>本例的另一场 #392 是
+display 置顶 TO_FRONT，不能作为应用 A 返回 CLOSE
+的同路径正常耗时基准。</strong></p>
+<h2 data-number="7.2" id="已有修复针对哪一条路径"><span
+class="header-section-number">7.2</span> 已有修复针对哪一条路径</h2>
+<p>厂商树中的修复在 <code>moveDisplayToTopInternal()</code> 检测到 chain
+已关联 collecting transition 时，跳过
+<code>requestTransitionIfNeeded()</code>，保留同步 display 排序及所需
+order 记录。这避免纯排序操作再把旧场的 group 置
+false；没有必要取消正常的按键焦点跟随机制。</p>
+<p>修复分支会打印
+<code>moveDisplayToTop: combined into #N keep ready</code>，看到这行就能证明该分支执行过。反过来，<strong>没搜到这行，只有在已确认触发过相同分支且日志完整时才有判别意义</strong>，不能用空搜索直接认定整个版本没有修复。</p>
+<p>若仍出现 readiness timeout，应围绕同一个 #N 重新定位：哪次 group
+写入或 defer 撤回了
+readiness、谁负责恢复、是否执行、是否又被其它请求覆盖。<code>addGroup()</code>
+只是可能的写入点，<strong>不能仅凭超时就认定是它导致第二次缺陷</strong>。</p>
+<div class="callout warn">
+<p>不要用 blanket <code>setAllReady()</code>
+作为消除超时的补丁。它会覆盖其它组尚未完成的 WM
+操作，可能把本该等待的启动、可见性或配置变化提前放行。应修复具体操作的请求/恢复契约，而不是把整个
+transition 的等待条件清空。</p>
+</div>
+<h2 data-number="7.3" id="如何验证改后的行为"><span
+class="header-section-number">7.3</span> 如何验证改后的行为</h2>
+<p>保持前排应用 A 进出播放页、后排按键并发的场景；分别观察同场 WM
+组合和后续 Shell merge。改后应看到修复分支执行，同时该次 display
+排序不再留下未恢复的 ready
+group。若没有实际命中组合窗口，仅有“没超时”不足以证明这个路径已修好。</p>
+<p><code>DEFAULT_TIMEOUT_MS</code> 在本实现中为
+5000ms，<code>CHANGE_TIMEOUT_MS</code> 为 2000ms；超时从
+<code>startCollecting()</code> 建立 SyncGroup 后计时，不能推广为“所有
+transition 都从对象创建起等 5 秒”。另外，阶段统计和部分 Shell 日志受
+ProtoLog 配置控制，采集缺失也应与实际执行缺失区分。</p>
+<h1 data-number="8" id="源码入口索引"><span
+class="header-section-number">8</span> 源码入口索引</h1>
+<p>以下路径均为 AOSP 标准相对路径。符号比行号稳定，查阅时需以对应
+Android 16 实现及厂商修改为准。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>符号</th>
+<th>源码路径</th>
+<th>查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PhoneWindowManager.interceptKeyBeforeQueueing</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/policy/PhoneWindowManager.java</code></td>
+<td>按键目标 display 与 top-focused display 的判断</td>
+</tr>
+<tr>
+<td><code>WindowManagerService.moveDisplayToTopInternal</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowManagerService.java</code></td>
+<td><code>dispToTop</code> 的请求、同步排序与修复分支</td>
+</tr>
+<tr>
+<td><code>ActionChain.Tracker.startTransit</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/ActionChain.java</code></td>
+<td>操作与 collecting transition 的关联</td>
+</tr>
+<tr>
+<td><code>TransitionController.requestTransitionIfNeeded</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/TransitionController.java</code></td>
+<td>组合分支如何写 ready group</td>
+</tr>
+<tr>
+<td><code>Transition.start / isCollecting / applyReady / onTransactionReady</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/Transition.java</code></td>
+<td>状态边界、可撤销 ready、同步事务交付</td>
+</tr>
+<tr>
+<td><code>Transition.ReadyTrackerOld</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/Transition.java</code></td>
+<td>group map、override、defer 与重新检查</td>
+</tr>
+<tr>
+<td><code>DisplayContent.executeAppTransition</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/DisplayContent.java</code></td>
+<td>显式恢复相应 group</td>
+</tr>
+<tr>
+<td><code>BLASTSyncEngine.SyncGroup.tryFinish / onTimeout</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/BLASTSyncEngine.java</code></td>
+<td>正常检查和超时强制完成的差异</td>
+</tr>
+<tr>
+<td><code>WindowContainer.isSyncFinished / WindowState.prepareSync</code></td>
+<td><code>frameworks/base/services/core/java/com/android/server/wm/WindowContainer.java</code>、<code>frameworks/base/services/core/java/com/android/server/wm/WindowState.java</code></td>
+<td>容器同步不等于无条件重画</td>
+</tr>
+<tr>
+<td><code>Transitions</code> 与
+<code>TransitionHandler.mergeAnimation</code></td>
+<td><code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/Transitions.java</code></td>
+<td>Shell track、merge 请求及接受/拒绝处理</td>
+</tr>
+<tr>
+<td><code>DefaultTransitionHandler.mergeAnimation</code></td>
+<td><code>frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java</code></td>
+<td>默认 handler 提前结束旧动画但未接受 merge 的具体路径</td>
+</tr>
+</tbody>
+</table>
+    </article>
+  </main>
+</div>
+
+<div id="modal"><div class="box"></div></div>
+<div class="tools">
+  <button onclick="toggleTheme()" title="切换明暗">🌓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+</div>
+
+<!-- 本地离线：build.sh 会把 vendor/ 复制到 site/vendor/。
+     用普通 <script> 而非 ES Module：file:// 协议下浏览器会拦截模块加载。 -->
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Mermaid：templates/mermaid.lua 输出 <pre class="mermaid">，先保存源码，切换主题时重绘
+  var blocks = document.querySelectorAll('pre.mermaid');
+  blocks.forEach(function(el){ el.dataset.src = el.textContent; });
+
+  // 图表统一风格：比正文小一号的字、紧凑间距、配色取自页面 CSS 变量
+  // 单张图要特殊处理时，在图源码首行写 %%{init: {...}}%% 覆盖
+  var PALETTE = {
+    light: { node:'#eef5ff', nodeBorder:'#8fb8ec', note:'#fff8c5', noteBorder:'#d4a72c', line:'#8c959f' },
+    dark:  { node:'#132339', nodeBorder:'#3b6aa6', note:'#3b2e00', noteBorder:'#9e6a03', line:'#6e7681' }
+  };
+  function mermaidConfig(){
+    var dark = root.dataset.theme === 'dark';
+    var p = dark ? PALETTE.dark : PALETTE.light;
+    var css = getComputedStyle(root);
+    function v(name){ return css.getPropertyValue(name).trim(); }
+    var font = getComputedStyle(document.body).fontFamily;
+    return {
+      startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:font,
+      themeVariables: {
+        darkMode:dark, fontFamily:font, fontSize:'13px',
+        background:v('--bg'), textColor:v('--fg'), lineColor:p.line,
+        primaryColor:p.node, primaryBorderColor:p.nodeBorder, primaryTextColor:v('--fg'),
+        secondaryColor:v('--side'), tertiaryColor:v('--side'),
+        clusterBkg:v('--side'), clusterBorder:v('--border'), titleColor:v('--muted'),
+        edgeLabelBackground:v('--bg'),
+        noteBkgColor:p.note, noteBorderColor:p.noteBorder, noteTextColor:v('--fg'),
+        actorBkg:p.node, actorBorder:p.nodeBorder, actorTextColor:v('--fg'), actorLineColor:v('--border'),
+        signalColor:v('--fg'), signalTextColor:v('--fg'),
+        labelBoxBkgColor:p.node, labelBoxBorderColor:p.nodeBorder, labelTextColor:v('--fg'),
+        sequenceNumberColor:v('--bg'), activationBkgColor:v('--side'), activationBorderColor:p.nodeBorder
+      },
+      flowchart: { curve:'basis', padding:8, nodeSpacing:28, rankSpacing:36,
+        diagramPadding:6, wrappingWidth:180 },
+      // 不开 wrap：自动折行会把英文标识符从中间断开；长消息在源码里用 <br/> 手动换行
+      sequence: { actorFontSize:13, messageFontSize:12, noteFontSize:12,
+        width:110, actorMargin:24, boxMargin:6, messageMargin:22, noteMargin:8,
+        mirrorActors:false, height:36 },
+      class: { padding:6 },
+      er: { fontSize:12, entityPadding:10, minEntityWidth:90 },
+      state: { padding:6 }
+    };
+  }
+
+  // 宽图默认会被等比压到栏宽，字会小到看不清：最多缩到 MIN_SCALE，再宽就横向滚动
+  var MIN_SCALE = 0.85;
+  function fit(){
+    blocks.forEach(function(el){
+      var svg = el.querySelector('svg');
+      if (!svg || !svg.viewBox || !svg.viewBox.baseVal.width) return;
+      var natural = svg.viewBox.baseVal.width;
+      var box = el.closest('.diagram') || el.parentNode;
+      var cs = getComputedStyle(box);
+      var avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var w = natural <= avail ? natural : Math.max(avail, natural * MIN_SCALE);
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(w) + 'px';
+      svg.style.height = 'auto';
+    });
+  }
+  var fitTimer;
+  window.addEventListener('resize', function(){ clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+
+  function render(){
+    if (!window.mermaid || !blocks.length) return;
+    mermaid.initialize(mermaidConfig());
+    blocks.forEach(function(el){
+      el.removeAttribute('data-processed');
+      el.textContent = el.dataset.src;
+    });
+    mermaid.run({ nodes: blocks }).then(fit);
+  }
+  render();
+
+  window.toggleTheme = function(){
+    var dark = root.dataset.theme !== 'dark';
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    render();
+  };
+
+  // 图注：Mermaid 图（data-caption）与图片（Pandoc 生成的 figcaption）统一按文中顺序编号
+  var n = 0;
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(d){
+    if (d.classList.contains('diagram')) {
+      if (!d.dataset.caption) return;
+      var c = document.createElement('figcaption');
+      c.textContent = '图 ' + (++n) + '  ' + d.dataset.caption;
+      d.appendChild(c);
+    } else {
+      var fc = d.querySelector('figcaption');
+      if (fc) fc.textContent = '图 ' + (++n) + '  ' + fc.textContent;
+    }
+  });
+
+  // 目录 + 滚动高亮
+  var toc = document.getElementById('toc');
+  var heads = document.querySelectorAll('#content h1, #content h2');
+  heads.forEach(function(h, i){
+    if (!h.id) h.id = 'sec-' + i;
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent.replace(/\s+/g, ' ').trim();   // Pandoc 会在标题里折行
+    a.title = a.textContent;
+    a.className = h.tagName.toLowerCase();
+    toc.appendChild(a);
+  });
+  var links = toc.querySelectorAll('a');
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      links.forEach(function(l){
+        l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id);
+      });
+    });
+  }, { rootMargin: '0px 0px -75% 0px' });
+  heads.forEach(function(h){ io.observe(h); });
+
+  // 点击放大图表 / 图片
+  var modal = document.getElementById('modal'), box = modal.querySelector('.box');
+  document.querySelectorAll('#content .diagram, #content figure').forEach(function(f){
+    f.addEventListener('click', function(){
+      var g = f.querySelector('svg') || f.querySelector('img');
+      if (!g) return;
+      box.innerHTML = '';
+      box.appendChild(g.cloneNode(true));
+      modal.style.display = 'flex';
+    });
+  });
+  modal.onclick = function(){ modal.style.display = 'none'; };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') modal.style.display = 'none';
+  });
+})();
+</script>
+</body>
+</html>
